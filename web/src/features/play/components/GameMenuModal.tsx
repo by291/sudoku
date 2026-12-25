@@ -4,9 +4,9 @@
 
 import { useState } from 'react';
 import { Check, Copy, Shuffle, Sparkles } from 'lucide-react';
-import { ModalDialog } from '@/shared/components/ModalDialog';
-import { DIFFICULTY_LIST, DIFFICULTY_META } from '@/shared/constants/variants';
-import type { Difficulty } from '@/shared/types/sudoku';
+import { ModalDialog } from './ModalDialog';
+import { DIFFICULTY_LIST, DIFFICULTY_META } from '@/lib/variants';
+import type { Difficulty } from '@/lib/types';
 import styles from '../PlayView.module.css';
 
 interface GameMenuModalProps {

@@ -7,7 +7,8 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ThemeMode } from '@/shared/components/ThemeToggleButton';
+
+export type ThemeMode = 'light' | 'dark';
 
 export const APP_STORE_KEY = 'ninegrid_app_store';
 

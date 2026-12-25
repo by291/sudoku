@@ -3,8 +3,8 @@
  * completed Daily Challenge dates, and recent completed match history.
  */
 
-import { VARIANT_LIST } from '@/shared/constants/variants';
-import type { Difficulty, Puzzle, VariantKind } from '@/shared/types/sudoku';
+import { VARIANT_LIST } from '@/lib/variants';
+import type { Difficulty, Puzzle, VariantKind } from '@/lib/types';
 import { todayDateString } from './dailySeed';
 import {
   DateStringSchema,

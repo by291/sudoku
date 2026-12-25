@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Puzzle } from '@/shared/types/sudoku';
+import type { Puzzle } from '@/lib/types';
 import { computeDailySeed } from './dailySeed';
 import { createInitialGameState, gameReducer } from './gameState';
 import { loadSavedGame, loadStats } from './storage';

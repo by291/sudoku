@@ -2,7 +2,7 @@
  * Data types and standard candidate utilities for the standalone Techniques Academy feature.
  */
 
-import type { CandidateHighlight, ChainLink } from '@/shared/components/SudokuBoard';
+import type { CandidateHighlight, ChainLink } from '@/ui/SudokuBoard';
 
 export type LessonTier = 'beginner' | 'intermediate' | 'advanced' | 'master';
 

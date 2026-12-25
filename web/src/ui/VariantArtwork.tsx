@@ -3,7 +3,7 @@
  * at a single glance on the Home Lobby gallery cards.
  */
 
-import type { VariantKind } from '@/shared/types/sudoku';
+import type { VariantKind } from '@/lib/types';
 
 interface VariantArtworkProps {
   variant: VariantKind;

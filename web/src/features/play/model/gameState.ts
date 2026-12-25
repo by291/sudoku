@@ -3,8 +3,8 @@
  * two-stage smart hints, timer ticks, and victory detection.
  */
 
-import { getPeerCells } from '@/shared/rules/conflicts';
-import type { HintKind, Puzzle } from '@/shared/types/sudoku';
+import { getPeerCells } from '@/lib/conflicts';
+import type { HintKind, Puzzle } from '@/lib/types';
 
 const MAX_HISTORY = 200;
 

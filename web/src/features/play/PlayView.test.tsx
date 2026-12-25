@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { EngineClient } from '@/services/engine';
-import type { Hint, Puzzle } from '@/shared/types/sudoku';
+import type { Hint, Puzzle } from '@/lib/types';
 import { saveGameSession } from './model/storage';
 import { PlayView } from './PlayView';
 

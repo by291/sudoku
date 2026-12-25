@@ -5,8 +5,8 @@
  * positive safe integer so Web and future Android builds generate identical daily puzzles.
  */
 
-import { VARIANT_LIST, type VariantMeta } from '@/shared/constants/variants';
-import type { Difficulty, VariantKind } from '@/shared/types/sudoku';
+import { VARIANT_LIST, type VariantMeta } from '@/lib/variants';
+import type { Difficulty, VariantKind } from '@/lib/types';
 
 /** Formats a local `Date` instance as `YYYY-MM-DD`. */
 export function formatLocalDate(date: Date): string {

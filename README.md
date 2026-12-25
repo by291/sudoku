@@ -34,13 +34,15 @@ sudoku/
 │       ├── lib.rs              # Zero-unsafe #[wasm_bindgen] + serde-wasm-bindgen exports
 │       └── dispatch.rs         # Pure-Rust validated request/response dispatch & native unit tests
 └── web/src/
-    ├── app/                    # App.tsx (react-router HashRouter), store.ts (Zustand persist)
-    ├── shared/                 # Types, constants, sync conflict rules, ModalDialog (Ark UI), SudokuBoard, tokens/base CSS
+    ├── styles/                 # Global tokens.css & base.css
+    ├── app/                    # App.tsx (react-router HashRouter + lazy routes), store.ts (Zustand persist)
+    ├── lib/                    # Pure Sudoku DTO types, variant metadata, and sync conflict rules
+    ├── ui/                     # Cross-feature UI primitives (SudokuBoard, ThemeToggleButton, VariantArtwork)
     ├── services/engine/        # Generated wasm-bindgen pkg/, Comlink worker, cancellable EngineClient
     └── features/
         ├── home/               # Full-bleed HomeView + CSS Module
-        ├── modes/              # ModesView (Ark UI RadioGroup) + CSS Module
-        ├── play/               # PlayView (react-hotkeys-hook + Ark UI Dialog), Zod schemas, storage
+        ├── modes/              # ModesView (Ark UI RadioGroup) + VariantBoardPreview + CSS Module
+        ├── play/               # PlayView (react-hotkeys-hook + Ark UI Dialog), ModalDialog, hintFormatter, Zod storage
         ├── academy/            # AcademyHubView & LessonDetailView (Ark UI Tabs & Collapsible), 14 validated lessons
         └── records/            # Visual RecordsView (rings, 28-day stamp grid, 5×4 conquest tiles, pace bars)
 ```

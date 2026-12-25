@@ -9,7 +9,7 @@
  */
 
 import * as Comlink from 'comlink';
-import type { Difficulty, Hint, Puzzle, SolveResult, VariantKind } from '@/shared/types/sudoku';
+import type { Difficulty, Hint, Puzzle, SolveResult, VariantKind } from '@/lib/types';
 import type { EngineWorkerApi } from './engine.worker';
 
 export interface EngineChannel {

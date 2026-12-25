@@ -11,10 +11,10 @@ import { ArrowLeft, ArrowRight, Hash } from 'lucide-react';
 import type { PlayLaunchIntent } from '@/features/home';
 import { formatClock } from '@/features/play/model/dailySeed';
 import { loadAllSavedGames, loadStats, statKey } from '@/features/play/model/storage';
-import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeToggleButton';
-import { VariantBoardPreview } from '@/shared/components/VariantBoardPreview';
-import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST } from '@/shared/constants/variants';
-import type { Difficulty, VariantKind } from '@/shared/types/sudoku';
+import { ThemeToggleButton, type ThemeMode } from '@/ui/ThemeToggleButton';
+import { VariantBoardPreview } from './components/VariantBoardPreview';
+import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST } from '@/lib/variants';
+import type { Difficulty, VariantKind } from '@/lib/types';
 import styles from './ModesView.module.css';
 
 interface ModesViewProps {

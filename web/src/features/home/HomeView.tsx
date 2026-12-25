@@ -16,10 +16,10 @@ import {
   todayDateString,
 } from '@/features/play/model/dailySeed';
 import { loadPrimarySavedGame } from '@/features/play/model/storage';
-import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeToggleButton';
-import { ACADEMY_LESSON_COUNT } from '@/shared/constants/academy';
-import { DIFFICULTY_META, VARIANT_LIST } from '@/shared/constants/variants';
-import type { Difficulty, VariantKind } from '@/shared/types/sudoku';
+import { ThemeToggleButton, type ThemeMode } from '@/ui/ThemeToggleButton';
+import { ACADEMY_LESSON_COUNT } from '@/features/academy/constants';
+import { DIFFICULTY_META, VARIANT_LIST } from '@/lib/variants';
+import type { Difficulty, VariantKind } from '@/lib/types';
 import styles from './HomeView.module.css';
 
 export interface PlayLaunchIntent {

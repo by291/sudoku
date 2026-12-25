@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Puzzle } from '@/shared/types/sudoku';
+import type { Puzzle } from '@/lib/types';
 import { computeConflicts, getPeerCells } from './conflicts';
 
 function emptyBoard(): number[] {

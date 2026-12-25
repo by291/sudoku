@@ -3,8 +3,9 @@
  */
 
 import { Moon, Sun } from 'lucide-react';
+import type { ThemeMode } from '@/app/store';
 
-export type ThemeMode = 'light' | 'dark';
+export type { ThemeMode };
 
 interface ThemeToggleButtonProps {
   theme: ThemeMode;

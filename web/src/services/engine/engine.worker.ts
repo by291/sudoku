@@ -6,7 +6,7 @@
  */
 
 import * as Comlink from 'comlink';
-import type { Difficulty, Hint, Puzzle, SolveResult, VariantKind } from '@/shared/types/sudoku';
+import type { Difficulty, Hint, Puzzle, SolveResult, VariantKind } from '@/lib/types';
 import initWasm, { generate_puzzle, get_hint, solve_puzzle } from './pkg/sudoku_wasm';
 
 let initPromise: Promise<unknown> | null = null;

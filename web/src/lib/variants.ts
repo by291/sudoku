@@ -2,7 +2,7 @@
  * User-facing metadata and Chinese display labels for Sudoku variants and difficulty tiers.
  */
 
-import type { Difficulty, VariantKind } from '@/shared/types/sudoku';
+import type { Difficulty, VariantKind } from '@/lib/types';
 
 export interface VariantMeta {
   kind: VariantKind;

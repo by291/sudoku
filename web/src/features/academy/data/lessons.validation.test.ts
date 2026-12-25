@@ -12,8 +12,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { initSync, solve_puzzle } from '@/services/engine/pkg/sudoku_wasm';
-import { ACADEMY_LESSON_COUNT } from '@/shared/constants/academy';
-import type { SolveResult } from '@/shared/types/sudoku';
+import { ACADEMY_LESSON_COUNT } from '@/features/academy/constants';
+import type { SolveResult } from '@/lib/types';
 import { ACADEMY_LESSONS } from './index';
 import { computeStandardCandidateMasks, parseBoardString } from './types';
 

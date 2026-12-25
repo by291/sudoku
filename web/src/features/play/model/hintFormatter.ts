@@ -6,8 +6,8 @@
  * guidance and rich `SudokuBoard` elimination/chain overlays.
  */
 
-import type { BoardOverlaySpec } from '@/shared/components/SudokuBoard';
-import type { HintKind, TechniqueId } from '@/shared/types/sudoku';
+import type { BoardOverlaySpec } from '@/ui/SudokuBoard';
+import type { HintKind, TechniqueId } from '@/lib/types';
 
 const TECHNIQUE_LABELS: Record<TechniqueId, string> = {
   NakedSingle: '唯一余数法',

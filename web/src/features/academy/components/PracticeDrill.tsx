@@ -4,7 +4,7 @@
 
 import { useState } from 'react';
 import { CheckCircle2, RotateCcw } from 'lucide-react';
-import { SudokuBoard, type BoardOverlaySpec } from '@/shared/components/SudokuBoard';
+import { SudokuBoard, type BoardOverlaySpec } from '@/ui/SudokuBoard';
 import {
   computeStandardCandidateMasks,
   parseBoardString,

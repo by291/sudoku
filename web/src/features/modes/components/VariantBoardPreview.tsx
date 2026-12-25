@@ -6,7 +6,7 @@
  * and Anti-Knight jump peers) without reading paragraphs of rules.
  */
 
-import type { VariantKind } from '@/shared/types/sudoku';
+import type { VariantKind } from '@/lib/types';
 
 interface VariantBoardPreviewProps {
   variant: VariantKind;

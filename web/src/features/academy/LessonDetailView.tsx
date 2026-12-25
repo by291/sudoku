@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Tabs } from '@ark-ui/react/tabs';
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Target } from 'lucide-react';
 import { useAppStore } from '@/app/store';
-import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeToggleButton';
+import { ThemeToggleButton, type ThemeMode } from '@/ui/ThemeToggleButton';
 import { LessonPlayer } from './components/LessonPlayer';
 import { PracticeDrill } from './components/PracticeDrill';
 import { ACADEMY_LESSONS } from './data';

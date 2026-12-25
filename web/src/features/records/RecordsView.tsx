@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useAppStore } from '@/app/store';
-import { VariantArtwork } from '@/features/home/components/VariantArtwork';
+import { VariantArtwork } from '@/ui/VariantArtwork';
 import {
   formatClock,
   formatShortDate,
@@ -21,10 +21,10 @@ import {
   loadStats,
   statKey,
 } from '@/features/play/model/storage';
-import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeToggleButton';
-import { ACADEMY_LESSON_COUNT } from '@/shared/constants/academy';
-import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST } from '@/shared/constants/variants';
-import type { VariantKind } from '@/shared/types/sudoku';
+import { ThemeToggleButton, type ThemeMode } from '@/ui/ThemeToggleButton';
+import { ACADEMY_LESSON_COUNT } from '@/features/academy/constants';
+import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST } from '@/lib/variants';
+import type { VariantKind } from '@/lib/types';
 import styles from './RecordsView.module.css';
 
 interface RecordsViewProps {

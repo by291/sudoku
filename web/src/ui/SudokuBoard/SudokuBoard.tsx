@@ -6,8 +6,8 @@
  * and clickable candidate drills).
  */
 
-import { getKnightPeers, getPeerCells } from '@/shared/rules/conflicts';
-import type { Cage, VariantKind } from '@/shared/types/sudoku';
+import { getKnightPeers, getPeerCells } from '@/lib/conflicts';
+import type { Cage, VariantKind } from '@/lib/types';
 import { BoardSvgOverlay } from './BoardSvgOverlay';
 import styles from './SudokuBoard.module.css';
 

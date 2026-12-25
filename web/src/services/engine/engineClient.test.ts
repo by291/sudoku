@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Difficulty, Puzzle, VariantKind } from '@/shared/types/sudoku';
+import type { Difficulty, Puzzle, VariantKind } from '@/lib/types';
 import { EngineClient, type EngineChannel } from './engineClient';
 import type { EngineWorkerApi } from './engine.worker';
 

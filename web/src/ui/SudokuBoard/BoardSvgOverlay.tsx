@@ -8,7 +8,7 @@
  * 4. Strong (solid) and weak (dashed) inference chain links for Techniques Academy.
  */
 
-import type { Cage, VariantKind } from '@/shared/types/sudoku';
+import type { Cage, VariantKind } from '@/lib/types';
 import type { ChainLink } from './SudokuBoard';
 import styles from './SudokuBoard.module.css';
 

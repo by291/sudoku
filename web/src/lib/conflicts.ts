@@ -9,7 +9,7 @@
  * - Intra-cage duplicates, partial sum overflows, and completed sum mismatches for Killer Sudoku.
  */
 
-import type { Puzzle } from '@/shared/types/sudoku';
+import type { Puzzle } from '@/lib/types';
 
 const KNIGHT_OFFSETS: ReadonlyArray<readonly [number, number]> = [
   [-2, -1],

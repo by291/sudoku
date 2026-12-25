@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { Collapsible } from '@ark-ui/react/collapsible';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
-import { SudokuBoard, type BoardOverlaySpec } from '@/shared/components/SudokuBoard';
+import { SudokuBoard, type BoardOverlaySpec } from '@/ui/SudokuBoard';
 import {
   computeStandardCandidateMasks,
   parseBoardString,
