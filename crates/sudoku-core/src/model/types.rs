@@ -136,6 +136,28 @@ pub enum TechniqueId {
     HiddenTriple,
     XWing,
     XYWing,
+    Swordfish,
+    Skyscraper,
+    UniqueRectangle,
+    XYChain,
+}
+
+/// Single candidate elimination `(cell, digit)` deduced by a logical step.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HintElimination {
+    pub cell: usize,
+    pub digit: u8,
+}
+
+/// Visual inference link connecting two cells or candidate digits inside a fish, wing, or chain.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HintLink {
+    pub from_cell: usize,
+    pub from_digit: Option<u8>,
+    pub to_cell: usize,
+    pub to_digit: Option<u8>,
+    /// `true` renders a solid strong inference link; `false` renders a dashed weak link.
+    pub strong: bool,
 }
 
 /// Stateless, placement-oriented hint payload for two-stage UI presentation.

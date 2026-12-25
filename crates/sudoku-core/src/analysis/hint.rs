@@ -24,6 +24,10 @@ fn technique_label(t: TechniqueId) -> &'static str {
         TechniqueId::HiddenTriple => "隐性三数组",
         TechniqueId::XWing => "X-Wing 矩形排除",
         TechniqueId::XYWing => "XY-Wing 翼型排除",
+        TechniqueId::Swordfish => "Swordfish 三链列",
+        TechniqueId::Skyscraper => "摩天楼 / 双弦风筝",
+        TechniqueId::UniqueRectangle => "唯一矩形",
+        TechniqueId::XYChain => "XY-Chain 链式推理",
     }
 }
 

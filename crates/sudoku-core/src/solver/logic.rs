@@ -3,7 +3,7 @@
 //! Shared by both the hybrid difficulty grader (`analysis::grader`) and the stateless
 //! placement-oriented hint engine (`analysis::hint`).
 
-use crate::model::{ConstraintSet, TechniqueId, bit_to_digit, digit_bit};
+use crate::model::{ConstraintSet, HintLink, TechniqueId, VariantKind, bit_to_digit, digit_bit};
 
 /// Single logical deduction step producing either a concrete placement or candidate eliminations.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,6 +17,8 @@ pub struct LogicStep {
     pub placement: Option<(usize, u8)>,
     /// Candidate eliminations `(cell, digit)` if this step narrows candidates.
     pub eliminations: Vec<(usize, u8)>,
+    /// Visual strong/weak inference links illustrating fish, wing, or chain structures.
+    pub links: Vec<HintLink>,
 }
 
 /// Searches for the next logical step in strict L1 -> L2 -> L3 order.
@@ -73,6 +75,18 @@ pub fn find_next_logic_step(
     if let Some(step) = find_xy_wing(board, candidates, constraints) {
         return Some(step);
     }
+    if let Some(step) = find_skyscraper(board, candidates, constraints) {
+        return Some(step);
+    }
+    if let Some(step) = find_swordfish(board, candidates) {
+        return Some(step);
+    }
+    if let Some(step) = find_unique_rectangle(board, candidates, constraints) {
+        return Some(step);
+    }
+    if let Some(step) = find_xy_chain(board, candidates, constraints) {
+        return Some(step);
+    }
 
     None
 }
@@ -96,6 +110,7 @@ fn find_naked_single(board: &[u8; 81], candidates: &[u16; 81]) -> Option<LogicSt
                 focus_cells: vec![cell],
                 placement: Some((cell, bit_to_digit(candidates[cell]))),
                 eliminations: Vec::new(),
+                links: Vec::new(),
             });
         }
     }
@@ -137,6 +152,7 @@ fn find_hidden_single(
                         focus_cells: house.to_vec(),
                         placement: Some((cell, digit)),
                         eliminations: Vec::new(),
+                        links: Vec::new(),
                     });
                 }
             }
@@ -178,6 +194,7 @@ fn find_killer_cage_single(
                     focus_cells: cage.cells.clone(),
                     placement: Some((cell, digit)),
                     eliminations: Vec::new(),
+                    links: Vec::new(),
                 });
             }
         }
@@ -279,6 +296,7 @@ fn find_killer_cage_pruning(
                 focus_cells: cage.cells.clone(),
                 placement: None,
                 eliminations,
+                links: Vec::new(),
             });
         }
     }
@@ -359,6 +377,7 @@ fn find_killer_rule_of_45(
                         focus_cells: house.to_vec(),
                         placement: Some((cell, digit)),
                         eliminations: Vec::new(),
+                        links: Vec::new(),
                     });
                 }
             }
@@ -396,6 +415,7 @@ fn find_killer_rule_of_45(
                         focus_cells: house.to_vec(),
                         placement: Some((cell, digit)),
                         eliminations: Vec::new(),
+                        links: Vec::new(),
                     });
                 }
             }
@@ -453,6 +473,7 @@ fn find_pointing_claiming(
                         focus_cells: cells_with_d,
                         placement: None,
                         eliminations,
+                        links: Vec::new(),
                     });
                 }
             }
@@ -498,6 +519,7 @@ fn find_naked_pair(
                         focus_cells: vec![c1, c2],
                         placement: None,
                         eliminations,
+                        links: Vec::new(),
                     });
                 }
             }
@@ -557,6 +579,7 @@ fn find_hidden_pair(
                         focus_cells,
                         placement: None,
                         eliminations,
+                        links: Vec::new(),
                     });
                 }
             }
@@ -606,6 +629,7 @@ fn find_naked_triple(
                             focus_cells: vec![c1, c2, c3],
                             placement: None,
                             eliminations,
+                            links: Vec::new(),
                         });
                     }
                 }
@@ -675,6 +699,7 @@ fn find_hidden_triple(
                             focus_cells,
                             placement: None,
                             eliminations,
+                            links: Vec::new(),
                         });
                     }
                 }
@@ -727,12 +752,47 @@ fn find_x_wing(board: &[u8; 81], candidates: &[u16; 81]) -> Option<LogicStep> {
                 }
 
                 if !eliminations.is_empty() {
+                    let a = r1 * 9 + c1;
+                    let b = r1 * 9 + c2;
+                    let c = r2 * 9 + c1;
+                    let d = r2 * 9 + c2;
+
                     return Some(LogicStep {
                         technique: TechniqueId::XWing,
                         tier: 3,
-                        focus_cells: vec![r1 * 9 + c1, r1 * 9 + c2, r2 * 9 + c1, r2 * 9 + c2],
+                        focus_cells: vec![a, b, c, d],
                         placement: None,
                         eliminations,
+                        links: vec![
+                            HintLink {
+                                from_cell: a,
+                                from_digit: Some(digit),
+                                to_cell: b,
+                                to_digit: Some(digit),
+                                strong: true,
+                            },
+                            HintLink {
+                                from_cell: c,
+                                from_digit: Some(digit),
+                                to_cell: d,
+                                to_digit: Some(digit),
+                                strong: true,
+                            },
+                            HintLink {
+                                from_cell: a,
+                                from_digit: Some(digit),
+                                to_cell: c,
+                                to_digit: Some(digit),
+                                strong: false,
+                            },
+                            HintLink {
+                                from_cell: b,
+                                from_digit: Some(digit),
+                                to_cell: d,
+                                to_digit: Some(digit),
+                                strong: false,
+                            },
+                        ],
                     });
                 }
             }
@@ -775,12 +835,47 @@ fn find_x_wing(board: &[u8; 81], candidates: &[u16; 81]) -> Option<LogicStep> {
                 }
 
                 if !eliminations.is_empty() {
+                    let a = r1 * 9 + c1;
+                    let b = r2 * 9 + c1;
+                    let c = r1 * 9 + c2;
+                    let d = r2 * 9 + c2;
+
                     return Some(LogicStep {
                         technique: TechniqueId::XWing,
                         tier: 3,
-                        focus_cells: vec![r1 * 9 + c1, r2 * 9 + c1, r1 * 9 + c2, r2 * 9 + c2],
+                        focus_cells: vec![a, b, c, d],
                         placement: None,
                         eliminations,
+                        links: vec![
+                            HintLink {
+                                from_cell: a,
+                                from_digit: Some(digit),
+                                to_cell: b,
+                                to_digit: Some(digit),
+                                strong: true,
+                            },
+                            HintLink {
+                                from_cell: c,
+                                from_digit: Some(digit),
+                                to_cell: d,
+                                to_digit: Some(digit),
+                                strong: true,
+                            },
+                            HintLink {
+                                from_cell: a,
+                                from_digit: Some(digit),
+                                to_cell: c,
+                                to_digit: Some(digit),
+                                strong: false,
+                            },
+                            HintLink {
+                                from_cell: b,
+                                from_digit: Some(digit),
+                                to_cell: d,
+                                to_digit: Some(digit),
+                                strong: false,
+                            },
+                        ],
                     });
                 }
             }
@@ -846,14 +941,715 @@ fn find_xy_wing(
                 }
 
                 if !eliminations.is_empty() {
+                    let x_digit = bit_to_digit(x_bit);
+                    let y_digit = bit_to_digit(y_bit);
+
                     return Some(LogicStep {
                         technique: TechniqueId::XYWing,
                         tier: 3,
                         focus_cells: vec![pivot, w1, w2],
                         placement: None,
                         eliminations,
+                        links: vec![
+                            HintLink {
+                                from_cell: pivot,
+                                from_digit: Some(x_digit),
+                                to_cell: w1,
+                                to_digit: Some(x_digit),
+                                strong: false,
+                            },
+                            HintLink {
+                                from_cell: pivot,
+                                from_digit: Some(y_digit),
+                                to_cell: w2,
+                                to_digit: Some(y_digit),
+                                strong: false,
+                            },
+                        ],
                     });
                 }
+            }
+        }
+    }
+
+    None
+}
+
+/// Helper collecting all empty cells carrying `digit` that see both `roof_a` and `roof_b`.
+fn collect_common_peer_eliminations(
+    board: &[u8; 81],
+    candidates: &[u16; 81],
+    constraints: &ConstraintSet,
+    roof_a: usize,
+    roof_b: usize,
+    excluded: &[usize],
+    digit: u8,
+) -> Vec<(usize, u8)> {
+    let bit = digit_bit(digit);
+    let mut common = constraints.peers(roof_a) & constraints.peers(roof_b);
+    let mut eliminations = Vec::new();
+
+    while common != 0 {
+        let target = common.trailing_zeros() as usize;
+        common &= common - 1;
+
+        if !excluded.contains(&target) && board[target] == 0 && (candidates[target] & bit) != 0 {
+            eliminations.push((target, digit));
+        }
+    }
+
+    eliminations
+}
+
+/// L3: Single-digit short chains — parallel Skyscraper (rows/cols) and generalized 2-String Kite.
+///
+/// Both patterns form a 3-link alternating chain `strong -> weak -> strong` on one digit `d`,
+/// forcing at least one endpoint ("roof") to contain `d` and eliminating `d` from their common peers.
+fn find_skyscraper(
+    board: &[u8; 81],
+    candidates: &[u16; 81],
+    constraints: &ConstraintSet,
+) -> Option<LogicStep> {
+    for digit in 1..=9u8 {
+        let bit = digit_bit(digit);
+
+        let mut row_pairs: Vec<(usize, usize)> = Vec::new();
+        for r in 0..9 {
+            let mut found = [0usize; 2];
+            let mut cnt = 0usize;
+            for c in 0..9 {
+                let cell = r * 9 + c;
+                if board[cell] == 0 && (candidates[cell] & bit) != 0 {
+                    if cnt < 2 {
+                        found[cnt] = cell;
+                    }
+                    cnt += 1;
+                }
+            }
+            if cnt == 2 {
+                row_pairs.push((found[0], found[1]));
+            }
+        }
+
+        let mut col_pairs: Vec<(usize, usize)> = Vec::new();
+        for c in 0..9 {
+            let mut found = [0usize; 2];
+            let mut cnt = 0usize;
+            for r in 0..9 {
+                let cell = r * 9 + c;
+                if board[cell] == 0 && (candidates[cell] & bit) != 0 {
+                    if cnt < 2 {
+                        found[cnt] = cell;
+                    }
+                    cnt += 1;
+                }
+            }
+            if cnt == 2 {
+                col_pairs.push((found[0], found[1]));
+            }
+        }
+
+        // 1. Row-based Skyscraper: two row conjugate pairs sharing exactly one aligned column base.
+        for i in 0..row_pairs.len() {
+            for j in (i + 1)..row_pairs.len() {
+                let (a1, b1) = row_pairs[i];
+                let (a2, b2) = row_pairs[j];
+
+                let pairs = [
+                    (a1, b1, a2, b2),
+                    (a1, b1, b2, a2),
+                    (b1, a1, a2, b2),
+                    (b1, a1, b2, a2),
+                ];
+
+                for (base1, roof1, base2, roof2) in pairs {
+                    if (base1 % 9) != (base2 % 9) || (roof1 % 9) == (roof2 % 9) {
+                        continue;
+                    }
+
+                    let excluded = [base1, roof1, base2, roof2];
+                    let eliminations = collect_common_peer_eliminations(
+                        board,
+                        candidates,
+                        constraints,
+                        roof1,
+                        roof2,
+                        &excluded,
+                        digit,
+                    );
+
+                    if !eliminations.is_empty() {
+                        return Some(LogicStep {
+                            technique: TechniqueId::Skyscraper,
+                            tier: 3,
+                            focus_cells: vec![roof1, base1, base2, roof2],
+                            placement: None,
+                            eliminations,
+                            links: vec![
+                                HintLink {
+                                    from_cell: roof1,
+                                    from_digit: Some(digit),
+                                    to_cell: base1,
+                                    to_digit: Some(digit),
+                                    strong: true,
+                                },
+                                HintLink {
+                                    from_cell: base1,
+                                    from_digit: Some(digit),
+                                    to_cell: base2,
+                                    to_digit: Some(digit),
+                                    strong: false,
+                                },
+                                HintLink {
+                                    from_cell: base2,
+                                    from_digit: Some(digit),
+                                    to_cell: roof2,
+                                    to_digit: Some(digit),
+                                    strong: true,
+                                },
+                            ],
+                        });
+                    }
+                }
+            }
+        }
+
+        // 2. Column-based Skyscraper: two column conjugate pairs sharing exactly one aligned row base.
+        for i in 0..col_pairs.len() {
+            for j in (i + 1)..col_pairs.len() {
+                let (a1, b1) = col_pairs[i];
+                let (a2, b2) = col_pairs[j];
+
+                let pairs = [
+                    (a1, b1, a2, b2),
+                    (a1, b1, b2, a2),
+                    (b1, a1, a2, b2),
+                    (b1, a1, b2, a2),
+                ];
+
+                for (base1, roof1, base2, roof2) in pairs {
+                    if (base1 / 9) != (base2 / 9) || (roof1 / 9) == (roof2 / 9) {
+                        continue;
+                    }
+
+                    let excluded = [base1, roof1, base2, roof2];
+                    let eliminations = collect_common_peer_eliminations(
+                        board,
+                        candidates,
+                        constraints,
+                        roof1,
+                        roof2,
+                        &excluded,
+                        digit,
+                    );
+
+                    if !eliminations.is_empty() {
+                        return Some(LogicStep {
+                            technique: TechniqueId::Skyscraper,
+                            tier: 3,
+                            focus_cells: vec![roof1, base1, base2, roof2],
+                            placement: None,
+                            eliminations,
+                            links: vec![
+                                HintLink {
+                                    from_cell: roof1,
+                                    from_digit: Some(digit),
+                                    to_cell: base1,
+                                    to_digit: Some(digit),
+                                    strong: true,
+                                },
+                                HintLink {
+                                    from_cell: base1,
+                                    from_digit: Some(digit),
+                                    to_cell: base2,
+                                    to_digit: Some(digit),
+                                    strong: false,
+                                },
+                                HintLink {
+                                    from_cell: base2,
+                                    from_digit: Some(digit),
+                                    to_cell: roof2,
+                                    to_digit: Some(digit),
+                                    strong: true,
+                                },
+                            ],
+                        });
+                    }
+                }
+            }
+        }
+
+        // 3. Generalized 2-String Kite: one row conjugate pair and one column conjugate pair linked
+        //    by a peer relationship (e.g., same 3×3 box, Jigsaw region, diagonal, or knight peer).
+        for &(r_a, r_b) in &row_pairs {
+            for &(c_a, c_b) in &col_pairs {
+                let combos = [
+                    (r_a, r_b, c_a, c_b),
+                    (r_a, r_b, c_b, c_a),
+                    (r_b, r_a, c_a, c_b),
+                    (r_b, r_a, c_b, c_a),
+                ];
+
+                for (end_r, roof_r, end_c, roof_c) in combos {
+                    if end_r == end_c || roof_r == roof_c || end_r == roof_c || end_c == roof_r {
+                        continue;
+                    }
+                    if (constraints.peers(end_r) & (1u128 << end_c)) == 0 {
+                        continue;
+                    }
+
+                    let excluded = [end_r, roof_r, end_c, roof_c];
+                    let eliminations = collect_common_peer_eliminations(
+                        board,
+                        candidates,
+                        constraints,
+                        roof_r,
+                        roof_c,
+                        &excluded,
+                        digit,
+                    );
+
+                    if !eliminations.is_empty() {
+                        return Some(LogicStep {
+                            technique: TechniqueId::Skyscraper,
+                            tier: 3,
+                            focus_cells: vec![roof_r, end_r, end_c, roof_c],
+                            placement: None,
+                            eliminations,
+                            links: vec![
+                                HintLink {
+                                    from_cell: roof_r,
+                                    from_digit: Some(digit),
+                                    to_cell: end_r,
+                                    to_digit: Some(digit),
+                                    strong: true,
+                                },
+                                HintLink {
+                                    from_cell: end_r,
+                                    from_digit: Some(digit),
+                                    to_cell: end_c,
+                                    to_digit: Some(digit),
+                                    strong: false,
+                                },
+                                HintLink {
+                                    from_cell: end_c,
+                                    from_digit: Some(digit),
+                                    to_cell: roof_c,
+                                    to_digit: Some(digit),
+                                    strong: true,
+                                },
+                            ],
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    None
+}
+
+/// L3: Row-based and column-based Swordfish (3×3 fish) elimination.
+fn find_swordfish(board: &[u8; 81], candidates: &[u16; 81]) -> Option<LogicStep> {
+    for digit in 1..=9u8 {
+        let bit = digit_bit(digit);
+
+        // 1. Row-based Swordfish: 3 rows whose candidates fall within at most 3 shared columns.
+        let mut row_masks = [0u16; 9];
+        for r in 0..9 {
+            for c in 0..9 {
+                let cell = r * 9 + c;
+                if board[cell] == 0 && (candidates[cell] & bit) != 0 {
+                    row_masks[r] |= 1u16 << c;
+                }
+            }
+        }
+
+        let eligible_rows: Vec<usize> = (0..9)
+            .filter(|&r| (2..=3).contains(&row_masks[r].count_ones()))
+            .collect();
+
+        if eligible_rows.len() >= 3 {
+            for i in 0..eligible_rows.len() {
+                for j in (i + 1)..eligible_rows.len() {
+                    for k in (j + 1)..eligible_rows.len() {
+                        let (r1, r2, r3) =
+                            (eligible_rows[i], eligible_rows[j], eligible_rows[k]);
+                        let col_union = row_masks[r1] | row_masks[r2] | row_masks[r3];
+                        if col_union.count_ones() != 3 {
+                            continue;
+                        }
+
+                        let mut eliminations = Vec::new();
+                        for r in 0..9 {
+                            if r == r1 || r == r2 || r == r3 {
+                                continue;
+                            }
+                            let mut cols = col_union;
+                            while cols != 0 {
+                                let c = cols.trailing_zeros() as usize;
+                                cols &= cols - 1;
+                                let cell = r * 9 + c;
+                                if board[cell] == 0 && (candidates[cell] & bit) != 0 {
+                                    eliminations.push((cell, digit));
+                                }
+                            }
+                        }
+
+                        if !eliminations.is_empty() {
+                            let mut focus_cells = Vec::new();
+                            let mut links = Vec::new();
+
+                            for r in [r1, r2, r3] {
+                                let mut row_cells = Vec::new();
+                                let mut cols = row_masks[r];
+                                while cols != 0 {
+                                    let c = cols.trailing_zeros() as usize;
+                                    cols &= cols - 1;
+                                    let cell = r * 9 + c;
+                                    focus_cells.push(cell);
+                                    row_cells.push(cell);
+                                }
+                                for pair in row_cells.windows(2) {
+                                    links.push(HintLink {
+                                        from_cell: pair[0],
+                                        from_digit: Some(digit),
+                                        to_cell: pair[1],
+                                        to_digit: Some(digit),
+                                        strong: true,
+                                    });
+                                }
+                            }
+
+                            return Some(LogicStep {
+                                technique: TechniqueId::Swordfish,
+                                tier: 3,
+                                focus_cells,
+                                placement: None,
+                                eliminations,
+                                links,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Column-based Swordfish: 3 columns whose candidates fall within at most 3 shared rows.
+        let mut col_masks = [0u16; 9];
+        for c in 0..9 {
+            for r in 0..9 {
+                let cell = r * 9 + c;
+                if board[cell] == 0 && (candidates[cell] & bit) != 0 {
+                    col_masks[c] |= 1u16 << r;
+                }
+            }
+        }
+
+        let eligible_cols: Vec<usize> = (0..9)
+            .filter(|&c| (2..=3).contains(&col_masks[c].count_ones()))
+            .collect();
+
+        if eligible_cols.len() >= 3 {
+            for i in 0..eligible_cols.len() {
+                for j in (i + 1)..eligible_cols.len() {
+                    for k in (j + 1)..eligible_cols.len() {
+                        let (c1, c2, c3) =
+                            (eligible_cols[i], eligible_cols[j], eligible_cols[k]);
+                        let row_union = col_masks[c1] | col_masks[c2] | col_masks[c3];
+                        if row_union.count_ones() != 3 {
+                            continue;
+                        }
+
+                        let mut eliminations = Vec::new();
+                        for c in 0..9 {
+                            if c == c1 || c == c2 || c == c3 {
+                                continue;
+                            }
+                            let mut rows = row_union;
+                            while rows != 0 {
+                                let r = rows.trailing_zeros() as usize;
+                                rows &= rows - 1;
+                                let cell = r * 9 + c;
+                                if board[cell] == 0 && (candidates[cell] & bit) != 0 {
+                                    eliminations.push((cell, digit));
+                                }
+                            }
+                        }
+
+                        if !eliminations.is_empty() {
+                            let mut focus_cells = Vec::new();
+                            let mut links = Vec::new();
+
+                            for c in [c1, c2, c3] {
+                                let mut col_cells = Vec::new();
+                                let mut rows = col_masks[c];
+                                while rows != 0 {
+                                    let r = rows.trailing_zeros() as usize;
+                                    rows &= rows - 1;
+                                    let cell = r * 9 + c;
+                                    focus_cells.push(cell);
+                                    col_cells.push(cell);
+                                }
+                                for pair in col_cells.windows(2) {
+                                    links.push(HintLink {
+                                        from_cell: pair[0],
+                                        from_digit: Some(digit),
+                                        to_cell: pair[1],
+                                        to_digit: Some(digit),
+                                        strong: true,
+                                    });
+                                }
+                            }
+
+                            return Some(LogicStep {
+                                technique: TechniqueId::Swordfish,
+                                tier: 3,
+                                focus_cells,
+                                placement: None,
+                                eliminations,
+                                links,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    None
+}
+
+/// L3: Unique Rectangle Type 1 (deadly-pattern avoidance across 2 rows × 2 cols × 2 boxes).
+///
+/// Strictly restricted to `VariantKind::Classic` because extra variant constraints (diagonals,
+/// knight moves, irregular regions, or Killer cages) can legitimately break a deadly rectangle.
+fn find_unique_rectangle(
+    board: &[u8; 81],
+    candidates: &[u16; 81],
+    constraints: &ConstraintSet,
+) -> Option<LogicStep> {
+    if constraints.variant() != VariantKind::Classic {
+        return None;
+    }
+
+    for r1 in 0..9 {
+        for r2 in (r1 + 1)..9 {
+            for c1 in 0..9 {
+                for c2 in (c1 + 1)..9 {
+                    let same_row_band = (r1 / 3) == (r2 / 3);
+                    let same_col_band = (c1 / 3) == (c2 / 3);
+
+                    // Exactly two 3×3 boxes are spanned iff the rectangle shares one band but not both.
+                    if same_row_band == same_col_band {
+                        continue;
+                    }
+
+                    let corners = [r1 * 9 + c1, r1 * 9 + c2, r2 * 9 + c1, r2 * 9 + c2];
+                    if corners.iter().any(|&cell| board[cell] != 0) {
+                        continue;
+                    }
+
+                    // Locate a pair mask shared identically by 3 corners while the 4th has extra digits.
+                    for roof_idx in 0..4 {
+                        let floor_a = corners[(roof_idx + 1) % 4];
+                        let floor_b = corners[(roof_idx + 2) % 4];
+                        let floor_c = corners[(roof_idx + 3) % 4];
+                        let roof = corners[roof_idx];
+
+                        let pair_mask = candidates[floor_a];
+                        if pair_mask.count_ones() != 2
+                            || candidates[floor_b] != pair_mask
+                            || candidates[floor_c] != pair_mask
+                        {
+                            continue;
+                        }
+
+                        if (candidates[roof] & pair_mask) == pair_mask
+                            && candidates[roof] != pair_mask
+                        {
+                            let mut eliminations = Vec::new();
+                            push_mask_eliminations(&mut eliminations, roof, pair_mask);
+
+                            return Some(LogicStep {
+                                technique: TechniqueId::UniqueRectangle,
+                                tier: 3,
+                                focus_cells: corners.to_vec(),
+                                placement: None,
+                                eliminations,
+                                links: vec![
+                                    HintLink {
+                                        from_cell: corners[0],
+                                        from_digit: None,
+                                        to_cell: corners[1],
+                                        to_digit: None,
+                                        strong: true,
+                                    },
+                                    HintLink {
+                                        from_cell: corners[1],
+                                        from_digit: None,
+                                        to_cell: corners[3],
+                                        to_digit: None,
+                                        strong: true,
+                                    },
+                                    HintLink {
+                                        from_cell: corners[3],
+                                        from_digit: None,
+                                        to_cell: corners[2],
+                                        to_digit: None,
+                                        strong: true,
+                                    },
+                                    HintLink {
+                                        from_cell: corners[2],
+                                        from_digit: None,
+                                        to_cell: corners[0],
+                                        to_digit: None,
+                                        strong: true,
+                                    },
+                                ],
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    None
+}
+
+/// L3: Bounded XY-Chain (length 4..=6 alternating bivalue inference chain).
+///
+/// Starting from bivalue cell `start = {Z, A}`, follows consecutive bivalue peer cells whose
+/// shared link digit forces the chain's far endpoint `end` to contain `Z` whenever `start != Z`.
+/// Consequently every common peer of `start` and `end` can eliminate `Z`.
+fn find_xy_chain(
+    board: &[u8; 81],
+    candidates: &[u16; 81],
+    constraints: &ConstraintSet,
+) -> Option<LogicStep> {
+    let bivalue: Vec<usize> = (0..81)
+        .filter(|&c| board[c] == 0 && candidates[c].count_ones() == 2)
+        .collect();
+
+    if bivalue.len() < 4 {
+        return None;
+    }
+
+    const MAX_CHAIN_LEN: usize = 6;
+    const MAX_EXPANSIONS: usize = 2_000;
+    let mut expansions = 0usize;
+
+    // Frame holds `(cell, link_in_digit, out_bit)` along the active DFS path.
+    struct SearchCtx<'a> {
+        board: &'a [u8; 81],
+        candidates: &'a [u16; 81],
+        constraints: &'a ConstraintSet,
+        bivalue: &'a [usize],
+        expansions: &'a mut usize,
+    }
+
+    fn dfs(
+        ctx: &mut SearchCtx<'_>,
+        start: usize,
+        z_bit: u16,
+        out_bit: u16,
+        path: &mut Vec<(usize, u8)>,
+        visited_mask: u128,
+    ) -> Option<LogicStep> {
+        if *ctx.expansions >= MAX_EXPANSIONS || path.len() >= MAX_CHAIN_LEN {
+            return None;
+        }
+        *ctx.expansions += 1;
+
+        let cur = path.last().expect("path non-empty").0;
+        let cur_peers = ctx.constraints.peers(cur);
+        let link_digit = bit_to_digit(out_bit);
+
+        for &next in ctx.bivalue {
+            let next_flag = 1u128 << next;
+            if (visited_mask & next_flag) != 0 || (cur_peers & next_flag) == 0 {
+                continue;
+            }
+
+            let next_mask = ctx.candidates[next];
+            if (next_mask & out_bit) == 0 {
+                continue;
+            }
+
+            let next_out = next_mask ^ out_bit;
+            path.push((next, link_digit));
+
+            // Length >= 4 differentiates XY-Chain from 3-cell XY-Wing.
+            if path.len() >= 4 && next_out == z_bit {
+                let z_digit = bit_to_digit(z_bit);
+                let excluded: Vec<usize> = path.iter().map(|&(c, _)| c).collect();
+                let eliminations = collect_common_peer_eliminations(
+                    ctx.board,
+                    ctx.candidates,
+                    ctx.constraints,
+                    start,
+                    next,
+                    &excluded,
+                    z_digit,
+                );
+
+                if !eliminations.is_empty() {
+                    let mut links = Vec::with_capacity(path.len() - 1);
+                    for pair in path.windows(2) {
+                        links.push(HintLink {
+                            from_cell: pair[0].0,
+                            from_digit: Some(pair[1].1),
+                            to_cell: pair[1].0,
+                            to_digit: Some(pair[1].1),
+                            strong: false,
+                        });
+                    }
+
+                    return Some(LogicStep {
+                        technique: TechniqueId::XYChain,
+                        tier: 3,
+                        focus_cells: excluded,
+                        placement: None,
+                        eliminations,
+                        links,
+                    });
+                }
+            }
+
+            if let Some(found) =
+                dfs(ctx, start, z_bit, next_out, path, visited_mask | next_flag)
+            {
+                return Some(found);
+            }
+
+            path.pop();
+        }
+
+        None
+    }
+
+    let mut ctx = SearchCtx {
+        board,
+        candidates,
+        constraints,
+        bivalue: &bivalue,
+        expansions: &mut expansions,
+    };
+
+    for &start in &bivalue {
+        if *ctx.expansions >= MAX_EXPANSIONS {
+            break;
+        }
+
+        let mask = candidates[start];
+        let low = mask & mask.wrapping_neg();
+        let high = mask ^ low;
+
+        for (z_bit, out_bit) in [(low, high), (high, low)] {
+            let mut path = vec![(start, bit_to_digit(z_bit))];
+            if let Some(step) = dfs(&mut ctx, start, z_bit, out_bit, &mut path, 1u128 << start) {
+                return Some(step);
             }
         }
     }
@@ -982,5 +1778,111 @@ mod tests {
         assert_eq!(ak_step.technique, TechniqueId::XYWing);
         assert_eq!(ak_step.tier, 3);
         assert!(ak_step.eliminations.contains(&(2 * 9, 3)));
+        assert_eq!(ak_step.links.len(), 2);
+    }
+
+    #[test]
+    fn test_l3_swordfish_skyscraper_unique_rectangle_and_xy_chain() {
+        let classic = ConstraintSet::from_variant(VariantKind::Classic, None, &[]);
+        let board = [0u8; 81];
+
+        // 1. Row-based Swordfish on digit 4 across rows {0, 3, 6} and columns {1, 4, 8}.
+        let mut sf_cands = [ALL_DIGITS_MASK; 81];
+        for r in [0, 3, 6] {
+            for c in 0..9 {
+                let keep = (r == 0 && (c == 1 || c == 4))
+                    || (r == 3 && (c == 4 || c == 8))
+                    || (r == 6 && (c == 1 || c == 8));
+                if !keep {
+                    sf_cands[r * 9 + c] &= !digit_bit(4);
+                }
+            }
+        }
+        let sf_step =
+            find_next_logic_step(&board, &sf_cands, &classic).expect("should find Swordfish");
+        assert_eq!(sf_step.technique, TechniqueId::Swordfish);
+        assert!(sf_step.eliminations.contains(&(1 * 9 + 1, 4)));
+        assert!(!sf_step.links.is_empty());
+
+        // 2. Row-based Skyscraper on digit 7: row 1 has {c1, c5}, row 4 has {c1, c4}.
+        //    Roofs are (1,5) and (4,4); common peers retaining digit 7 include (0,4) and (3,5).
+        let mut sky_cands = [ALL_DIGITS_MASK; 81];
+        for c in 0..9 {
+            if c != 1 && c != 5 {
+                sky_cands[1 * 9 + c] &= !digit_bit(7);
+            }
+            if c != 1 && c != 4 {
+                sky_cands[4 * 9 + c] &= !digit_bit(7);
+            }
+        }
+        let sky_step =
+            find_next_logic_step(&board, &sky_cands, &classic).expect("should find Skyscraper");
+        assert_eq!(sky_step.technique, TechniqueId::Skyscraper);
+        assert!(sky_step.eliminations.contains(&(0 * 9 + 4, 7)));
+        assert!(sky_step.eliminations.contains(&(3 * 9 + 5, 7)));
+        assert_eq!(sky_step.links.len(), 3);
+
+        // 2b. 2-String Kite on digit 9: row 0 has {(0,1), (0,7)}, col 2 has {(1,2), (6,2)}.
+        //     (0,1) and (1,2) share box 0; roofs (0,7) and (6,2) eliminate 9 from (6,7).
+        let mut kite_cands = [ALL_DIGITS_MASK; 81];
+        for i in 0..9 {
+            if i != 1 && i != 7 {
+                kite_cands[0 * 9 + i] &= !digit_bit(9);
+            }
+            if i != 1 && i != 6 {
+                kite_cands[i * 9 + 2] &= !digit_bit(9);
+            }
+        }
+        let kite_step = find_next_logic_step(&board, &kite_cands, &classic)
+            .expect("should find 2-String Kite");
+        assert_eq!(kite_step.technique, TechniqueId::Skyscraper);
+        assert!(kite_step.eliminations.contains(&(6 * 9 + 7, 9)));
+        assert_eq!(kite_step.links.len(), 3);
+
+        // 3. Unique Rectangle Type 1 on Classic (and strictly suppressed on Diagonal).
+        //    Clear {2, 8} from other cells in row 0, col 0, and box 0 so NakedPair is already exhausted.
+        let mut ur_cands = [ALL_DIGITS_MASK; 81];
+        let pair = digit_bit(2) | digit_bit(8);
+        for i in 0..9 {
+            ur_cands[0 * 9 + i] &= !pair;
+            ur_cands[i * 9 + 0] &= !pair;
+        }
+        for r in 0..3 {
+            for c in 0..3 {
+                ur_cands[r * 9 + c] &= !pair;
+            }
+        }
+        ur_cands[0 * 9 + 0] = pair;
+        ur_cands[0 * 9 + 4] = pair;
+        ur_cands[1 * 9 + 0] = pair;
+        ur_cands[1 * 9 + 4] = pair | digit_bit(5);
+
+        let ur_step =
+            find_next_logic_step(&board, &ur_cands, &classic).expect("should find UniqueRectangle");
+        assert_eq!(ur_step.technique, TechniqueId::UniqueRectangle);
+        assert!(ur_step.eliminations.contains(&(1 * 9 + 4, 2)));
+        assert!(ur_step.eliminations.contains(&(1 * 9 + 4, 8)));
+
+        let diagonal = ConstraintSet::from_variant(VariantKind::Diagonal, None, &[]);
+        let diag_step = find_next_logic_step(&board, &ur_cands, &diagonal);
+        assert_ne!(
+            diag_step.map(|s| s.technique),
+            Some(TechniqueId::UniqueRectangle),
+            "Unique Rectangle must never fire on Diagonal Sudoku"
+        );
+
+        // 4. 4-cell XY-Chain: (0,0)={1,2} -> (0,4)={2,3} -> (4,4)={3,4} -> (4,8)={4,1}
+        //    Eliminates digit 1 from common peer (0,8) = cell 8.
+        let mut xy_cands = [ALL_DIGITS_MASK; 81];
+        xy_cands[0 * 9 + 0] = digit_bit(1) | digit_bit(2);
+        xy_cands[0 * 9 + 4] = digit_bit(2) | digit_bit(3);
+        xy_cands[4 * 9 + 4] = digit_bit(3) | digit_bit(4);
+        xy_cands[4 * 9 + 8] = digit_bit(4) | digit_bit(1);
+
+        let xy_step =
+            find_next_logic_step(&board, &xy_cands, &classic).expect("should find XY-Chain");
+        assert_eq!(xy_step.technique, TechniqueId::XYChain);
+        assert!(xy_step.eliminations.contains(&(8, 1)));
+        assert_eq!(xy_step.links.len(), 3);
     }
 }

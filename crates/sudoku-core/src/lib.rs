@@ -17,8 +17,8 @@ pub use generator::{
     apply_isomorphism, generate_jigsaw_regions, generate_killer_cages, generate_puzzle,
 };
 pub use model::{
-    Cage, ConstraintSet, Difficulty, DifficultyReport, Hint, HintKind, Puzzle, SeededRng,
-    TechniqueId, VariantKind, serde_board, serde_opt_board,
+    Cage, ConstraintSet, Difficulty, DifficultyReport, Hint, HintElimination, HintKind, HintLink,
+    Puzzle, SeededRng, TechniqueId, VariantKind, serde_board, serde_opt_board,
 };
 pub use solver::{
     LogicStep, SolveStats, compute_candidates, count_solutions, find_next_logic_step,
