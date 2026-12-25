@@ -90,12 +90,55 @@ pub fn handle_generate_json(input: &str) -> String {
     ok_json(generate_puzzle(req.variant, req.difficulty, req.seed))
 }
 
+/// Validates variant-specific constraint payloads before constructing `ConstraintSet`,
+/// returning a clean JSON error instead of panicking inside WASM.
+fn validate_variant_constraints(
+    variant: VariantKind,
+    regions: Option<&[u8; 81]>,
+    cages: &[Cage],
+) -> Result<(), String> {
+    if variant == VariantKind::Jigsaw {
+        let Some(map) = regions else {
+            return Err("Jigsaw variant requires an 81-cell regions array".to_string());
+        };
+        let mut counts = [0u8; 9];
+        for &rid in map {
+            if rid >= 9 {
+                return Err(format!("invalid Jigsaw region id: {rid}"));
+            }
+            counts[rid as usize] += 1;
+        }
+        if counts.iter().any(|&c| c != 9) {
+            return Err("each Jigsaw region must contain exactly 9 cells".to_string());
+        }
+    }
+
+    if variant == VariantKind::Killer {
+        for (idx, cage) in cages.iter().enumerate() {
+            if cage.cells.is_empty() {
+                return Err(format!("Killer cage {idx} must not be empty"));
+            }
+            for &cell in &cage.cells {
+                if cell >= 81 {
+                    return Err(format!("Killer cage {idx} has out-of-range cell {cell}"));
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
 /// Dispatches a JSON difficulty grading request.
 pub fn handle_grade_json(input: &str) -> String {
     let req: GradeRequest = match serde_json::from_str(input) {
         Ok(r) => r,
         Err(e) => return err_json(format!("invalid grade request: {e}")),
     };
+
+    if let Err(msg) = validate_variant_constraints(req.variant, req.regions.as_ref(), &req.cages) {
+        return err_json(msg);
+    }
 
     ok_json(grade_puzzle(
         req.variant,
@@ -112,6 +155,14 @@ pub fn handle_hint_json(input: &str) -> String {
         Err(e) => return err_json(format!("invalid hint request: {e}")),
     };
 
+    if let Err(msg) = validate_variant_constraints(
+        req.puzzle.variant,
+        req.puzzle.regions.as_ref(),
+        &req.puzzle.cages,
+    ) {
+        return err_json(msg);
+    }
+
     ok_json(get_hint(&req.puzzle, &req.current_board))
 }
 
@@ -121,6 +172,10 @@ pub fn handle_solve_json(input: &str) -> String {
         Ok(r) => r,
         Err(e) => return err_json(format!("invalid solve request: {e}")),
     };
+
+    if let Err(msg) = validate_variant_constraints(req.variant, req.regions.as_ref(), &req.cages) {
+        return err_json(msg);
+    }
 
     let cs = ConstraintSet::from_variant(req.variant, req.regions.as_ref(), &req.cages);
     let solution_count = count_solutions(&req.board, &cs, 2);
@@ -186,5 +241,40 @@ mod tests {
         let bad_val: Value = serde_json::from_str(&bad_out).expect("valid error json");
         assert_eq!(bad_val["ok"], false);
         assert!(bad_val["error"].is_string());
+    }
+
+    #[test]
+    fn test_invalid_variant_payloads_return_json_error_without_panicking() {
+        let empty = vec![0u8; 81];
+
+        // 1. Jigsaw missing `regions` must return JSON error instead of panicking.
+        let jigsaw_missing = serde_json::json!({
+            "variant": "Jigsaw",
+            "board": empty,
+            "regions": null,
+            "cages": []
+        });
+        let res1: Value = serde_json::from_str(&handle_solve_json(&jigsaw_missing.to_string())).unwrap();
+        assert_eq!(res1["ok"], false);
+
+        // 2. Jigsaw with out-of-range region id (9) must return JSON error.
+        let bad_regions = vec![9u8; 81];
+        let jigsaw_bad_id = serde_json::json!({
+            "variant": "Jigsaw",
+            "givens": empty,
+            "regions": bad_regions,
+            "cages": []
+        });
+        let res2: Value = serde_json::from_str(&handle_grade_json(&jigsaw_bad_id.to_string())).unwrap();
+        assert_eq!(res2["ok"], false);
+
+        // 3. Killer with out-of-bounds cage cell index (99) must return JSON error.
+        let killer_bad_cell = serde_json::json!({
+            "variant": "Killer",
+            "board": empty,
+            "cages": [{ "cells": [0, 99], "sum": 10 }]
+        });
+        let res3: Value = serde_json::from_str(&handle_solve_json(&killer_bad_cell.to_string())).unwrap();
+        assert_eq!(res3["ok"], false);
     }
 }

@@ -31,11 +31,14 @@ fn write_response_to_wasm(json: String) -> u64 {
 
 /// Decodes a UTF-8 JSON request written by the JS host into WASM linear memory.
 fn read_request_from_wasm(ptr: *const u8, len: usize) -> Result<String, String> {
-    if ptr.is_null() && len > 0 {
+    if len == 0 {
+        return Ok(String::new());
+    }
+    if ptr.is_null() {
         return Err("null request pointer".to_string());
     }
 
-    // SAFETY: The JS host allocated `len` bytes with `wasm_alloc` and initialized the slice.
+    // SAFETY: `len > 0` and `ptr` is non-null; the JS host allocated `len` bytes via `wasm_alloc`.
     let bytes = unsafe { slice::from_raw_parts(ptr, len) };
     std::str::from_utf8(bytes)
         .map(|s| s.to_owned())
@@ -105,4 +108,18 @@ pub extern "C" fn wasm_solve_puzzle(ptr: *const u8, len: usize) -> u64 {
         Err(e) => err_json(e),
     };
     write_response_to_wasm(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::read_request_from_wasm;
+
+    #[test]
+    fn test_null_zero_length_request_safe() {
+        let res = read_request_from_wasm(std::ptr::null(), 0);
+        assert_eq!(res, Ok(String::new()));
+
+        let err = read_request_from_wasm(std::ptr::null(), 4);
+        assert!(err.is_err());
+    }
 }
