@@ -1,6 +1,6 @@
 # NineGrid · 九格 — Multi-Variant Sudoku & Techniques Academy
 
-A client-side multi-variant Sudoku platform powered by a reusable, platform-agnostic **Rust** core engine compiled to **WebAssembly** (`wasm-bindgen` + `Comlink` Web Worker) and paired with a 6-screen **React + TypeScript + Vite** frontend built with `@ark-ui/react`, `react-router`, `zod`, `zustand`, and CSS Modules.
+A client-side multi-variant Sudoku platform powered by a reusable, platform-agnostic **Rust** core engine compiled to **WebAssembly** (`wasm-bindgen` + `Comlink` Web Worker) and paired with a 6-screen **React 19 (React Compiler 1.0) + TypeScript 7 + Vite 8 (Rolldown)** frontend built with `@ark-ui/react`, `react-router`, `zod`, `zustand`, CSS Modules, and **OXC (`oxlint` + `oxfmt`)**.
 
 ## Highlights
 
@@ -50,7 +50,7 @@ sudoku/
 ### Prerequisites
 - Rust toolchain with `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`)
 - `wasm-bindgen` CLI matching `crates/sudoku-wasm/Cargo.toml` (e.g. `brew install wasm-bindgen`)
-- Node.js 20+ and `pnpm`
+- Node.js 22+ and `pnpm`
 
 ### Build & Test Commands
 
@@ -61,13 +61,16 @@ cargo test --workspace --release
 # 2. Build WebAssembly bindings into web/src/services/engine/pkg/
 cd web && pnpm run build:wasm
 
-# 3. Run all TypeScript, UI, and 28-board WASM mathematical validation tests
+# 3. Lint and verify formatting with OXC (oxlint + oxfmt)
+pnpm run lint && pnpm run format:check
+
+# 4. Run all TypeScript, UI, and 28-board WASM mathematical validation tests (Vitest 5)
 pnpm test
 
-# 4. Type-check and build production static bundle
+# 5. Type-check with TypeScript 7 and build production bundle with Vite 8 (Rolldown)
 pnpm run build
 
-# 5. Start local development server
+# 6. Start local development server
 pnpm run dev
 ```
 

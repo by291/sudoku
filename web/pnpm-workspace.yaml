@@ -1,3 +1,0 @@
-# pnpm v11 workspace settings allowing esbuild's native binary postinstall script.
-allowBuilds:
-  esbuild: true
