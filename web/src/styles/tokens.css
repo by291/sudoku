@@ -1,0 +1,122 @@
+/**
+ * 纸墨工坊（Paper & Ink Craft）视觉设计 Token。
+ *
+ * 默认暖纸浅色主题（低眩光宣纸底色 + 高对比墨水字色），
+ * 配合 `[data-theme="dark"]` 护眼深色主题（温润炭灰底色 + 柔米白字色）。
+ */
+
+:root {
+  /* 画布与卡片层次 */
+  --bg-canvas: #f5f0e6;
+  --bg-surface: #fdfaf3;
+  --bg-surface-alt: #f0e9db;
+  --bg-board: #fffdf8;
+
+  /* 墨水文字层次 */
+  --ink-primary: #1e2329;
+  --ink-secondary: #5a6069;
+  --ink-muted: #8a8f98;
+  --ink-user: #2254a3;
+  --ink-note: #5e6673;
+
+  /* 语义强调色 */
+  --accent-primary: #2254a3;
+  --accent-primary-soft: rgba(34, 84, 163, 0.13);
+  --accent-gold: #a67416;
+  --accent-gold-soft: rgba(184, 134, 11, 0.18);
+  --accent-crimson: #c73e3a;
+  --accent-crimson-soft: rgba(199, 62, 58, 0.15);
+  --accent-jade: #237a57;
+  --accent-jade-soft: rgba(35, 122, 87, 0.16);
+  --accent-violet: #6b48a8;
+  --accent-violet-soft: rgba(107, 72, 168, 0.14);
+
+  /* 棋盘网格与高亮 */
+  --grid-thin: #d8d0c1;
+  --grid-thick: #2c3138;
+  --cell-selected: rgba(34, 84, 163, 0.22);
+  --cell-peer: rgba(34, 84, 163, 0.065);
+  --cell-same-digit: rgba(184, 134, 11, 0.22);
+  --cell-knight-peer: rgba(107, 72, 168, 0.12);
+  --cell-diagonal-bg: rgba(184, 134, 11, 0.075);
+
+  /* 杀手笼子与边框 */
+  --killer-stroke: #6e6559;
+  --killer-sum-bg: #fffdf8;
+  --killer-sum-ink: #3e3830;
+
+  /* 锯齿数独 9 色柔和底纹 */
+  --jigsaw-0: rgba(217, 152, 95, 0.15);
+  --jigsaw-1: rgba(98, 154, 196, 0.14);
+  --jigsaw-2: rgba(124, 176, 134, 0.15);
+  --jigsaw-3: rgba(196, 126, 148, 0.14);
+  --jigsaw-4: rgba(164, 140, 198, 0.14);
+  --jigsaw-5: rgba(208, 178, 96, 0.15);
+  --jigsaw-6: rgba(98, 172, 168, 0.14);
+  --jigsaw-7: rgba(198, 134, 108, 0.14);
+  --jigsaw-8: rgba(146, 158, 112, 0.15);
+
+  /* 边框、阴影与圆角 */
+  --border-subtle: rgba(44, 49, 56, 0.12);
+  --shadow-card: 0 8px 28px rgba(38, 32, 22, 0.07);
+  --shadow-board: 0 14px 40px rgba(38, 32, 22, 0.11);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+
+  /* 字体栈 */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  --font-serif: 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+[data-theme='dark'] {
+  --bg-canvas: #14161a;
+  --bg-surface: #1c1f25;
+  --bg-surface-alt: #242830;
+  --bg-board: #191c22;
+
+  --ink-primary: #eae4d8;
+  --ink-secondary: #a5abb6;
+  --ink-muted: #707784;
+  --ink-user: #6ea8fe;
+  --ink-note: #9aa2b1;
+
+  --accent-primary: #6ea8fe;
+  --accent-primary-soft: rgba(110, 168, 254, 0.16);
+  --accent-gold: #e0b04f;
+  --accent-gold-soft: rgba(224, 176, 79, 0.2);
+  --accent-crimson: #ef6c68;
+  --accent-crimson-soft: rgba(239, 108, 104, 0.2);
+  --accent-jade: #4ec28f;
+  --accent-jade-soft: rgba(78, 194, 143, 0.2);
+  --accent-violet: #b18ef2;
+  --accent-violet-soft: rgba(177, 142, 242, 0.18);
+
+  --grid-thin: #313640;
+  --grid-thick: #c8c1b4;
+  --cell-selected: rgba(110, 168, 254, 0.26);
+  --cell-peer: rgba(110, 168, 254, 0.08);
+  --cell-same-digit: rgba(224, 176, 79, 0.24);
+  --cell-knight-peer: rgba(177, 142, 242, 0.16);
+  --cell-diagonal-bg: rgba(224, 176, 79, 0.09);
+
+  --killer-stroke: #9e9689;
+  --killer-sum-bg: #191c22;
+  --killer-sum-ink: #e2dacb;
+
+  --jigsaw-0: rgba(217, 152, 95, 0.16);
+  --jigsaw-1: rgba(98, 154, 196, 0.16);
+  --jigsaw-2: rgba(124, 176, 134, 0.16);
+  --jigsaw-3: rgba(196, 126, 148, 0.16);
+  --jigsaw-4: rgba(164, 140, 198, 0.16);
+  --jigsaw-5: rgba(208, 178, 96, 0.16);
+  --jigsaw-6: rgba(98, 172, 168, 0.16);
+  --jigsaw-7: rgba(198, 134, 108, 0.16);
+  --jigsaw-8: rgba(146, 158, 112, 0.16);
+
+  --border-subtle: rgba(234, 228, 216, 0.1);
+  --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.3);
+  --shadow-board: 0 14px 42px rgba(0, 0, 0, 0.45);
+}
