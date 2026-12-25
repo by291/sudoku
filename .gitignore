@@ -8,7 +8,6 @@ web/dist/
 web/.vitest/
 web/public/sudoku_wasm.wasm
 *.tsbuildinfo
-.pnpm-store/
 
 # Local tooling & scratch
 .superpowers/
