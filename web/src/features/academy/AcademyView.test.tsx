@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { APP_STORE_KEY, useAppStore } from '@/app/store';
 import { AcademyHubView } from './AcademyHubView';
 import { LessonDetailView } from './LessonDetailView';
@@ -11,7 +11,7 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     useAppStore.setState({ theme: 'light', completedLessons: [] });
   });
 
-  it('renders all 14 lessons across 4 tiers in the Hub and triggers lesson navigation', () => {
+  it('renders all 14 lessons across 4 tiers in the Hub and triggers lesson navigation', async () => {
     const onSelectLesson = vi.fn();
     render(
       <AcademyHubView
@@ -21,6 +21,9 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
         onSelectLesson={onSelectLesson}
       />,
     );
+
+    // Flush Ark UI Tabs' initial Zag.js microtask state sync cleanly inside act.
+    await act(async () => {});
 
     expect(screen.getByRole('heading', { name: '入门基础' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '进阶必备' })).toBeInTheDocument();

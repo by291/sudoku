@@ -3,7 +3,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { EngineClient } from '@/services/engine';
 import type { Hint, Puzzle } from '@/shared/types/sudoku';
 import { saveGameSession } from './model/storage';
@@ -93,9 +93,9 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     expect(screen.getByTestId('cell-0')).toHaveTextContent('5');
 
     // Late resolution of superseded Killer generation must not overwrite Classic.
-    resolveSlowKiller(killerPuzzle);
-    await Promise.resolve();
-    await Promise.resolve();
+    await act(async () => {
+      resolveSlowKiller(killerPuzzle);
+    });
 
     expect(screen.getByTestId('cell-0')).toHaveTextContent('5');
   });
@@ -145,19 +145,19 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     fireEvent.click(screen.getByTestId('cell-2'));
     fireEvent.keyDown(document, { key: '6', code: 'Digit6' });
 
-    resolveHint({
-      detail: {
-        kind: 'LogicalPlacement',
-        primary_technique: 'NakedSingle',
-        prerequisite_techniques: [],
-        summary: '过期提示',
-        focus_cells: [1],
-        target_cell: 1,
-        value: 5,
-      },
+    await act(async () => {
+      resolveHint({
+        detail: {
+          kind: 'LogicalPlacement',
+          primary_technique: 'NakedSingle',
+          prerequisite_techniques: [],
+          summary: '过期提示',
+          focus_cells: [1],
+          target_cell: 1,
+          value: 5,
+        },
+      });
     });
-    await Promise.resolve();
-    await Promise.resolve();
 
     expect(screen.queryByText(/过期提示/)).not.toBeInTheDocument();
 

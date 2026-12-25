@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ModesView } from './ModesView';
 
 describe('ModesView (dedicated 5-variant & difficulty selector)', () => {
@@ -30,7 +30,7 @@ describe('ModesView (dedicated 5-variant & difficulty selector)', () => {
     });
   });
 
-  it('supports launching a custom numeric seed', () => {
+  it('supports launching a custom numeric seed', async () => {
     const onLaunchPlay = vi.fn();
     render(
       <ModesView
@@ -40,6 +40,9 @@ describe('ModesView (dedicated 5-variant & difficulty selector)', () => {
         onLaunchPlay={onLaunchPlay}
       />,
     );
+
+    // Flush Ark UI RadioGroup's initial Zag.js microtask state sync cleanly inside act.
+    await act(async () => {});
 
     fireEvent.click(screen.getByRole('button', { name: /种子开局/ }));
     fireEvent.change(screen.getByPlaceholderText(/正整数种子码/), {
