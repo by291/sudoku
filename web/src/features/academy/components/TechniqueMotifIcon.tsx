@@ -60,7 +60,7 @@ export function TechniqueMotifIcon({ lessonId }: TechniqueMotifIconProps) {
         </g>
       )}
 
-      {(lessonId === 'pointing-pair' || lessonId === 'box-line-reduction') && (
+      {(lessonId === 'pointing' || lessonId === 'claiming') && (
         <g>
           <line
             x1={10}

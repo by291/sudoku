@@ -25,6 +25,10 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     expect(screen.getByRole('heading', { name: '高手进阶' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '大师之路' })).toBeInTheDocument();
 
+    // Verify every single one of the 14 lesson cards renders a populated geometric motif icon.
+    const motifs = document.querySelectorAll('.lesson-motif-svg g');
+    expect(motifs.length).toBe(ACADEMY_LESSONS.length);
+
     fireEvent.click(screen.getByRole('button', { name: /XY-Chain/ }));
     expect(onSelectLesson).toHaveBeenCalledWith('xy-chain');
   });
