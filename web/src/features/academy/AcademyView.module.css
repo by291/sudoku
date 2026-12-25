@@ -295,6 +295,11 @@
   color: var(--ink-secondary);
 }
 
+.notesBody[hidden],
+.notesBody[data-state='closed'] {
+  display: none;
+}
+
 .notesBody strong {
   color: var(--accent-primary);
 }
