@@ -413,6 +413,62 @@ pub fn solve_with_stats(
     solutions.into_iter().next().map(|sol| (sol, stats))
 }
 
+/// 使用确定性 RNG 生成满足给定约束的随机合法完整终盘（带节点上限防止畸形约束耗时过长）。
+pub(crate) fn solve_randomized_with_budget(
+    board: &[u8; 81],
+    constraints: &ConstraintSet,
+    rng: &mut SeededRng,
+    node_budget: u32,
+) -> Option<[u8; 81]> {
+    let state = SolverState::from_board(board, constraints)?;
+    let mut solutions = Vec::with_capacity(1);
+    let mut stats = SolveStats::default();
+
+    dfs_search(
+        state,
+        constraints,
+        0,
+        1,
+        Some(rng),
+        &mut solutions,
+        &mut stats,
+        Some(node_budget),
+    );
+
+    solutions.into_iter().next()
+}
+
+/// 查找最多 `limit` 个不同的合法解（供杀手出题器在遇到多解时定位歧义格拆分笼子）。
+pub(crate) fn find_solutions(
+    board: &[u8; 81],
+    constraints: &ConstraintSet,
+    limit: usize,
+) -> Vec<[u8; 81]> {
+    if limit == 0 {
+        return Vec::new();
+    }
+
+    let Some(state) = SolverState::from_board(board, constraints) else {
+        return Vec::new();
+    };
+
+    let mut solutions = Vec::with_capacity(limit);
+    let mut stats = SolveStats::default();
+
+    dfs_search(
+        state,
+        constraints,
+        0,
+        limit,
+        None,
+        &mut solutions,
+        &mut stats,
+        None,
+    );
+
+    solutions
+}
+
 /// 统计当前盘面的合法解数量，达到 `limit` 时立即早停（唯一解验证统一传 `limit = 2`）。
 pub fn count_solutions(board: &[u8; 81], constraints: &ConstraintSet, limit: usize) -> usize {
     if limit == 0 {
