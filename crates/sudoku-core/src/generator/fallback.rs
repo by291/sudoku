@@ -1,19 +1,17 @@
-//! 预验证确定性备用种子池。
+//! Deterministic fallback pool for rare seeds that exhaust the primary attempt budget.
 //!
-//! 当极少数随机种子耗尽主生成预算时，从固定基准种子组中确定性地获取一道
-//! 严格匹配目标 `(variant, difficulty)` 的预验证题目，再施加由原 `seed` 驱动的
-//! 保难度等距变换（`apply_isomorphism`），保证 100% 档位准确且跨端同种子字节级一致。
+//! Resolves a verified base puzzle for `(variant, difficulty)` from a deterministic salt sequence
+//! and applies a seed-keyed difficulty-preserving isomorphism (`apply_isomorphism`), guaranteeing
+//! 100% tier accuracy, cross-platform determinism, and strictly bounded runtime.
 
+use crate::generator::transform::apply_isomorphism;
 use crate::generator::{try_generate_clue_puzzle, try_generate_killer_puzzle};
-use crate::rng::SeededRng;
-use crate::transform::apply_isomorphism;
-use crate::types::{Difficulty, Puzzle, VariantKind};
+use crate::model::{Difficulty, Puzzle, SeededRng, VariantKind};
 
-/// 为指定 `(variant, difficulty)` 确定性地从基准种子空间构造一局严格匹配档位的母题，
-/// 再叠加基于用户 `seed` 的保难度对称/数字重排变换。
+/// Returns a guaranteed tier-accurate, unique-solution puzzle deterministically derived from `seed`.
 pub fn fallback_puzzle(variant: VariantKind, difficulty: Difficulty, seed: u64) -> Puzzle {
-    // 基准盐值仅由 (variant, difficulty) 决定，确保搜索路径完全确定且经过单元测试覆盖。
-    let base_salt: u64 = ((variant as u64) + 1) * 0x9E37_79B9 + ((difficulty as u64) + 1) * 0x517C_C1B7;
+    let base_salt: u64 =
+        ((variant as u64) + 1) * 0x9E37_79B9 + ((difficulty as u64) + 1) * 0x517C_C1B7;
 
     for step in 0..500u64 {
         let probe_seed = base_salt.wrapping_add(step.wrapping_mul(0xBF58_476D));
@@ -36,9 +34,8 @@ pub fn fallback_puzzle(variant: VariantKind, difficulty: Difficulty, seed: u64) 
 #[cfg(test)]
 mod tests {
     use super::fallback_puzzle;
-    use crate::constraints::ConstraintSet;
+    use crate::model::{ConstraintSet, Difficulty, VariantKind};
     use crate::solver::count_solutions;
-    use crate::types::{Difficulty, VariantKind};
 
     #[test]
     fn test_fallback_all_20_slots() {

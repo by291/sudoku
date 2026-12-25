@@ -1,17 +1,15 @@
-//! 无状态、落子导向的智能提示引擎。
+//! Stateless, placement-oriented smart hint engine.
 //!
-//! 每次调用只需传入题目定义与玩家当前已填数字：
-//! 1. 若有错格先返回 `MistakeFound`；
-//! 2. 若已全部正确填完返回 `AlreadySolved`；
-//! 3. 否则在内部串联 L1–L3 逻辑推演直至解锁一步确定落子（`LogicalPlacement`），
-//!    或超出 L3 范围时揭示候选数最少的空格（`RevealCell`）。
+//! Every call takes only the immutable `Puzzle` and the player's current placed digits:
+//! 1. Reports `MistakeFound` immediately if any user entry contradicts the unique solution.
+//! 2. Returns `AlreadySolved` when all 81 cells are filled accurately.
+//! 3. Internally chains L1–L3 candidate eliminations until a concrete placement is unlocked
+//!    (`LogicalPlacement`), or reveals the most constrained cell (`RevealCell`) beyond L3.
 
-use crate::constraints::{ConstraintSet, digit_bit};
-use crate::logic::find_next_logic_step;
-use crate::solver::compute_candidates;
-use crate::types::{Hint, HintKind, Puzzle, TechniqueId};
+use crate::model::{ConstraintSet, Hint, HintKind, Puzzle, TechniqueId, digit_bit};
+use crate::solver::{compute_candidates, find_next_logic_step};
 
-/// 将内部技巧枚举翻译为面向玩家的简洁中文名称。
+/// Returns the user-facing Chinese display label for a deduced technique.
 fn technique_label(t: TechniqueId) -> &'static str {
     match t {
         TechniqueId::NakedSingle => "唯一余数法",
@@ -29,14 +27,14 @@ fn technique_label(t: TechniqueId) -> &'static str {
     }
 }
 
-/// 将格索引格式化为人类可读的行列坐标（1-indexed，如 `R2C5`）。
+/// Formats a 0-based cell index as a 1-based Chinese row/column description.
 fn format_cell(cell: usize) -> String {
     format!("第 {} 行第 {} 列", cell / 9 + 1, cell % 9 + 1)
 }
 
-/// 根据当前盘面生成无状态、两段式落子提示。
+/// Computes a stateless, two-stage placement hint for `current_board`.
 pub fn get_hint(puzzle: &Puzzle, current_board: &[u8; 81]) -> Hint {
-    // 1. 先检查玩家已填数字是否存在与唯一解冲突的错格。
+    // 1. Validate existing user entries against the known unique solution first.
     let mut wrong_cells = Vec::new();
     for cell in 0..81 {
         let val = current_board[cell];
@@ -51,19 +49,18 @@ pub fn get_hint(puzzle: &Puzzle, current_board: &[u8; 81]) -> Hint {
         };
     }
 
-    // 2. 若所有 81 格均已正确填满，直接返回已完成状态。
+    // 2. Short-circuit cleanly on an already completed valid board.
     if !current_board.contains(&0) {
         return Hint {
             detail: HintKind::AlreadySolved,
         };
     }
 
-    // 3. 构建约束图并串联 L1–L3 逻辑步，直到解锁一个确定落子格。
+    // 3. Chain L1–L3 logical deductions until a concrete digit placement is unlocked.
     let constraints =
         ConstraintSet::from_variant(puzzle.variant, puzzle.regions.as_ref(), &puzzle.cages);
 
     let Some(mut candidates) = compute_candidates(current_board, &constraints) else {
-        // 兜底：若盘面出现异常，直接揭示第一个空格的正解。
         let fallback_cell = current_board.iter().position(|&v| v == 0).unwrap_or(0);
         return Hint {
             detail: HintKind::RevealCell {
@@ -76,14 +73,12 @@ pub fn get_hint(puzzle: &Puzzle, current_board: &[u8; 81]) -> Hint {
     let mut prerequisite_techniques: Vec<TechniqueId> = Vec::new();
     let mut focus_cells: Vec<usize> = Vec::new();
 
-    // 最多串联 32 次前置候选数消元，避免在深水专家局浪费算力。
     for _ in 0..32 {
         let Some(step) = find_next_logic_step(current_board, &candidates, &constraints) else {
             break;
         };
 
         if let Some((target_cell, value)) = step.placement {
-            // 汇总关注格（去重，同时保证目标格在关注范围内）。
             for c in step.focus_cells {
                 if !focus_cells.contains(&c) {
                     focus_cells.push(c);
@@ -121,7 +116,6 @@ pub fn get_hint(puzzle: &Puzzle, current_board: &[u8; 81]) -> Hint {
             };
         }
 
-        // 记录前置消元技巧与关键格，继续推进直到解锁落子。
         if !prerequisite_techniques.contains(&step.technique) {
             prerequisite_techniques.push(step.technique);
         }
@@ -135,7 +129,7 @@ pub fn get_hint(puzzle: &Puzzle, current_board: &[u8; 81]) -> Hint {
         }
     }
 
-    // 4. 当前盘面超出 L3 逻辑范围，挑选候选数最少的空格直接揭示。
+    // 4. Beyond L3 logic: reveal the empty cell with the fewest remaining candidates.
     let mut best_cell = 0usize;
     let mut best_cnt = 10u32;
     for cell in 0..81 {
@@ -159,9 +153,10 @@ pub fn get_hint(puzzle: &Puzzle, current_board: &[u8; 81]) -> Hint {
 #[cfg(test)]
 mod tests {
     use super::get_hint;
-    use crate::constraints::ConstraintSet;
+    use crate::model::{
+        ConstraintSet, Difficulty, DifficultyReport, HintKind, Puzzle, VariantKind,
+    };
     use crate::solver::solve_with_stats;
-    use crate::types::{Difficulty, DifficultyReport, HintKind, Puzzle, VariantKind};
 
     fn parse_board(s: &str) -> [u8; 81] {
         let digits: Vec<u8> = s
@@ -215,9 +210,7 @@ mod tests {
 
         let hint = get_hint(&puzzle, &board);
         match hint.detail {
-            HintKind::MistakeFound { wrong_cells } => {
-                assert_eq!(wrong_cells, vec![2]);
-            }
+            HintKind::MistakeFound { wrong_cells } => assert_eq!(wrong_cells, vec![2]),
             other => panic!("expected MistakeFound, got {other:?}"),
         }
     }
@@ -242,7 +235,6 @@ mod tests {
 
     #[test]
     fn test_hint_chains_eliminations_to_placement() {
-        // 需要先用 L2 消除才能解锁落子的经典进阶局。
         let puzzle = make_classic_puzzle(
             "300200000\
              000107000\
@@ -258,7 +250,6 @@ mod tests {
         let mut board = puzzle.givens;
         let mut saw_prerequisite_chain = false;
 
-        // 连续调用提示并落子，验证既能串联前置消元解锁落子，又不会原地死循环。
         for _ in 0..81 {
             if !board.contains(&0) {
                 break;
@@ -288,9 +279,6 @@ mod tests {
         }
 
         assert_eq!(board, puzzle.solution);
-        assert!(
-            saw_prerequisite_chain,
-            "expected at least one hint step that chained L2/L3 eliminations into a placement"
-        );
+        assert!(saw_prerequisite_chain);
     }
 }

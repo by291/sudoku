@@ -1,11 +1,9 @@
-//! 杀手数独（Killer）连通算术笼子划分与歧义拆分模块。
+//! Killer Sudoku connected cage partitioning and ambiguity-targeted cage splitting.
 
-use crate::constraints::ConstraintSet;
-use crate::rng::SeededRng;
-use crate::solver::find_solutions;
-use crate::types::{Cage, Difficulty, VariantKind};
+use crate::model::{Cage, ConstraintSet, Difficulty, SeededRng, VariantKind};
+use crate::solver::exact::find_solutions;
 
-/// 根据目标难度随机采样单个笼子的理想格数。
+/// Samples a target cage cardinality skewed by the requested difficulty tier.
 fn sample_cage_size(difficulty: Difficulty, rng: &mut SeededRng) -> usize {
     let roll = rng.gen_range(100);
     match difficulty {
@@ -52,7 +50,7 @@ fn sample_cage_size(difficulty: Difficulty, rng: &mut SeededRng) -> usize {
     }
 }
 
-/// 判断给定格子列表去掉 `remove_idx` 后是否仍保持正交连通。
+/// Checks whether removing `remove_cell` from `cells` keeps the remaining subset connected.
 fn remains_connected_without(cells: &[usize], remove_cell: usize) -> bool {
     let remaining: Vec<usize> = cells
         .iter()
@@ -90,7 +88,7 @@ fn remains_connected_without(cells: &[usize], remove_cell: usize) -> bool {
     seen == remaining.len()
 }
 
-/// 基于已合法的 9×9 终盘，按难度参数划分覆盖全盘 81 格的连通无重复笼子。
+/// Partitions a valid 9×9 solution into connected, duplicate-free Killer cages.
 pub fn generate_killer_cages(
     solution: &[u8; 81],
     difficulty: Difficulty,
@@ -115,7 +113,7 @@ pub fn generate_killer_cages(
         cells.push(start);
         used_digits |= 1u16 << solution[start];
 
-        // 持续向未分配且数字不重复的正交邻居扩张，直至达到目标长度或无合法邻居。
+        // Grow the cage across unassigned orthogonal neighbors without repeating digits.
         while cells.len() < target_len {
             let mut candidates = Vec::new();
 
@@ -154,12 +152,12 @@ pub fn generate_killer_cages(
         cages.push(Cage { cells, sum });
     }
 
-    // 统一按首格索引排序，保证输出稳定且方便前端确定性渲染。
+    // Keep cages deterministically sorted by their top-left anchor cell.
     cages.sort_by_key(|c| c.cells[0]);
     cages
 }
 
-/// 当杀手笼子存在多解时，定向定位两个解出现分歧的格子并拆分其所属笼子，直至满足唯一解。
+/// Resolves multi-solution Killer layouts by splitting cages that contain differing cells.
 pub(crate) fn ensure_unique_killer_cages(
     solution: &[u8; 81],
     givens: &[u8; 81],
@@ -177,10 +175,8 @@ pub(crate) fn ensure_unique_killer_cages(
             return false;
         }
 
-        // 找出两个不同解之间数字不一致的格子集合。
         let diff_cells: Vec<usize> = (0..81).filter(|&c| sols[0][c] != sols[1][c]).collect();
 
-        // 在包含分歧格的多格笼中，优先挑最大笼子剥离一个分歧格（同时保持剩余格连通）。
         let best_split = cages
             .iter()
             .enumerate()
@@ -223,7 +219,7 @@ pub(crate) fn ensure_unique_killer_cages(
     find_solutions(givens, &cs, 2).len() == 1
 }
 
-/// 从现有笼子集合中挑选最大的多格笼拆出一格，用以柔和降低杀手数独难度同时保持 0 已知数唯一解。
+/// Peels one cell off the largest multi-cell cage to step Killer difficulty down smoothly.
 pub(crate) fn split_largest_cage(solution: &[u8; 81], cages: &mut Vec<Cage>) -> bool {
     let best = cages
         .iter()
@@ -267,8 +263,7 @@ pub(crate) fn split_largest_cage(solution: &[u8; 81], cages: &mut Vec<Cage>) -> 
 #[cfg(test)]
 mod tests {
     use super::generate_killer_cages;
-    use crate::rng::SeededRng;
-    use crate::types::Difficulty;
+    use crate::model::{Difficulty, SeededRng};
 
     #[test]
     fn test_killer_cages_partition_and_unique_digits() {
@@ -305,18 +300,18 @@ mod tests {
                 let mut seen_digits = 0u16;
                 let mut sum = 0u8;
                 for &cell in &cage.cells {
-                    assert!(!covered[cell], "cell {cell} covered twice");
+                    assert!(!covered[cell]);
                     covered[cell] = true;
                     let d = solution[cell];
                     let bit = 1u16 << d;
-                    assert_eq!(seen_digits & bit, 0, "duplicate digit inside cage");
+                    assert_eq!(seen_digits & bit, 0);
                     seen_digits |= bit;
                     sum += d;
                 }
                 assert_eq!(sum, cage.sum);
             }
 
-            assert!(covered.iter().all(|&c| c), "all 81 cells must be covered");
+            assert!(covered.iter().all(|&c| c));
         }
     }
 }

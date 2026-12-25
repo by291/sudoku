@@ -1,16 +1,17 @@
-//! 统一变体约束图建模（通用互斥组 `houses` + 位图邻居 `peers` + 杀手笼子组合表）。
+//! Unified multi-variant constraint graph (`houses` + `[u128; 81]` peer bitsets + Killer combo table).
 //!
-//! 通过将行、列、标准宫、锯齿不规则宫、主对角线抽象为 9 格 `houses`，
-//! 并将无马步的日字格邻居并入 `[u128; 81]` 位图，所有 5 种变体得以共享同一套求解与逻辑推演内核。
+//! By normalizing rows, columns, standard 3×3 boxes, irregular Jigsaw regions, and main diagonals
+//! into 9-cell `houses` while folding pairwise exclusions (Anti-Knight offsets and Killer intra-cage
+//! uniqueness) into `[u128; 81]` peer bitmasks, all five variants share one solver and logic engine.
 
 use std::sync::OnceLock;
 
-use crate::types::{Cage, VariantKind};
+use crate::model::types::{Cage, VariantKind};
 
-/// 全部 9 个数字 `1..=9` 的候选数全集掩码（低 9 位全 1）。
+/// Bitmask representing all nine digits `1..=9` (lowest 9 bits set).
 pub const ALL_DIGITS_MASK: u16 = 0b1_1111_1111;
 
-/// 国际象棋骑士（马步）的 8 个相对位移。
+/// Relative `(dr, dc)` offsets for chess knight moves in Anti-Knight Sudoku.
 const KNIGHT_OFFSETS: [(isize, isize); 8] = [
     (-2, -1),
     (-2, 1),
@@ -22,27 +23,27 @@ const KNIGHT_OFFSETS: [(isize, isize); 8] = [
     (2, 1),
 ];
 
-/// 将数字 `d ∈ 1..=9` 转换为单比特掩码。
+/// Converts digit `d ∈ 1..=9` into its single-bit candidate mask.
 #[inline]
 pub const fn digit_bit(d: u8) -> u16 {
     1u16 << (d - 1)
 }
 
-/// 从单比特掩码还原数字 `1..=9`（调用方需保证仅有一位为 1）。
+/// Decodes a single-bit candidate mask back into digit `1..=9`.
 #[inline]
 pub const fn bit_to_digit(bit: u16) -> u8 {
     bit.trailing_zeros() as u8 + 1
 }
 
-/// 静态预计算的杀手笼子合法数字组合表：`table[len][sum]` 存放所有长度 `len`、和为 `sum` 的 9 位掩码。
+/// Lazily initialized lookup table mapping `(cage_len, sum)` to all valid 9-bit digit-subset masks.
 fn cage_combo_table() -> &'static Vec<Vec<Vec<u16>>> {
     static TABLE: OnceLock<Vec<Vec<Vec<u16>>>> = OnceLock::new();
 
     TABLE.get_or_init(|| {
-        // len 范围 0..=9，sum 范围 0..=45（1+2+...+9 = 45）。
+        // Dimensions: `len` in 0..=9, `sum` in 0..=45 (`1 + 2 + ... + 9 = 45`).
         let mut table = vec![vec![Vec::new(); 46]; 10];
 
-        // 枚举全部 2^9 - 1 个非空数字子集，按基数与数字之和分桶。
+        // Bucket all 511 non-empty subsets of `{1..=9}` by cardinality and digit sum.
         for mask in 1u16..=ALL_DIGITS_MASK {
             let len = mask.count_ones() as usize;
             let mut sum = 0usize;
@@ -60,7 +61,7 @@ fn cage_combo_table() -> &'static Vec<Vec<Vec<u16>>> {
     })
 }
 
-/// 5 种数独变体共享的约束集合。
+/// Precomputed constraint topology shared across solvers, graders, and generators.
 #[derive(Debug, Clone)]
 pub struct ConstraintSet {
     variant: VariantKind,
@@ -72,7 +73,7 @@ pub struct ConstraintSet {
 }
 
 impl ConstraintSet {
-    /// 根据变体类型、可选锯齿分区表和杀手笼子列表构造完整约束图。
+    /// Builds the full constraint topology for a given variant, optional Jigsaw map, and Killer cages.
     pub fn from_variant(
         variant: VariantKind,
         regions: Option<&[u8; 81]>,
@@ -80,7 +81,7 @@ impl ConstraintSet {
     ) -> Self {
         let mut houses: Vec<Vec<usize>> = Vec::with_capacity(29);
 
-        // 1. 添加所有变体共有的 9 行与 9 列互斥组。
+        // 1. Standard 9 rows and 9 columns shared by every variant.
         for r in 0..9 {
             houses.push((0..9).map(|c| r * 9 + c).collect());
         }
@@ -89,7 +90,7 @@ impl ConstraintSet {
             houses.push((0..9).map(|r| r * 9 + c).collect());
         }
 
-        // 2. 添加 9 个宫互斥组：锯齿变体按 `regions` 分组，其余变体按标准 3×3 宫分组。
+        // 2. Nine region houses: irregular connected partitions for Jigsaw, 3×3 boxes otherwise.
         if variant == VariantKind::Jigsaw {
             let region_map = regions.expect("Jigsaw variant requires a 9-region partition map");
             let mut region_groups: [Vec<usize>; 9] = std::array::from_fn(|_| Vec::with_capacity(9));
@@ -117,13 +118,13 @@ impl ConstraintSet {
             }
         }
 
-        // 3. 对角线数独额外加入两条主对角线（均包含 9 格，天然构成完整 House）。
+        // 3. Diagonal Sudoku adds both 9-cell main diagonals as full uniqueness houses.
         if variant == VariantKind::Diagonal {
             houses.push((0..9).map(|i| i * 9 + i).collect());
             houses.push((0..9).map(|i| i * 9 + (8 - i)).collect());
         }
 
-        // 4. 反向建立 `cell -> houses` 映射，并汇总每个格子的 `u128` 邻居位图。
+        // 4. Populate reverse cell->houses indices and union all house peers into `[u128; 81]`.
         let mut cell_houses: [Vec<usize>; 81] = std::array::from_fn(|_| Vec::with_capacity(5));
         let mut peers = [0u128; 81];
 
@@ -139,7 +140,7 @@ impl ConstraintSet {
             }
         }
 
-        // 5. 无马步数独额外将合法日字格邻居并入 `peers`（注意：马步是两两互斥而非 9 格 House）。
+        // 5. Anti-Knight folds valid knight-move neighbors into `peers` (pairwise constraint, not a house).
         if variant == VariantKind::AntiKnight {
             for r in 0..9isize {
                 for c in 0..9isize {
@@ -156,7 +157,7 @@ impl ConstraintSet {
             }
         }
 
-        // 6. 杀手数独记录算术笼子，并将同笼格子也纳入直接互斥邻居（笼内数字不可重复）。
+        // 6. Killer records arithmetic cages and merges intra-cage uniqueness into `peers`.
         let mut cell_cage = [None; 81];
         let owned_cages: Vec<Cage> = if variant == VariantKind::Killer {
             for (cage_idx, cage) in cages.iter().enumerate() {
@@ -185,40 +186,40 @@ impl ConstraintSet {
         }
     }
 
-    /// 返回所有 9 格互斥组（行、列、宫/锯齿区，以及对角线变体的 2 条主对角线）。
+    /// Returns all 9-cell uniqueness houses (rows, columns, boxes/regions, and optional diagonals).
     pub fn houses(&self) -> &[Vec<usize>] {
         &self.houses
     }
 
-    /// 返回包含指定格子的所有 `house` 下标。
+    /// Returns the house indices containing `cell`.
     pub fn houses_of(&self, cell: usize) -> &[usize] {
         &self.cell_houses[cell]
     }
 
-    /// 返回指定格子的全部直接互斥邻居位图（不包含自身）。
+    /// Returns the direct-exclusion peer bitset for `cell` (excluding `cell` itself).
     #[inline]
     pub fn peers(&self, cell: usize) -> u128 {
         self.peers[cell]
     }
 
-    /// 返回当前变体类型。
+    /// Returns the variant associated with this constraint topology.
     #[inline]
     pub fn variant(&self) -> VariantKind {
         self.variant
     }
 
-    /// 返回所有杀手笼子定义（非杀手变体为空切片）。
+    /// Returns all Killer arithmetic cages (empty for non-Killer variants).
     pub fn cages(&self) -> &[Cage] {
         &self.cages
     }
 
-    /// 查询某格所属的杀手笼子下标。
+    /// Returns the cage index owning `cell`, if any.
     #[inline]
     pub fn cell_cage(&self, cell: usize) -> Option<usize> {
         self.cell_cage[cell]
     }
 
-    /// O(1) 查询满足 `(len 格不重复数字, 和为 sum)` 的所有合法数字集合掩码。
+    /// Performs an O(1) lookup for all valid digit-subset masks of size `len` summing to `sum`.
     pub fn cage_combos(len: usize, sum: u8) -> &'static [u16] {
         let table = cage_combo_table();
         if len >= table.len() || (sum as usize) >= table[len].len() {
@@ -232,7 +233,7 @@ impl ConstraintSet {
 #[cfg(test)]
 mod tests {
     use super::ConstraintSet;
-    use crate::types::VariantKind;
+    use crate::model::types::VariantKind;
 
     #[test]
     fn test_constraint_house_and_peer_counts() {
@@ -244,15 +245,14 @@ mod tests {
 
         let diagonal = ConstraintSet::from_variant(VariantKind::Diagonal, None, &[]);
         assert_eq!(diagonal.houses().len(), 29);
-        // 中心格 (4,4) = 40 同时位于两条主对角线上：标准 20 邻居 + 两条对角线上宫外各 6 格 = 32。
+        // Center cell (4,4)=40 lies on both diagonals: 20 standard peers + 12 extra diagonal peers = 32.
         assert_eq!(diagonal.peers(40).count_ones(), 32);
 
         let anti_knight = ConstraintSet::from_variant(VariantKind::AntiKnight, None, &[]);
         assert_eq!(anti_knight.houses().len(), 27);
-        // 中心格 (4,4) = 40 周围 8 个日字格均不与同行/列/宫重合，合计 20 + 8 = 28。
+        // Center cell (4,4)=40 has 8 distinct knight peers outside its row/col/box: 20 + 8 = 28.
         assert_eq!(anti_knight.peers(40).count_ones(), 28);
 
-        // 自定义水平条带作为合法 9 格分区测试 Jigsaw 约束构造。
         let mut regions = [0u8; 81];
         for r in 0..9 {
             for c in 0..9 {

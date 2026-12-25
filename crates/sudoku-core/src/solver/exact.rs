@@ -1,9 +1,9 @@
-//! 基于位掩码约束传播 + 杀手笼子组合剪枝 + MRV 回溯的高速精确求解器。
+//! Fast exact solver combining bitmask constraint propagation, Killer cage combo pruning,
+//! and MRV (Minimum Remaining Values) backtracking search.
 
-use crate::constraints::{ALL_DIGITS_MASK, ConstraintSet, bit_to_digit, digit_bit};
-use crate::rng::SeededRng;
+use crate::model::{ALL_DIGITS_MASK, ConstraintSet, SeededRng, bit_to_digit, digit_bit};
 
-/// MRV 回溯阶段收集的搜索复杂度指标，用于双轨难度定级。
+/// Search-effort metrics captured during MRV backtracking for hybrid difficulty grading.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct SolveStats {
     pub backtracks: u32,
@@ -11,7 +11,7 @@ pub struct SolveStats {
     pub max_depth: u32,
 }
 
-/// 求解器内部状态：维护已填数字与每格的 9 位候选数掩码。
+/// Internal solver snapshot holding placed digits and per-cell 9-bit candidate masks.
 #[derive(Clone)]
 struct SolverState {
     board: [u8; 81],
@@ -20,7 +20,7 @@ struct SolverState {
 }
 
 impl SolverState {
-    /// 从初始盘面构造求解状态；若初始盘面即违反互斥约束或杀手笼子约束则返回 `None`。
+    /// Constructs an initial solver state from `board`; returns `None` on immediate contradiction.
     fn from_board(board: &[u8; 81], constraints: &ConstraintSet) -> Option<Self> {
         let mut state = Self {
             board: [0u8; 81],
@@ -28,7 +28,7 @@ impl SolverState {
             unsolved: 81,
         };
 
-        // 逐个落入已有提示数字，同步消除邻居候选数并检查直接冲突。
+        // Place initial givens one by one, propagating peer eliminations and checking conflicts.
         for (cell, &digit) in board.iter().enumerate() {
             if digit == 0 {
                 continue;
@@ -41,7 +41,7 @@ impl SolverState {
             }
         }
 
-        // 若存在杀手笼子，执行一次初始笼子合法性校验与组合剪枝。
+        // Run an initial Killer cage feasibility check and candidate restriction pass.
         if !constraints.cages().is_empty() && !state.prune_killer_cages(constraints) {
             return None;
         }
@@ -49,11 +49,10 @@ impl SolverState {
         Some(state)
     }
 
-    /// 在指定格填入数字 `digit` 并立即向其全部 `peers` 传播消除。
+    /// Assigns `digit` to `cell` and removes it from all direct peers in `[u128; 81]`.
     fn assign(&mut self, cell: usize, digit: u8, constraints: &ConstraintSet) -> bool {
         let bit = digit_bit(digit);
 
-        // 若该格已填不同数字或候选掩码不含该数字，说明发生矛盾。
         if self.board[cell] != 0 {
             return self.board[cell] == digit;
         }
@@ -65,7 +64,6 @@ impl SolverState {
         self.cands[cell] = bit;
         self.unsolved -= 1;
 
-        // 遍历邻居位图，从每个邻居的候选掩码中抹去 `bit`。
         let mut peers = constraints.peers(cell);
         while peers != 0 {
             let peer = peers.trailing_zeros() as usize;
@@ -82,7 +80,7 @@ impl SolverState {
         true
     }
 
-    /// 对所有杀手笼子做合法数字组合剪枝，将不可能参与合法和值的候选位剔除。
+    /// Restricts candidates inside every Killer cage using precomputed valid sum-combination masks.
     fn prune_killer_cages(&mut self, constraints: &ConstraintSet) -> bool {
         for cage in constraints.cages() {
             let mut placed_sum = 0u8;
@@ -122,13 +120,12 @@ impl SolverState {
                 return false;
             }
 
-            // 汇总空格候选并集，用于快速过滤无法被当前空格覆盖的组合。
             let mut union_cands = 0u16;
             for &c in &empty_cells[..empty_count] {
                 union_cands |= self.cands[c];
             }
 
-            // 对 2 格笼做精确配对匹配，对 3+ 格笼做超集覆盖过滤（均严格保真不误删）。
+            // Use exact asymmetric pair matching for 2 empty cells; sound union filtering for 3+ cells.
             if empty_count == 2 {
                 let c0 = empty_cells[0];
                 let c1 = empty_cells[1];
@@ -192,14 +189,14 @@ impl SolverState {
         true
     }
 
-    /// 持续运行约束传播（唯一余数 + 互斥组唯一位置 + 杀手笼子组合剪枝），直至不动点或发现矛盾。
+    /// Runs iterative fixed-point propagation (naked singles, hidden singles, and Killer cage pruning).
     fn propagate(&mut self, constraints: &ConstraintSet) -> bool {
         let has_cages = !constraints.cages().is_empty();
 
         loop {
             let mut progress = false;
 
-            // 1. 唯一余数（Naked Single）：若某空格仅剩 1 个候选数则直接落子。
+            // 1. Naked singles: any empty cell with a single remaining bit.
             for cell in 0..81 {
                 if self.board[cell] == 0 {
                     let mask = self.cands[cell];
@@ -219,7 +216,7 @@ impl SolverState {
                 return !has_cages || self.prune_killer_cages(constraints);
             }
 
-            // 2. 互斥组排除（Hidden Single）：某数字在某个 9 格 House 内仅能放进唯一一格。
+            // 2. Hidden singles across all 9-cell houses.
             for house in constraints.houses() {
                 let mut placed = 0u16;
                 let mut once = 0u16;
@@ -235,7 +232,6 @@ impl SolverState {
                     }
                 }
 
-                // 若某数字既未落子又无任何空格可放，说明该 House 无解。
                 if (placed | once) != ALL_DIGITS_MASK {
                     return false;
                 }
@@ -259,7 +255,7 @@ impl SolverState {
                 }
             }
 
-            // 3. 杀手笼子组合剪枝。
+            // 3. Killer cage feasible combination pruning.
             if has_cages {
                 let prev_cands = self.cands;
                 if !self.prune_killer_cages(constraints) {
@@ -276,7 +272,7 @@ impl SolverState {
         }
     }
 
-    /// MRV（最少候选数优先）选择下一个分支格；若全部解完返回 `None`。
+    /// Selects the next branching cell with the fewest remaining candidates (MRV heuristic).
     fn pick_mrv_cell(&self) -> Option<usize> {
         let mut best_cell = None;
         let mut best_count = 10u32;
@@ -298,7 +294,9 @@ impl SolverState {
     }
 }
 
-/// 递归 MRV 回溯搜索：支持统计解个数（上限 `limit`）、记录搜索指标，以及可选的随机候选顺序。
+/// Recursive MRV DFS supporting solution counting up to `limit`, optional node budgets,
+/// and optional deterministic RNG ordering for randomized full-grid generation.
+#[allow(clippy::too_many_arguments)]
 fn dfs_search(
     mut state: SolverState,
     constraints: &ConstraintSet,
@@ -337,7 +335,6 @@ fn dfs_search(
         return;
     };
 
-    // 收集该格候选数字；若传入 RNG 则随机打乱尝试顺序以生成多样化终盘。
     let mut digits = [0u8; 9];
     let mut count = 0usize;
     let mut mask = state.cands[cell];
@@ -349,7 +346,6 @@ fn dfs_search(
         mask ^= bit;
     }
 
-    // 使用可变借用重绑定避免在循环中移动 `Option<&mut SeededRng>`。
     let mut rng_opt = rng;
     if let Some(r) = rng_opt.as_deref_mut() {
         r.shuffle(&mut digits[..count]);
@@ -380,17 +376,16 @@ fn dfs_search(
         }
     }
 
-    // 所有分支尝试完未达到上限时计一次回溯。
     stats.backtracks = stats.backtracks.saturating_add(1);
 }
 
-/// 计算当前盘面每个空格的初始合法候选数掩码；若盘面已出现矛盾则返回 `None`。
+/// Computes initial legal candidate masks for every empty cell; returns `None` if invalid.
 pub fn compute_candidates(board: &[u8; 81], constraints: &ConstraintSet) -> Option<[u16; 81]> {
     let state = SolverState::from_board(board, constraints)?;
     Some(state.cands)
 }
 
-/// 精确求解盘面，返回首个合法解以及搜索统计指标。
+/// Solves `board` under `constraints`, returning the first valid solution and search stats.
 pub fn solve_with_stats(
     board: &[u8; 81],
     constraints: &ConstraintSet,
@@ -413,7 +408,7 @@ pub fn solve_with_stats(
     solutions.into_iter().next().map(|sol| (sol, stats))
 }
 
-/// 使用确定性 RNG 生成满足给定约束的随机合法完整终盘（带节点上限防止畸形约束耗时过长）。
+/// Generates a randomized completed grid under `constraints` with a deterministic node budget.
 pub(crate) fn solve_randomized_with_budget(
     board: &[u8; 81],
     constraints: &ConstraintSet,
@@ -438,7 +433,7 @@ pub(crate) fn solve_randomized_with_budget(
     solutions.into_iter().next()
 }
 
-/// 查找最多 `limit` 个不同的合法解（供杀手出题器在遇到多解时定位歧义格拆分笼子）。
+/// Finds up to `limit` distinct valid solutions (used by Killer ambiguity splitting).
 pub(crate) fn find_solutions(
     board: &[u8; 81],
     constraints: &ConstraintSet,
@@ -469,38 +464,15 @@ pub(crate) fn find_solutions(
     solutions
 }
 
-/// 统计当前盘面的合法解数量，达到 `limit` 时立即早停（唯一解验证统一传 `limit = 2`）。
+/// Counts valid solutions up to `limit` (uniqueness verification uses `limit = 2`).
 pub fn count_solutions(board: &[u8; 81], constraints: &ConstraintSet, limit: usize) -> usize {
-    if limit == 0 {
-        return 0;
-    }
-
-    let Some(state) = SolverState::from_board(board, constraints) else {
-        return 0;
-    };
-
-    let mut solutions = Vec::with_capacity(limit);
-    let mut stats = SolveStats::default();
-
-    dfs_search(
-        state,
-        constraints,
-        0,
-        limit,
-        None,
-        &mut solutions,
-        &mut stats,
-        None,
-    );
-
-    solutions.len()
+    find_solutions(board, constraints, limit).len()
 }
 
 #[cfg(test)]
 mod tests {
     use super::{count_solutions, solve_with_stats};
-    use crate::constraints::ConstraintSet;
-    use crate::types::{Cage, VariantKind};
+    use crate::model::{Cage, ConstraintSet, VariantKind};
 
     fn parse_board(s: &str) -> [u8; 81] {
         let digits: Vec<u8> = s
@@ -513,7 +485,6 @@ mod tests {
 
     #[test]
     fn test_exact_solver_and_uniqueness() {
-        // 标准经典唯一解数独。
         let classic_givens = parse_board(
             "530070000\
              600195000\
@@ -542,22 +513,21 @@ mod tests {
         assert_eq!(solved, expected_solution);
         assert_eq!(count_solutions(&classic_givens, &classic, 2), 1);
 
-        // 挖掉过多提示后应当触发多解检测。
+        // Removing too many givens must be flagged as non-unique.
         let mut ambiguous = classic_givens;
         for cell in 0..27 {
             ambiguous[cell] = 0;
         }
         assert_eq!(count_solutions(&ambiguous, &classic, 2), 2);
 
-        // 明确构造一个带马步重复的盘面（(0,0)=1 与 (1,2)=1）验证 Anti-Knight 拒绝它。
+        // Anti-Knight must reject duplicate digits at a knight's move apart.
         let mut knight_conflict = [0u8; 81];
         knight_conflict[0] = 1;
         knight_conflict[11] = 1;
         let anti_knight = ConstraintSet::from_variant(VariantKind::AntiKnight, None, &[]);
         assert_eq!(count_solutions(&knight_conflict, &anti_knight, 2), 0);
 
-        // 杀手数独 0 已知数测试：前 8 行按 2×2 区域交错横竖双格笼划分，末行单独成笼，
-        // 避免水平对称死锁，验证 0 明文即可唯一还原终盘。
+        // Killer 0-given uniqueness check using staggered alternating 2-cell cages.
         let mut cages = Vec::new();
         for br in 0..4 {
             let r0 = br * 2;
@@ -568,11 +538,7 @@ mod tests {
                 let c1 = c0 + 1;
 
                 if (br + bc) % 2 == 0 {
-                    // 水平双格笼
-                    let a = r0 * 9 + c0;
-                    let b = r0 * 9 + c1;
-                    let c = r1 * 9 + c0;
-                    let d = r1 * 9 + c1;
+                    let (a, b, c, d) = (r0 * 9 + c0, r0 * 9 + c1, r1 * 9 + c0, r1 * 9 + c1);
                     cages.push(Cage {
                         cells: vec![a, b],
                         sum: expected_solution[a] + expected_solution[b],
@@ -582,11 +548,7 @@ mod tests {
                         sum: expected_solution[c] + expected_solution[d],
                     });
                 } else {
-                    // 垂直双格笼
-                    let a = r0 * 9 + c0;
-                    let b = r1 * 9 + c0;
-                    let c = r0 * 9 + c1;
-                    let d = r1 * 9 + c1;
+                    let (a, b, c, d) = (r0 * 9 + c0, r1 * 9 + c0, r0 * 9 + c1, r1 * 9 + c1);
                     cages.push(Cage {
                         cells: vec![a, b],
                         sum: expected_solution[a] + expected_solution[b],
@@ -598,7 +560,6 @@ mod tests {
                 }
             }
 
-            // 最右侧第 8 列竖向两两成笼
             let right_a = r0 * 9 + 8;
             let right_b = r1 * 9 + 8;
             cages.push(Cage {
@@ -607,7 +568,6 @@ mod tests {
             });
         }
 
-        // 第 8 行按单格笼收尾
         for c in 0..9 {
             let cell = 8 * 9 + c;
             cages.push(Cage {
@@ -615,6 +575,7 @@ mod tests {
                 sum: expected_solution[cell],
             });
         }
+
         let killer = ConstraintSet::from_variant(VariantKind::Killer, None, &cages);
         let empty = [0u8; 81];
         let (killer_sol, _) = solve_with_stats(&empty, &killer).expect("killer should solve");

@@ -1,19 +1,26 @@
-//! 5 种数独变体的确定性唯一解出题引擎。
+//! Deterministic 5-variant Sudoku generators, isomorphisms, and verified fallback pool.
 //!
-//! 采用“确定性自适应挖空/笼子微调 + 固定尝试预算 + 预验证保难度兜底”三层设计：
-//! - 严禁使用系统时钟或墙钟超时，保证 `wasm32` 与未来 `aarch64-linux-android` 同种子输出完全一致；
-//! - 所有输出均通过 `count_solutions(2) == 1` 与 `report.tier == difficulty` 双重强校验。
+//! Generation never relies on wall-clock timeouts; instead it combines fixed deterministic
+//! attempt budgets with a pre-verified fallback pool and difficulty-preserving symmetries so
+//! `wasm32` and future `aarch64-linux-android` targets emit byte-identical puzzles.
 
-use crate::constraints::ConstraintSet;
-use crate::fallback::fallback_puzzle;
-use crate::grader::grade_puzzle;
-use crate::jigsaw::generate_jigsaw_regions;
-use crate::killer::{ensure_unique_killer_cages, generate_killer_cages, split_largest_cage};
-use crate::rng::SeededRng;
-use crate::solver::{count_solutions, solve_randomized_with_budget};
-use crate::types::{Difficulty, Puzzle, VariantKind};
+pub mod fallback;
+pub mod jigsaw;
+pub mod killer;
+pub mod transform;
 
-/// 针对非杀手变体（Classic / Diagonal / Jigsaw / AntiKnight）生成一组终盘与可选锯齿分区。
+pub use jigsaw::generate_jigsaw_regions;
+pub use killer::generate_killer_cages;
+pub use transform::apply_isomorphism;
+
+use crate::analysis::grade_puzzle;
+use crate::generator::fallback::fallback_puzzle;
+use crate::generator::killer::{ensure_unique_killer_cages, split_largest_cage};
+use crate::model::{ConstraintSet, Difficulty, Puzzle, SeededRng, VariantKind};
+use crate::solver::count_solutions;
+use crate::solver::exact::solve_randomized_with_budget;
+
+/// Generates a randomized completed 9×9 solution (plus irregular regions for Jigsaw).
 fn generate_full_solution(
     variant: VariantKind,
     rng: &mut SeededRng,
@@ -39,7 +46,7 @@ fn generate_full_solution(
     }
 }
 
-/// 在完整终盘上执行自适应挖空并尝试精准命中目标难度档位。
+/// Attempts one adaptive clue-digging generation pass for non-Killer variants.
 pub(crate) fn try_generate_clue_puzzle(
     variant: VariantKind,
     difficulty: Difficulty,
@@ -49,14 +56,13 @@ pub(crate) fn try_generate_clue_puzzle(
     let (solution, regions) = generate_full_solution(variant, rng)?;
     let cs = ConstraintSet::from_variant(variant, regions.as_ref(), &[]);
 
-    // 准备随机挖空顺序。
     let mut order: [usize; 81] = std::array::from_fn(|i| i);
     rng.shuffle(&mut order);
 
     let mut givens = solution;
     let mut removed_history: Vec<usize> = Vec::with_capacity(64);
 
-    // 按难度设定初始目标保留提示数下限（Anti-Knight 和 Diagonal 约束更强，可挖得更空）。
+    // Extra constraints (Anti-Knight / Diagonal) sustain fewer givens uniquely.
     let min_clues: usize = match (variant, difficulty) {
         (VariantKind::AntiKnight, Difficulty::Easy) => 28,
         (VariantKind::AntiKnight, Difficulty::Medium) => 22,
@@ -86,11 +92,10 @@ pub(crate) fn try_generate_clue_puzzle(
         clues_left -= 1;
         removed_history.push(cell);
 
-        // 入门与进阶档：在接近目标提示数区间时做实时早停与越界回退，显著提升命中率。
+        // Adaptive boundary checks for Easy and Medium avoid overshooting into higher tiers.
         if difficulty == Difficulty::Easy && clues_left <= 44 {
             let report = grade_puzzle(variant, &givens, regions.as_ref(), &[]);
             if report.tier > Difficulty::Easy {
-                // 刚挖掉的格导致跳出 L1 范围，恢复该格并继续尝试其它格。
                 givens[cell] = backup;
                 clues_left += 1;
                 removed_history.pop();
@@ -117,23 +122,20 @@ pub(crate) fn try_generate_clue_puzzle(
         }
     }
 
-    // 评估当前挖空结果；若 Hard 意外偏难到 Expert，逐步回补少量最近挖掉的提示数以精准落回 Hard。
     let mut report = grade_puzzle(variant, &givens, regions.as_ref(), &[]);
 
+    // If Hard overshot into Expert, restore recently removed clues until landing back on Hard.
     if difficulty == Difficulty::Hard && report.tier == Difficulty::Expert {
         while let Some(restore_cell) = removed_history.pop() {
             givens[restore_cell] = solution[restore_cell];
             report = grade_puzzle(variant, &givens, regions.as_ref(), &[]);
-            if report.tier == Difficulty::Hard {
-                break;
-            }
-            if report.tier < Difficulty::Hard {
+            if report.tier <= Difficulty::Hard {
                 break;
             }
         }
     }
 
-    // 过滤极端暴力穷举的“烂题”（搜索节点数过高则丢弃重试）。
+    // Reject unfun brute-force outliers.
     if report.search_nodes > 800 {
         return None;
     }
@@ -154,7 +156,7 @@ pub(crate) fn try_generate_clue_puzzle(
     None
 }
 
-/// 针对杀手数独生成满足难度档位与唯一解约束的题目。
+/// Attempts one Killer Sudoku generation pass with uniqueness repair and tier calibration.
 pub(crate) fn try_generate_killer_puzzle(
     difficulty: Difficulty,
     seed: u64,
@@ -167,7 +169,7 @@ pub(crate) fn try_generate_killer_puzzle(
     let mut cages = generate_killer_cages(&solution, difficulty, rng);
     let mut givens = [0u8; 81];
 
-    // 入门档允许预先给出少量明文数字降低上手门槛；其余三档严格 0 明文开局。
+    // Easy Killer allows a modest set of starter digits; Medium/Hard/Expert strictly have 0 givens.
     if difficulty == Difficulty::Easy {
         let mut cells: [usize; 81] = std::array::from_fn(|i| i);
         rng.shuffle(&mut cells);
@@ -176,14 +178,12 @@ pub(crate) fn try_generate_killer_puzzle(
         }
     }
 
-    // 若笼子划分导致多解，定向拆分分歧笼子直至唯一解。
     if !ensure_unique_killer_cages(&solution, &givens, &mut cages, 24) {
         return None;
     }
 
     let mut report = grade_puzzle(VariantKind::Killer, &givens, None, &cages);
 
-    // 若入门档仍高于 Easy，最多再补少量明文直至纯 L1 可解。
     if difficulty == Difficulty::Easy && report.tier != Difficulty::Easy {
         let mut cells: [usize; 81] = std::array::from_fn(|i| i);
         rng.shuffle(&mut cells);
@@ -199,7 +199,6 @@ pub(crate) fn try_generate_killer_puzzle(
         }
     }
 
-    // 若进阶/困难档偏难，通过拆分最大笼子温和降级（保持 0 明文且必然保持唯一解）。
     if (difficulty == Difficulty::Medium || difficulty == Difficulty::Hard)
         && report.tier > difficulty
     {
@@ -234,11 +233,10 @@ pub(crate) fn try_generate_killer_puzzle(
     None
 }
 
-/// 按指定变体、难度档位和 64 位确定性种子生成唯一解题目。
+/// Deterministically generates a unique-solution puzzle strictly matching `(variant, difficulty)`.
 pub fn generate_puzzle(variant: VariantKind, difficulty: Difficulty, seed: u64) -> Puzzle {
     let mut rng = SeededRng::new(seed);
 
-    // 按变体设定固定确定性尝试次数预算（绝不使用墙钟超时，保证跨端字节级一致）。
     let max_attempts: usize = match (variant, difficulty) {
         (VariantKind::Killer, Difficulty::Easy) => 12,
         (VariantKind::Killer, _) => 18,
@@ -259,16 +257,14 @@ pub fn generate_puzzle(variant: VariantKind, difficulty: Difficulty, seed: u64) 
         }
     }
 
-    // 预算耗尽时走确定性预验证备用池 + 保难度等距变换，100% 保证档位准确且绝不卡顿。
     fallback_puzzle(variant, difficulty, seed)
 }
 
 #[cfg(test)]
 mod tests {
     use super::generate_puzzle;
-    use crate::constraints::ConstraintSet;
+    use crate::model::{ConstraintSet, Difficulty, VariantKind};
     use crate::solver::count_solutions;
-    use crate::types::{Difficulty, VariantKind};
 
     #[test]
     fn test_generate_all_20_variant_difficulty_slots() {
@@ -293,40 +289,26 @@ mod tests {
 
                 assert_eq!(puzzle.variant, variant);
                 assert_eq!(puzzle.difficulty, difficulty);
-                assert_eq!(
-                    puzzle.report.tier, difficulty,
-                    "tier mismatch for {variant:?}/{difficulty:?}: {:?}",
-                    puzzle.report
-                );
+                assert_eq!(puzzle.report.tier, difficulty);
 
-                // 严格校验唯一解与终盘一致性。
                 let cs = ConstraintSet::from_variant(
                     puzzle.variant,
                     puzzle.regions.as_ref(),
                     &puzzle.cages,
                 );
-                assert_eq!(
-                    count_solutions(&puzzle.givens, &cs, 2),
-                    1,
-                    "non-unique puzzle for {variant:?}/{difficulty:?}"
-                );
+                assert_eq!(count_solutions(&puzzle.givens, &cs, 2), 1);
+
                 for i in 0..81 {
                     if puzzle.givens[i] != 0 {
                         assert_eq!(puzzle.givens[i], puzzle.solution[i]);
                     }
                 }
 
-                // 杀手数独进阶/困难/专家严格为 0 明文开局。
                 if variant == VariantKind::Killer && difficulty != Difficulty::Easy {
-                    assert!(
-                        puzzle.givens.iter().all(|&v| v == 0),
-                        "Killer {difficulty:?} must have 0 givens"
-                    );
+                    assert!(puzzle.givens.iter().all(|&v| v == 0));
                 }
 
-                // 跨调用确定性校验。
-                let repeated = generate_puzzle(variant, difficulty, seed);
-                assert_eq!(puzzle, repeated);
+                assert_eq!(puzzle, generate_puzzle(variant, difficulty, seed));
             }
         }
     }

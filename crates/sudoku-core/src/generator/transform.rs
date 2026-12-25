@@ -1,25 +1,22 @@
-//! 保难度等距变换（D4 旋转镜像对称 + 非杀手变体的 1–9 数字重排）。
+//! Difficulty-preserving puzzle isomorphisms (D4 dihedral symmetries + digit relabeling).
 //!
-//! D4 二面体群的 8 种坐标变换（4 次 90° 旋转 × 可选水平镜像）严格保持：
-//! - 行、列、3×3 宫、两条主对角线、马步日字格关系、锯齿连通性以及杀手笼子和值不变；
-//! 非杀手变体额外支持 1–9 数字置换（共 362,880 种），使单道预验证题目可衍生百万级形态。
+//! All 8 D4 coordinate symmetries preserve rows, columns, 3×3 boxes, both main diagonals,
+//! chess knight offsets, Jigsaw connectivity, and Killer cage sums. Non-Killer variants
+//! additionally support full `1..=9` digit permutations (362,880 relabelings).
 
-use crate::grader::grade_puzzle;
-use crate::rng::SeededRng;
-use crate::types::{Cage, Puzzle, VariantKind};
+use crate::analysis::grade_puzzle;
+use crate::model::{Cage, Puzzle, SeededRng, VariantKind};
 
-/// 对坐标 `(r, c)` 施加第 `sym ∈ 0..8` 号 D4 对称变换。
+/// Applies D4 dihedral symmetry `sym ∈ 0..8` to a 0..81 cell index.
 #[inline]
 fn map_coord(cell: usize, sym: usize) -> usize {
     let mut r = cell / 9;
     let mut c = cell % 9;
 
-    // 先做可选水平镜像。
     if (sym & 4) != 0 {
         c = 8 - c;
     }
 
-    // 再做 0..=3 次顺时针 90° 旋转。
     for _ in 0..(sym & 3) {
         let nr = c;
         let nc = 8 - r;
@@ -30,7 +27,7 @@ fn map_coord(cell: usize, sym: usize) -> usize {
     r * 9 + c
 }
 
-/// 按指定的 D4 对称编号与数字置换表对题目进行保结构变换。
+/// Transforms a puzzle under a fixed D4 symmetry and digit permutation map.
 fn transform_with(puzzle: &Puzzle, sym: usize, digit_map: &[u8; 10], new_seed: u64) -> Puzzle {
     let mut givens = [0u8; 81];
     let mut solution = [0u8; 81];
@@ -78,17 +75,17 @@ fn transform_with(puzzle: &Puzzle, sym: usize, digit_map: &[u8; 10], new_seed: u
     }
 }
 
-/// 对一道已验证唯一解的题目施加确定性保难度等距变换，保证输出难度档位与原题严格一致。
+/// Applies a deterministic isomorphism keyed by `seed`, guaranteeing exact difficulty preservation.
 pub fn apply_isomorphism(puzzle: &Puzzle, seed: u64) -> Puzzle {
     let mut rng = SeededRng::new(seed ^ 0xA5A5_5A5A_1234_5678);
 
-    // 杀手数独不可重排数字（否则破坏笼子和值），其余 4 种变体随机生成 1..=9 置换。
+    // Killer cage sums break under digit permutation, so only relabel non-Killer variants.
     let mut digit_map = [0u8, 1, 2, 3, 4, 5, 6, 7, 8, 9];
     if puzzle.variant != VariantKind::Killer {
         rng.shuffle(&mut digit_map[1..10]);
     }
 
-    // 随机打乱 8 种 D4 对称的尝试顺序（优先非恒等变换，保证盘面视觉变化）。
+    // Prefer non-identity symmetries first so derived puzzles look visually fresh.
     let mut syms = [1usize, 2, 3, 4, 5, 6, 7, 0];
     rng.shuffle(&mut syms[0..7]);
 
@@ -99,7 +96,6 @@ pub fn apply_isomorphism(puzzle: &Puzzle, seed: u64) -> Puzzle {
         }
     }
 
-    // 极端边界情况下（仅因搜索 tie-breaking 导致档位抖动），回退到恒等坐标 + 数字置换。
     let id_map = [0u8, 1, 2, 3, 4, 5, 6, 7, 8, 9];
     transform_with(puzzle, 0, &id_map, seed)
 }
@@ -107,10 +103,9 @@ pub fn apply_isomorphism(puzzle: &Puzzle, seed: u64) -> Puzzle {
 #[cfg(test)]
 mod tests {
     use super::apply_isomorphism;
-    use crate::constraints::ConstraintSet;
-    use crate::grader::grade_puzzle;
+    use crate::analysis::grade_puzzle;
+    use crate::model::{ConstraintSet, Difficulty, Puzzle, VariantKind};
     use crate::solver::{count_solutions, solve_with_stats};
-    use crate::types::{Difficulty, Puzzle, VariantKind};
 
     #[test]
     fn test_isomorphism_preserves_uniqueness_and_tier() {

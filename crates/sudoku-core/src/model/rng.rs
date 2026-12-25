@@ -1,19 +1,20 @@
-//! 跨平台确定性伪随机数生成器（SplitMix64 + Xoshiro256++）。
+//! Cross-platform deterministic PRNG (SplitMix64 seeding + Xoshiro256++).
 //!
-//! 之所以手写标准算法而不依赖外部随机库，是为了确保 `wasm32` 与未来的 `aarch64-linux-android`
-//! 在相同 `u64` 种子下生成字节级完全一致的终盘、挖空顺序和变体布局。
+//! Implementing a self-contained standard algorithm guarantees byte-identical
+//! boards, clue-digging orders, and variant layouts across `wasm32` and future
+//! `aarch64-linux-android` targets for the same `u64` seed.
 
-/// 确定性伪随机数生成器（基于 Xoshiro256++）。
+/// Deterministic pseudo-random number generator backed by Xoshiro256++.
 #[derive(Debug, Clone)]
 pub struct SeededRng {
-    /// Xoshiro256++ 的 256 位内部状态。
+    /// Four 64-bit state words for Xoshiro256++.
     state: [u64; 4],
 }
 
 impl SeededRng {
-    /// 使用单个 64 位种子初始化生成器。
+    /// Initializes the 256-bit generator state from a single `u64` seed.
     ///
-    /// 通过 SplitMix64 将 64 位输入充分扩散到 4 个 64 位状态槽中，避免全零状态或弱种子偏差。
+    /// Uses SplitMix64 to diffuse low-entropy or zero seeds across all four state lanes.
     pub fn new(seed: u64) -> Self {
         let mut sm = seed;
         let mut state = [0u64; 4];
@@ -29,7 +30,7 @@ impl SeededRng {
         Self { state }
     }
 
-    /// 生成下一个 64 位无符号随机整数。
+    /// Advances the generator and returns the next 64-bit unsigned integer.
     #[inline]
     pub fn next_u64(&mut self) -> u64 {
         let result = self.state[0]
@@ -50,23 +51,23 @@ impl SeededRng {
         result
     }
 
-    /// 在 `[0, upper)` 区间内采用拒绝采样生成无偏随机索引。
+    /// Samples an unbiased integer in `[0, upper)` using rejection sampling.
     pub fn gen_range(&mut self, upper: usize) -> usize {
         debug_assert!(upper > 0, "gen_range upper bound must be positive");
         let bound = upper as u64;
 
-        // 计算可整除区间的余数阈值，消除简单取模带来的低位偏差。
+        // Reject values below `2^64 mod bound` to eliminate modulo bias.
         let threshold = bound.wrapping_neg() % bound;
 
         loop {
-            let v = self.next_u64();
-            if v >= threshold {
-                return (v % bound) as usize;
+            let value = self.next_u64();
+            if value >= threshold {
+                return (value % bound) as usize;
             }
         }
     }
 
-    /// 使用 Fisher-Yates 算法原地打乱切片顺序。
+    /// Shuffles a mutable slice in place using the Fisher-Yates algorithm.
     pub fn shuffle<T>(&mut self, slice: &mut [T]) {
         let len = slice.len();
         if len <= 1 {

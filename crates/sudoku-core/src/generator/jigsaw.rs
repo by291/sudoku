@@ -1,11 +1,12 @@
-//! 锯齿/不规则数独（Jigsaw）9 连通不规则分区生成器。
+//! Connected irregular 9-region partition generator for Jigsaw Sudoku.
 //!
-//! 策略：从标准 3×3 九宫出发，持续执行保持连通性的相邻区边界格交换（Boundary Swap），
-//! 既天然保证每个分区恒为 9 格，又能在微秒级产出形态自然且易于求解的不规则锯齿布局。
+//! Starts from standard 3×3 boxes and performs randomized connectivity-preserving
+//! boundary cell swaps between adjacent regions, preserving the 9-cell invariant by
+//! construction while running in microseconds.
 
-use crate::rng::SeededRng;
+use crate::model::SeededRng;
 
-/// 检查 `regions` 中编号为 `rid` 的所有格子是否构成单一正交连通块。
+/// Verifies via DFS that all 9 cells assigned to `rid` form one orthogonally connected component.
 fn is_region_connected(regions: &[u8; 81], rid: u8) -> bool {
     let Some(start) = regions.iter().position(|&r| r == rid) else {
         return false;
@@ -46,7 +47,7 @@ fn is_region_connected(regions: &[u8; 81], rid: u8) -> bool {
     count == 9
 }
 
-/// 返回与格 `cell` 正交相邻且属于不同分区的邻居列表。
+/// Returns orthogonal neighbors of `cell` that currently belong to a different region.
 fn diff_region_neighbors(regions: &[u8; 81], cell: usize) -> [Option<usize>; 4] {
     let r = cell / 9;
     let c = cell % 9;
@@ -60,9 +61,8 @@ fn diff_region_neighbors(regions: &[u8; 81], cell: usize) -> [Option<usize>; 4] 
     ]
 }
 
-/// 生成合法的 9 个正交连通不规则九宫格分区（每个区域恰好 9 格，且至少 4 个区不同于标准 3×3 宫）。
+/// Generates 9 orthogonally connected irregular 9-cell regions differing from standard 3×3 boxes.
 pub fn generate_jigsaw_regions(rng: &mut SeededRng) -> [u8; 81] {
-    // 1. 以标准 3×3 九宫为初始合法分区。
     let mut regions = [0u8; 81];
     for r in 0..9 {
         for c in 0..9 {
@@ -70,7 +70,6 @@ pub fn generate_jigsaw_regions(rng: &mut SeededRng) -> [u8; 81] {
         }
     }
 
-    // 2. 执行多轮保连通边界交换，逐步将 3×3 方块形变为自然的锯齿区域。
     let mut successful_swaps = 0usize;
     for _ in 0..420 {
         if successful_swaps >= 28 {
@@ -80,7 +79,6 @@ pub fn generate_jigsaw_regions(rng: &mut SeededRng) -> [u8; 81] {
         let cell_a = rng.gen_range(81);
         let rid_a = regions[cell_a];
 
-        // 收集与 `cell_a` 相邻的异区邻居，随机挑一个作为目标区域 `rid_b`。
         let adj_a = diff_region_neighbors(&regions, cell_a);
         let mut cand_b_regions = [0u8; 4];
         let mut cand_b_cnt = 0usize;
@@ -96,7 +94,6 @@ pub fn generate_jigsaw_regions(rng: &mut SeededRng) -> [u8; 81] {
         }
         let rid_b = cand_b_regions[rng.gen_range(cand_b_cnt)];
 
-        // 在 `rid_b` 中寻找与 `rid_a` 接壤的候选格 `cell_b`（排除与 `cell_a` 相同）。
         let mut border_b = [0usize; 9];
         let mut border_b_cnt = 0usize;
         for cell in 0..81 {
@@ -121,7 +118,7 @@ pub fn generate_jigsaw_regions(rng: &mut SeededRng) -> [u8; 81] {
 
         let cell_b = border_b[rng.gen_range(border_b_cnt)];
 
-        // 试探性互换并校验两块区域的连通性；若破坏连通性则立即回滚。
+        // Tentatively swap and roll back immediately if either region disconnects.
         regions[cell_a] = rid_b;
         regions[cell_b] = rid_a;
 
@@ -139,7 +136,7 @@ pub fn generate_jigsaw_regions(rng: &mut SeededRng) -> [u8; 81] {
 #[cfg(test)]
 mod tests {
     use super::generate_jigsaw_regions;
-    use crate::rng::SeededRng;
+    use crate::model::SeededRng;
     use std::collections::VecDeque;
 
     fn is_connected(cells: &[usize]) -> bool {
@@ -200,10 +197,7 @@ mod tests {
                 }
             }
 
-            assert!(
-                non_standard >= 2,
-                "jigsaw layout should differ from 3x3 boxes"
-            );
+            assert!(non_standard >= 2);
         }
     }
 }

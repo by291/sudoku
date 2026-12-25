@@ -1,31 +1,26 @@
-//! `sudoku-core`：跨平台多变体数独核心引擎。
+//! `sudoku-core`: platform-agnostic multi-variant Sudoku engine.
 //!
-//! 本 crate 保持零平台依赖（不引入 `wasm-bindgen`、`js-sys`、`web-sys` 或系统时钟），
-//! 既可通过 `sudoku-wasm` 编译到浏览器 WebAssembly，也可在后续 Android 端通过 UniFFI / JNI 直接复用。
+//! This crate intentionally avoids any browser or Android platform bindings
+//! (`wasm-bindgen`, `js-sys`, `web-sys`, wall-clock timers, or OS randomness) so
+//! the exact same solver, hybrid difficulty grader, hint engine, and deterministic
+//! generators can power both WebAssembly (`sudoku-wasm`) and future Android native
+//! integrations via UniFFI or JNI.
 
-pub mod constraints;
-pub mod fallback;
+pub mod analysis;
 pub mod generator;
-pub mod grader;
-pub mod hint;
-pub mod jigsaw;
-pub mod killer;
-pub mod logic;
-pub mod rng;
+pub mod model;
 pub mod solver;
-pub mod transform;
-pub mod types;
 
-pub use constraints::ConstraintSet;
-pub use generator::generate_puzzle;
-pub use grader::grade_puzzle;
-pub use hint::get_hint;
-pub use jigsaw::generate_jigsaw_regions;
-pub use killer::generate_killer_cages;
-pub use logic::{LogicStep, find_next_logic_step};
-pub use rng::SeededRng;
-pub use solver::{SolveStats, compute_candidates, count_solutions, solve_with_stats};
-pub use transform::apply_isomorphism;
-pub use types::{
-    Cage, Difficulty, DifficultyReport, Hint, HintKind, Puzzle, TechniqueId, VariantKind,
+// Curated top-level facade for downstream FFI and application crates.
+pub use analysis::{get_hint, grade_puzzle};
+pub use generator::{
+    apply_isomorphism, generate_jigsaw_regions, generate_killer_cages, generate_puzzle,
+};
+pub use model::{
+    Cage, ConstraintSet, Difficulty, DifficultyReport, Hint, HintKind, Puzzle, SeededRng,
+    TechniqueId, VariantKind, serde_board, serde_opt_board,
+};
+pub use solver::{
+    LogicStep, SolveStats, compute_candidates, count_solutions, find_next_logic_step,
+    solve_with_stats,
 };

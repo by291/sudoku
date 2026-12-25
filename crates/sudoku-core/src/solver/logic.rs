@@ -1,33 +1,31 @@
-//! 分层人类逻辑推演引擎（L1 基础 → L2 进阶 → L3 高阶）。
+//! Staged human-style logical deduction engine (L1 Basic -> L2 Intermediate -> L3 Advanced).
 //!
-//! 本模块同时服务于两项核心能力：
-//! 1. 双轨难度分级器（`grader.rs`）记录解开一道题需要动用的最高逻辑层级与规则频次；
-//! 2. 游戏内智能提示（`hint.rs`）串联 L1–L3 推理直到解锁一步确定的落子格。
+//! Shared by both the hybrid difficulty grader (`analysis::grader`) and the stateless
+//! placement-oriented hint engine (`analysis::hint`).
 
-use crate::constraints::{ConstraintSet, bit_to_digit, digit_bit};
-use crate::types::TechniqueId;
+use crate::model::{ConstraintSet, TechniqueId, bit_to_digit, digit_bit};
 
-/// 单步逻辑推演的产物：要么确定一个落子格，要么剔除若干不可能的候选数。
+/// Single logical deduction step producing either a concrete placement or candidate eliminations.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LogicStep {
     pub technique: TechniqueId,
-    /// 技巧所属层级：1 = 基础，2 = 进阶，3 = 高阶。
+    /// Rule complexity tier: 1 = Basic, 2 = Intermediate, 3 = Advanced.
     pub tier: u8,
-    /// 促成该步推演的核心关注格（用于前端高亮指引）。
+    /// Primary cells/house motivating the deduction (used for directional hint highlights).
     pub focus_cells: Vec<usize>,
-    /// 若该步直接确定落子，则为 `Some((cell, digit))`。
+    /// Concrete placement `(cell, digit)` if this step directly solves a cell.
     pub placement: Option<(usize, u8)>,
-    /// 若该步消除候选数，则为所有 `(cell, digit)` 剔除项。
+    /// Candidate eliminations `(cell, digit)` if this step narrows candidates.
     pub eliminations: Vec<(usize, u8)>,
 }
 
-/// 按 L1 → L2 → L3 的固定顺序搜索当前盘面与候选状态下的下一步逻辑推演。
+/// Searches for the next logical step in strict L1 -> L2 -> L3 order.
 pub fn find_next_logic_step(
     board: &[u8; 81],
     candidates: &[u16; 81],
     constraints: &ConstraintSet,
 ) -> Option<LogicStep> {
-    // --- L1：基础层（直接落子 + 简单双格笼过滤） ---
+    // --- L1: Basic deductions ---
     if let Some(step) = find_naked_single(board, candidates) {
         return Some(step);
     }
@@ -43,7 +41,7 @@ pub fn find_next_logic_step(
         }
     }
 
-    // --- L2：进阶层（45 法则、区块摒除、数对、多格笼组合剪枝） ---
+    // --- L2: Intermediate deductions ---
     if !constraints.cages().is_empty() {
         if let Some(step) = find_killer_rule_of_45(board, candidates, constraints) {
             return Some(step);
@@ -62,7 +60,7 @@ pub fn find_next_logic_step(
         return Some(step);
     }
 
-    // --- L3：高阶层（三数组、X-Wing、XY-Wing） ---
+    // --- L3: Advanced deductions ---
     if let Some(step) = find_naked_triple(board, candidates, constraints) {
         return Some(step);
     }
@@ -79,7 +77,7 @@ pub fn find_next_logic_step(
     None
 }
 
-/// 将掩码中每一位拆成 `(cell, digit)` 追加到消元列表。
+/// Expands all set bits of `mask` into `(cell, digit)` elimination entries.
 fn push_mask_eliminations(out: &mut Vec<(usize, u8)>, cell: usize, mut mask: u16) {
     while mask != 0 {
         let bit = mask & mask.wrapping_neg();
@@ -88,7 +86,7 @@ fn push_mask_eliminations(out: &mut Vec<(usize, u8)>, cell: usize, mut mask: u16
     }
 }
 
-/// L1：唯一余数（某空格仅剩 1 个候选数字）。
+/// L1: Naked Single (empty cell with exactly one legal candidate).
 fn find_naked_single(board: &[u8; 81], candidates: &[u16; 81]) -> Option<LogicStep> {
     for cell in 0..81 {
         if board[cell] == 0 && candidates[cell].count_ones() == 1 {
@@ -105,7 +103,7 @@ fn find_naked_single(board: &[u8; 81], candidates: &[u16; 81]) -> Option<LogicSt
     None
 }
 
-/// L1：互斥组排除（某数字在某个 9 格 House 内仅能落入唯一一格）。
+/// L1: Hidden Single across any 9-cell house (rows, cols, boxes, Jigsaw regions, diagonals).
 fn find_hidden_single(
     board: &[u8; 81],
     candidates: &[u16; 81],
@@ -148,7 +146,7 @@ fn find_hidden_single(
     None
 }
 
-/// L1：杀手单格余数（某笼仅剩 1 个空格时，目标和减去已填之和即为唯一解）。
+/// L1: Killer Cage Single (only one empty cell remains in a cage -> exact remainder).
 fn find_killer_cage_single(
     board: &[u8; 81],
     candidates: &[u16; 81],
@@ -188,9 +186,7 @@ fn find_killer_cage_single(
     None
 }
 
-/// L1 / L2：杀手笼子合法组合剪枝。
-///
-/// `max_empty_len == 2` 时归为 L1（直觉型双格笼和拆分）；`> 2` 时归为 L2（多格笼组合推演）。
+/// L1 / L2: Killer cage combination pruning (`max_empty_len == 2` at L1, multi-cell at L2).
 fn find_killer_cage_pruning(
     board: &[u8; 81],
     candidates: &[u16; 81],
@@ -254,10 +250,8 @@ fn find_killer_cage_pruning(
                 }
             }
 
-            let drop0 = candidates[c0] & !allow0;
-            let drop1 = candidates[c1] & !allow1;
-            push_mask_eliminations(&mut eliminations, c0, drop0);
-            push_mask_eliminations(&mut eliminations, c1, drop1);
+            push_mask_eliminations(&mut eliminations, c0, candidates[c0] & !allow0);
+            push_mask_eliminations(&mut eliminations, c1, candidates[c1] & !allow1);
         } else {
             let mut allowed_union = 0u16;
 
@@ -274,8 +268,7 @@ fn find_killer_cage_pruning(
             }
 
             for &c in &empty_cells {
-                let drop = candidates[c] & !allowed_union;
-                push_mask_eliminations(&mut eliminations, c, drop);
+                push_mask_eliminations(&mut eliminations, c, candidates[c] & !allowed_union);
             }
         }
 
@@ -293,7 +286,7 @@ fn find_killer_cage_pruning(
     None
 }
 
-/// L2：杀手 45 法则（单行/列/宫内的单格凹入 Innie 或单格突出 Outie）。
+/// L2: Killer Rule of 45 (single innie or single outie on any 9-cell house).
 fn find_killer_rule_of_45(
     board: &[u8; 81],
     candidates: &[u16; 81],
@@ -310,7 +303,6 @@ fn find_killer_rule_of_45(
             house_mask |= 1u128 << c;
         }
 
-        // 统计完全落在该 House 内的笼子总和，以及跨出边界的笼子。
         let mut contained_sum = 0u16;
         let mut contained_cells = 0u128;
         let mut touching_sum = 0u16;
@@ -335,7 +327,7 @@ fn find_killer_rule_of_45(
             }
         }
 
-        // 情况 A（单格凹入 Innie）：House 内仅剩 1 个未填格不在完全内含的笼子中。
+        // Case A (single innie): exactly one empty cell inside the house lies outside contained cages.
         let rem_inside = house_mask & !contained_cells;
         let mut extra_placed_sum = 0u16;
         let mut target_empty = None;
@@ -372,7 +364,7 @@ fn find_killer_rule_of_45(
             }
         }
 
-        // 情况 B（单格突出 Outie）：覆盖整个 House 的笼子总集，仅向 House 外多伸出 1 个未填格。
+        // Case B (single outie): touching cages cover the entire house and protrude by one empty cell.
         if (touching_cells & house_mask) == house_mask {
             let rem_outside = touching_cells & !house_mask;
             let mut out_placed_sum = 0u16;
@@ -413,7 +405,7 @@ fn find_killer_rule_of_45(
     None
 }
 
-/// L2：泛化区块摒除（Pointing / Claiming），适用于任意两个相交的 9 格 House（含锯齿区与对角线）。
+/// L2: Generalized Locked Candidates (Pointing / Claiming) across any two intersecting houses.
 fn find_pointing_claiming(
     board: &[u8; 81],
     candidates: &[u16; 81],
@@ -432,12 +424,10 @@ fn find_pointing_claiming(
                 }
             }
 
-            // 区块至少包含 2 格（1 格已由 L1 HiddenSingle 处理），最多 3 格（对角线或宫交集）。
             if cells_with_d.len() < 2 || cells_with_d.len() > 3 {
                 continue;
             }
 
-            // 查找同时包含 `cells_with_d` 全部格子的另一个 House `house_b`。
             let first_cell = cells_with_d[0];
             for &idx_b in constraints.houses_of(first_cell) {
                 if idx_b == idx_a {
@@ -472,7 +462,7 @@ fn find_pointing_claiming(
     None
 }
 
-/// L2：显性数对（Naked Pair）。
+/// L2: Naked Pair within any 9-cell house.
 fn find_naked_pair(
     board: &[u8; 81],
     candidates: &[u16; 81],
@@ -497,8 +487,7 @@ fn find_naked_pair(
                 let mut eliminations = Vec::new();
                 for &other in house {
                     if other != c1 && other != c2 && board[other] == 0 {
-                        let drop = candidates[other] & pair_mask;
-                        push_mask_eliminations(&mut eliminations, other, drop);
+                        push_mask_eliminations(&mut eliminations, other, candidates[other] & pair_mask);
                     }
                 }
 
@@ -518,14 +507,13 @@ fn find_naked_pair(
     None
 }
 
-/// L2：隐性数对（Hidden Pair）。
+/// L2: Hidden Pair within any 9-cell house.
 fn find_hidden_pair(
     board: &[u8; 81],
     candidates: &[u16; 81],
     constraints: &ConstraintSet,
 ) -> Option<LogicStep> {
     for house in constraints.houses() {
-        // 记录每个数字在该 House 内的局部位置位图（9 位）。
         let mut digit_pos = [0u16; 10];
 
         for (pos, &cell) in house.iter().enumerate() {
@@ -558,8 +546,7 @@ fn find_hidden_pair(
                 for (pos, &cell) in house.iter().enumerate() {
                     if (p1 & (1u16 << pos)) != 0 {
                         focus_cells.push(cell);
-                        let drop = candidates[cell] & !keep_mask;
-                        push_mask_eliminations(&mut eliminations, cell, drop);
+                        push_mask_eliminations(&mut eliminations, cell, candidates[cell] & !keep_mask);
                     }
                 }
 
@@ -579,7 +566,7 @@ fn find_hidden_pair(
     None
 }
 
-/// L3：显性三数组（Naked Triple）。
+/// L3: Naked Triple within any 9-cell house.
 fn find_naked_triple(
     board: &[u8; 81],
     candidates: &[u16; 81],
@@ -589,9 +576,7 @@ fn find_naked_triple(
         let eligible: Vec<usize> = house
             .iter()
             .copied()
-            .filter(|&c| {
-                board[c] == 0 && (2..=3).contains(&candidates[c].count_ones())
-            })
+            .filter(|&c| board[c] == 0 && (2..=3).contains(&candidates[c].count_ones()))
             .collect();
 
         if eligible.len() < 3 {
@@ -601,9 +586,7 @@ fn find_naked_triple(
         for i in 0..eligible.len() {
             for j in (i + 1)..eligible.len() {
                 for k in (j + 1)..eligible.len() {
-                    let c1 = eligible[i];
-                    let c2 = eligible[j];
-                    let c3 = eligible[k];
+                    let (c1, c2, c3) = (eligible[i], eligible[j], eligible[k]);
                     let union = candidates[c1] | candidates[c2] | candidates[c3];
                     if union.count_ones() != 3 {
                         continue;
@@ -612,8 +595,7 @@ fn find_naked_triple(
                     let mut eliminations = Vec::new();
                     for &other in house {
                         if other != c1 && other != c2 && other != c3 && board[other] == 0 {
-                            let drop = candidates[other] & union;
-                            push_mask_eliminations(&mut eliminations, other, drop);
+                            push_mask_eliminations(&mut eliminations, other, candidates[other] & union);
                         }
                     }
 
@@ -634,7 +616,7 @@ fn find_naked_triple(
     None
 }
 
-/// L3：隐性三数组（Hidden Triple）。
+/// L3: Hidden Triple within any 9-cell house.
 fn find_hidden_triple(
     board: &[u8; 81],
     candidates: &[u16; 81],
@@ -666,9 +648,7 @@ fn find_hidden_triple(
         for i in 0..eligible_digits.len() {
             for j in (i + 1)..eligible_digits.len() {
                 for k in (j + 1)..eligible_digits.len() {
-                    let d1 = eligible_digits[i];
-                    let d2 = eligible_digits[j];
-                    let d3 = eligible_digits[k];
+                    let (d1, d2, d3) = (eligible_digits[i], eligible_digits[j], eligible_digits[k]);
                     let pos_union = digit_pos[d1 as usize]
                         | digit_pos[d2 as usize]
                         | digit_pos[d3 as usize];
@@ -684,8 +664,7 @@ fn find_hidden_triple(
                     for (pos, &cell) in house.iter().enumerate() {
                         if (pos_union & (1u16 << pos)) != 0 {
                             focus_cells.push(cell);
-                            let drop = candidates[cell] & !keep;
-                            push_mask_eliminations(&mut eliminations, cell, drop);
+                            push_mask_eliminations(&mut eliminations, cell, candidates[cell] & !keep);
                         }
                     }
 
@@ -706,12 +685,12 @@ fn find_hidden_triple(
     None
 }
 
-/// L3：X-Wing（行基与列基二链列矩形排除）。
+/// L3: Row-based and column-based X-Wing fish elimination.
 fn find_x_wing(board: &[u8; 81], candidates: &[u16; 81]) -> Option<LogicStep> {
     for digit in 1..=9u8 {
         let bit = digit_bit(digit);
 
-        // 1. 行基 X-Wing：寻找两行中 `digit` 都恰好只出现在相同的 2 列。
+        // 1. Row-based X-Wing.
         let mut row_masks = [0u16; 9];
         for r in 0..9 {
             for c in 0..9 {
@@ -759,7 +738,7 @@ fn find_x_wing(board: &[u8; 81], candidates: &[u16; 81]) -> Option<LogicStep> {
             }
         }
 
-        // 2. 列基 X-Wing：寻找两列中 `digit` 都恰好只出现在相同的 2 行。
+        // 2. Column-based X-Wing.
         let mut col_masks = [0u16; 9];
         for c in 0..9 {
             for r in 0..9 {
@@ -811,7 +790,7 @@ fn find_x_wing(board: &[u8; 81], candidates: &[u16; 81]) -> Option<LogicStep> {
     None
 }
 
-/// L3：XY-Wing（基于通用 `peers` 位图，天然兼容对角线、锯齿和无马步变体）。
+/// L3: Generic XY-Wing over arbitrary `peers` bitsets (naturally supports Anti-Knight & Diagonal).
 fn find_xy_wing(
     board: &[u8; 81],
     candidates: &[u16; 81],
@@ -827,7 +806,6 @@ fn find_xy_wing(
         let y_bit = p_mask ^ x_bit;
         let pivot_peers = constraints.peers(pivot);
 
-        // 收集 Pivot 的所有双值邻居，按共享 X 或共享 Y 分成两翼。
         let mut x_wings = Vec::new();
         let mut y_wings = Vec::new();
 
@@ -862,10 +840,7 @@ fn find_xy_wing(
                     let target = iter.trailing_zeros() as usize;
                     iter &= iter - 1;
 
-                    if target != pivot
-                        && board[target] == 0
-                        && (candidates[target] & z1) != 0
-                    {
+                    if target != pivot && board[target] == 0 && (candidates[target] & z1) != 0 {
                         eliminations.push((target, z_digit));
                     }
                 }
@@ -889,12 +864,10 @@ fn find_xy_wing(
 #[cfg(test)]
 mod tests {
     use super::find_next_logic_step;
-    use crate::constraints::{ALL_DIGITS_MASK, ConstraintSet, digit_bit};
-    use crate::types::{Cage, TechniqueId, VariantKind};
+    use crate::model::{ALL_DIGITS_MASK, Cage, ConstraintSet, TechniqueId, VariantKind, digit_bit};
 
     #[test]
     fn test_l1_naked_and_hidden_singles() {
-        // 1. 构造唯一余数：第 0 格仅剩数字 7。
         let classic = ConstraintSet::from_variant(VariantKind::Classic, None, &[]);
         let board = [0u8; 81];
         let mut cands = [ALL_DIGITS_MASK; 81];
@@ -905,13 +878,8 @@ mod tests {
         assert_eq!(step.tier, 1);
         assert_eq!(step.placement, Some((0, 7)));
 
-        // 2. 构造对角线隐性唯一数：主对角线上仅格 40 含数字 9。
         let diagonal = ConstraintSet::from_variant(VariantKind::Diagonal, None, &[]);
         let mut diag_cands = [digit_bit(1) | digit_bit(2); 81];
-        for i in 0..9 {
-            let cell = i * 9 + i;
-            diag_cands[cell] = digit_bit(1) | digit_bit(2);
-        }
         diag_cands[40] = digit_bit(1) | digit_bit(2) | digit_bit(9);
 
         let step2 =
@@ -920,7 +888,6 @@ mod tests {
         assert_eq!(step2.tier, 1);
         assert_eq!(step2.placement, Some((40, 9)));
 
-        // 3. 构造杀手单格笼余数：2 格笼和为 11，格 0 已填 4，格 1 仍有多个候选，应直接推出格 1 为 7。
         let cages = vec![Cage {
             cells: vec![0, 1],
             sum: 11,
@@ -940,8 +907,6 @@ mod tests {
 
     #[test]
     fn test_l2_pointing_pairs_and_killer_45() {
-        // 1. 区块摒除（Pointing）：第 0 宫中数字 5 仅出现在第 0 行的 (0,0) 和 (0,1)，
-        // 应当消除第 0 行其余格（如 (0,5)）中的候选数 5。
         let classic = ConstraintSet::from_variant(VariantKind::Classic, None, &[]);
         let board = [0u8; 81];
         let base = ALL_DIGITS_MASK & !digit_bit(5);
@@ -961,8 +926,6 @@ mod tests {
         assert_eq!(step.tier, 2);
         assert!(step.eliminations.contains(&(5, 5)));
 
-        // 2. 杀手 45 法则：第 0 行中前 8 格由完整落在第 0 行的 4 个双格笼组成，总和 = 40，
-        // 最后一个突出格 (0,8) 必为 45 - 40 = 5。
         let cages = vec![
             Cage { cells: vec![0, 1], sum: 11 },
             Cage { cells: vec![2, 3], sum: 9 },
@@ -993,8 +956,6 @@ mod tests {
 
     #[test]
     fn test_l3_triples_xwing_xywing() {
-        // 1. X-Wing 测试：数字 6 在第 1 行和第 5 行都只出现在第 2 列与第 7 列，
-        // 应消除第 2 列和第 7 列其它行中的候选 6。
         let classic = ConstraintSet::from_variant(VariantKind::Classic, None, &[]);
         let board = [0u8; 81];
         let mut cands = [ALL_DIGITS_MASK; 81];
@@ -1008,20 +969,18 @@ mod tests {
         let step = find_next_logic_step(&board, &cands, &classic).expect("should find X-Wing");
         assert_eq!(step.technique, TechniqueId::XWing);
         assert_eq!(step.tier, 3);
-        assert!(step.eliminations.contains(&(0 * 9 + 2, 6)));
+        assert!(step.eliminations.contains(&(2, 6)));
 
-        // 2. XY-Wing（含无马步邻居兼容）：Pivot (4,4)={1,2}，Wing A (4,0)={1,3}，
-        // Wing B (2,3)={2,3}（是 Pivot 的马步邻居），共同可见格 (2,0) 必删 3。
         let anti_knight = ConstraintSet::from_variant(VariantKind::AntiKnight, None, &[]);
         let mut ak_cands = [ALL_DIGITS_MASK; 81];
         ak_cands[4 * 9 + 4] = digit_bit(1) | digit_bit(2);
-        ak_cands[4 * 9 + 0] = digit_bit(1) | digit_bit(3);
+        ak_cands[4 * 9] = digit_bit(1) | digit_bit(3);
         ak_cands[2 * 9 + 3] = digit_bit(2) | digit_bit(3);
 
         let ak_step =
             find_next_logic_step(&board, &ak_cands, &anti_knight).expect("should find XY-Wing");
         assert_eq!(ak_step.technique, TechniqueId::XYWing);
         assert_eq!(ak_step.tier, 3);
-        assert!(ak_step.eliminations.contains(&(2 * 9 + 0, 3)));
+        assert!(ak_step.eliminations.contains(&(2 * 9, 3)));
     }
 }
