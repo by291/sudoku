@@ -63,6 +63,8 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
     return empty;
   }, [showAllCandidates, baseNotes, step]);
 
+  const hasLinks = Boolean(step.links && step.links.length > 0);
+
   return (
     <div className="lesson-workspace">
       <SudokuBoard
@@ -76,10 +78,10 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
 
       <div className="lesson-step-panel">
         <div className="lesson-step-meta">
-          <span className="status-pill">
-            步骤 {stepIdx + 1} / {lesson.steps.length}
+          <span className="status-pill lesson-step-counter">
+            {stepIdx + 1} / {lesson.steps.length}
           </span>
-          <span className="lesson-legend">实线 = 强链/锁定 · 虚线 = 弱链/互斥</span>
+          {hasLinks && <span className="lesson-legend">── 强链 · - - 弱链</span>}
         </div>
 
         <h3 className="lesson-step-title">{step.title}</h3>
@@ -107,9 +109,14 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
             <ChevronRight size={15} />
           </button>
 
-          <button type="button" className="secondary-btn" onClick={() => setStepIdx(0)}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="重置演示"
+            title="重置演示"
+            onClick={() => setStepIdx(0)}
+          >
             <RotateCcw size={14} />
-            重置演示
           </button>
         </div>
       </div>

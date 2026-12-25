@@ -8,11 +8,14 @@ export type LessonTier = 'beginner' | 'intermediate' | 'advanced' | 'master';
 
 export const LESSON_TIER_ORDER: LessonTier[] = ['beginner', 'intermediate', 'advanced', 'master'];
 
-export const LESSON_TIER_META: Record<LessonTier, { label: string; subtitle: string }> = {
-  beginner: { label: '一、入门基础', subtitle: '掌握直接落子的核心排除思维' },
-  intermediate: { label: '二、进阶必备', subtitle: '学会区块与数对，精准收窄候选数' },
-  advanced: { label: '三、高手进阶', subtitle: '跨行列鱼型结构、翼型与唯一矩形' },
-  master: { label: '四、大师之路', subtitle: '单数字链与双值格强弱链推理' },
+export const LESSON_TIER_META: Record<
+  LessonTier,
+  { label: string; shortLabel: string; subtitle: string }
+> = {
+  beginner: { label: '入门基础', shortLabel: '入门', subtitle: '直接落子与排除' },
+  intermediate: { label: '进阶必备', shortLabel: '进阶', subtitle: '区块与数对' },
+  advanced: { label: '高手进阶', shortLabel: '高手', subtitle: '鱼型、翼型与唯一矩形' },
+  master: { label: '大师之路', shortLabel: '大师', subtitle: '单数字链与双值格链' },
 };
 
 /** Single playback step inside an interactive lesson walkthrough. */

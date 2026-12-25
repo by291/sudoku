@@ -1,8 +1,8 @@
 /**
  * Techniques Academy Curriculum Hub (`#/academy`).
  *
- * Displays an editorial mastery progress header, tier filter pills, and a clean visual
- * card map of all 14 solver-verified techniques grouped across four progression tiers.
+ * Presents a clean, scannable map of all 14 solver-verified techniques grouped across four
+ * progression tiers without promotional slogans or text walls.
  */
 
 import { useState } from 'react';
@@ -27,32 +27,26 @@ export function AcademyHubView({ onBackHome, onSelectLesson }: AcademyHubViewPro
 
   return (
     <div className="academy-page">
-      <div className="academy-topbar">
-        <button type="button" className="icon-btn" onClick={onBackHome}>
-          <ArrowLeft size={15} />
-          返回大厅
-        </button>
+      <div className="academy-hub-header">
+        <div className="academy-hub-head-left">
+          <button type="button" className="icon-btn" onClick={onBackHome}>
+            <ArrowLeft size={15} />
+            返回
+          </button>
 
-        <span className="status-pill">
-          已掌握 {completedIds.size} / {ACADEMY_LESSONS.length}
-        </span>
-      </div>
+          <h1 className="academy-hub-title">技巧学院</h1>
 
-      <section className="academy-hero-card">
-        <div className="academy-hero-top">
-          <h1 className="academy-hero-title">技巧学院</h1>
-          <span className="section-label">完成度 {progressPct}%</span>
+          <div className="academy-progress-inline" aria-label={`已完成 ${completedIds.size} / ${ACADEMY_LESSONS.length}`}>
+            <span className="academy-progress-count">
+              {completedIds.size} / {ACADEMY_LESSONS.length}
+            </span>
+            <div className="progress-track academy-progress-bar">
+              <div className="progress-fill progress-fill--jade" style={{ width: `${progressPct}%` }} />
+            </div>
+          </div>
         </div>
 
-        <p className="academy-hero-sub">
-          从最直观的宫内排除起步，一步步攻克区块、数对、鱼型结构、唯一矩形与大师链式推理。每节含交互分步演示与专项实战。
-        </p>
-
-        <div className="progress-track">
-          <div className="progress-fill progress-fill--jade" style={{ width: `${progressPct}%` }} />
-        </div>
-
-        <div className="tier-filter-row" role="tablist" aria-label="按难度筛选课程">
+        <div className="tier-filter-row" role="tablist" aria-label="按阶段筛选">
           <button
             type="button"
             role="tab"
@@ -60,7 +54,7 @@ export function AcademyHubView({ onBackHome, onSelectLesson }: AcademyHubViewPro
             className={`tier-filter-pill ${filterTier === 'all' ? 'is-active' : ''}`}
             onClick={() => setFilterTier('all')}
           >
-            全部 14 课
+            全部
           </button>
 
           {LESSON_TIER_ORDER.map((tier) => (
@@ -72,20 +66,17 @@ export function AcademyHubView({ onBackHome, onSelectLesson }: AcademyHubViewPro
               className={`tier-filter-pill ${filterTier === tier ? 'is-active' : ''}`}
               onClick={() => setFilterTier(tier)}
             >
-              {LESSON_TIER_META[tier].label}
+              {LESSON_TIER_META[tier].shortLabel}
             </button>
           ))}
         </div>
-      </section>
+      </div>
 
       {visibleTiers.map((tier) => {
         const lessons = ACADEMY_LESSONS.filter((l) => l.tier === tier);
         return (
           <section key={tier} className="tier-section">
-            <div className="tier-section-head">
-              <h2 className="tier-section-title">{LESSON_TIER_META[tier].label}</h2>
-              <span className="tier-section-sub">{LESSON_TIER_META[tier].subtitle}</span>
-            </div>
+            <h2 className="tier-section-title">{LESSON_TIER_META[tier].label}</h2>
 
             <div className="lesson-card-grid">
               {lessons.map((lesson) => {
@@ -94,7 +85,7 @@ export function AcademyHubView({ onBackHome, onSelectLesson }: AcademyHubViewPro
                   <button
                     key={lesson.id}
                     type="button"
-                    className="lesson-card"
+                    className={`lesson-card ${isDone ? 'is-done' : ''}`}
                     onClick={() => onSelectLesson(lesson.id)}
                   >
                     <div className="lesson-card-top">
@@ -102,17 +93,17 @@ export function AcademyHubView({ onBackHome, onSelectLesson }: AcademyHubViewPro
                         {String(lesson.order).padStart(2, '0')}
                       </span>
                       {isDone && (
-                        <span className="lesson-done-pill">
-                          <CheckCircle2 size={14} />
-                          已掌握
-                        </span>
+                        <CheckCircle2
+                          size={15}
+                          className="lesson-done-icon"
+                          aria-label="已掌握"
+                        />
                       )}
                     </div>
 
-                    <div>
+                    <div className="lesson-card-body">
                       <div className="lesson-card-title">{lesson.name}</div>
                       <div className="lesson-card-en">{lesson.englishName}</div>
-                      <div className="lesson-card-idea">{lesson.coreIdea}</div>
                     </div>
                   </button>
                 );

@@ -85,8 +85,8 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
         kind: 'error',
         text:
           drill.mode === 'eliminate'
-            ? `R${r}C${c} 的候选数 ${digit} 并不是本技巧锁定的可删项，再顺着高亮结构观察一下！`
-            : `R${r}C${c} 填 ${digit} 不对哦，再结合高亮区域排除看看！`,
+            ? `R${r}C${c} 的候选数 ${digit} 不是可删项，再顺着高亮结构看看。`
+            : `R${r}C${c} 填 ${digit} 不对，再排除看看。`,
       });
     }
   };
@@ -108,11 +108,11 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
       <div className="lesson-step-panel">
         <div className="drill-status-row">
           <span className="status-pill">
-            {drill.mode === 'eliminate' ? '实战任务：点击应划掉的候选数' : '实战任务：点击或填入唯一正解'}
+            {drill.mode === 'eliminate' ? '划掉候选数' : '填入唯一解'}
           </span>
           {completed && (
             <span className="drill-mastered-badge">
-              <CheckCircle2 size={15} />
+              <CheckCircle2 size={14} />
               已掌握
             </span>
           )}
@@ -121,27 +121,22 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
         <div className="step-caption">{drill.prompt}</div>
 
         {drill.mode === 'place' && !solved && (
-          <div className="drill-numpad-wrap">
-            <div className="drill-numpad-hint">
-              提示：可以直接点击空格里的小候选数，或先选中空格再点下方数字：
-            </div>
-            <div className="drill-numpad-grid">
-              {DIGITS.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  className="drill-num-btn"
-                  disabled={selectedCell === null}
-                  onClick={() => {
-                    if (selectedCell !== null) {
-                      checkAttempt(selectedCell, d);
-                    }
-                  }}
-                >
-                  {d}
-                </button>
-              ))}
-            </div>
+          <div className="drill-numpad-grid">
+            {DIGITS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                className="drill-num-btn"
+                disabled={selectedCell === null}
+                onClick={() => {
+                  if (selectedCell !== null) {
+                    checkAttempt(selectedCell, d);
+                  }
+                }}
+              >
+                {d}
+              </button>
+            ))}
           </div>
         )}
 
@@ -162,7 +157,7 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
             }}
           >
             <RotateCcw size={14} />
-            重新练习
+            重来
           </button>
         </div>
       </div>

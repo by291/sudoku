@@ -13,10 +13,10 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + focused s
     const onSelectLesson = vi.fn();
     render(<AcademyHubView onBackHome={vi.fn()} onSelectLesson={onSelectLesson} />);
 
-    expect(screen.getByRole('heading', { name: '一、入门基础' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '二、进阶必备' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '三、高手进阶' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '四、大师之路' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '入门基础' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '进阶必备' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '高手进阶' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '大师之路' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /XY-Chain/ }));
     expect(onSelectLesson).toHaveBeenCalledWith('xy-chain');
@@ -37,19 +37,19 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + focused s
     expect(screen.getByText(pointingLesson.steps[0].explanation)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
     expect(screen.getByText(pointingLesson.steps[1].explanation)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /重置演示/ }));
+    fireEvent.click(screen.getByRole('button', { name: '重置演示' }));
     expect(screen.getByText(pointingLesson.steps[0].explanation)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: /趁热打铁/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /练习/ }));
     fireEvent.click(screen.getByTestId('cand-0-1'));
-    expect(screen.getByText(/并不是本技巧锁定的可删项/)).toBeInTheDocument();
+    expect(screen.getByText(/不是可删项/)).toBeInTheDocument();
 
     const target = pointingLesson.drill.targets[0];
     fireEvent.click(screen.getByTestId(`cand-${target.cell}-${target.digit}`));
     expect(screen.getByText(pointingLesson.drill.successExplanation)).toBeInTheDocument();
     expect(localStorage.getItem('moge_sudoku_academy_done')).toContain(pointingLesson.id);
 
-    fireEvent.click(screen.getByRole('button', { name: /下一课：/ }));
+    fireEvent.click(screen.getByRole('button', { name: ACADEMY_LESSONS[4].name }));
     expect(onNavigateLesson).toHaveBeenCalledWith(ACADEMY_LESSONS[4].id);
   });
 });

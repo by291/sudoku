@@ -1,8 +1,8 @@
 /**
  * Focused single-lesson study page (`#/academy/:lessonId`).
  *
- * Keeps the interactive board walkthrough and practice drill centered with generous breathing room
- * and provides sequential Prev / Next lesson pagination at the bottom.
+ * Places the interactive 9×9 board and step walkthrough directly at the top of the viewport,
+ * tucking concise reference notes cleanly underneath so visual demonstration leads.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -59,10 +59,10 @@ export function LessonDetailView({
         <div className="academy-topbar-left">
           <button type="button" className="icon-btn" onClick={onBackToHub}>
             <ArrowLeft size={15} />
-            课程列表
+            目录
           </button>
 
-          <span className="status-pill">{LESSON_TIER_META[activeLesson.tier].label}</span>
+          <span className="status-pill">{LESSON_TIER_META[activeLesson.tier].shortLabel}</span>
           <h1 className="lesson-heading">{activeLesson.name}</h1>
           <span className="lesson-english-name">{activeLesson.englishName}</span>
         </div>
@@ -76,7 +76,7 @@ export function LessonDetailView({
             onClick={() => setModeTab('demo')}
           >
             <BookOpen size={15} />
-            分步图解
+            图解
           </button>
           <button
             type="button"
@@ -86,26 +86,12 @@ export function LessonDetailView({
             onClick={() => setModeTab('drill')}
           >
             <Target size={15} />
-            趁热打铁
+            练习
           </button>
         </div>
       </div>
 
-      <div className="concept-grid">
-        <div className="concept-card">
-          <strong>核心思想</strong>
-          {activeLesson.coreIdea}
-        </div>
-        <div className="concept-card">
-          <strong>什么时候用</strong>
-          {activeLesson.whenToUse}
-        </div>
-        <div className="concept-card">
-          <strong>观察口诀</strong>
-          {activeLesson.mnemonic}
-        </div>
-      </div>
-
+      {/* Interactive board takes center stage first */}
       <div className="panel-card">
         {modeTab === 'demo' ? (
           <LessonPlayer lesson={activeLesson} />
@@ -118,6 +104,25 @@ export function LessonDetailView({
         )}
       </div>
 
+      {/* Collapsible reference notes stay out of the way until needed */}
+      <details className="lesson-notes-drawer">
+        <summary className="lesson-notes-summary">要点与口诀</summary>
+        <div className="concept-grid">
+          <div className="concept-card">
+            <strong>核心</strong>
+            {activeLesson.coreIdea}
+          </div>
+          <div className="concept-card">
+            <strong>时机</strong>
+            {activeLesson.whenToUse}
+          </div>
+          <div className="concept-card">
+            <strong>口诀</strong>
+            {activeLesson.mnemonic}
+          </div>
+        </div>
+      </details>
+
       <div className="lesson-footer-nav">
         {prevLesson ? (
           <button
@@ -126,7 +131,7 @@ export function LessonDetailView({
             onClick={() => onNavigateLesson(prevLesson.id)}
           >
             <ChevronLeft size={15} />
-            上一课：{prevLesson.name}
+            {prevLesson.name}
           </button>
         ) : (
           <span />
@@ -138,7 +143,7 @@ export function LessonDetailView({
             className="primary-btn"
             onClick={() => onNavigateLesson(nextLesson.id)}
           >
-            下一课：{nextLesson.name}
+            {nextLesson.name}
             <ChevronRight size={15} />
           </button>
         )}
