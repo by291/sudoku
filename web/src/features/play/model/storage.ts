@@ -181,9 +181,7 @@ export function loadDailyCompletedDates(): Set<string> {
       return new Set();
     }
 
-    return new Set(
-      parsed.filter((d): d is string => DateStringSchema.safeParse(d).success),
-    );
+    return new Set(parsed.filter((d): d is string => DateStringSchema.safeParse(d).success));
   } catch {
     return new Set();
   }
@@ -224,7 +222,7 @@ export function recordCompletion(
     if (isDaily) {
       const dailyDates = loadDailyCompletedDates();
       dailyDates.add(date);
-      localStorage.setItem(DAILY_DATES_KEY, JSON.stringify(Array.from(dailyDates).sort()));
+      localStorage.setItem(DAILY_DATES_KEY, JSON.stringify(Array.from(dailyDates).toSorted()));
     }
   } catch {
     // Ignore storage errors.

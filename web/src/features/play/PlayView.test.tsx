@@ -10,9 +10,9 @@ import { saveGameSession } from './model/storage';
 import { PlayView } from './PlayView';
 
 function makePuzzle(variant: Puzzle['variant'], seed: number, firstGiven: number): Puzzle {
-  const givens = new Array(81).fill(0);
+  const givens = Array.from({ length: 81 }, () => 0);
   givens[0] = firstGiven;
-  const solution = new Array(81).fill(firstGiven);
+  const solution = Array.from({ length: 81 }, () => firstGiven);
   return {
     variant,
     difficulty: 'Easy',
@@ -45,7 +45,7 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
       version: 1,
       puzzle: classicPuzzle,
       values: [...classicPuzzle.givens],
-      notes: new Array(81).fill(0),
+      notes: Array.from({ length: 81 }, () => 0),
       elapsedSeconds: 12,
       mistakes: 0,
       hintsUsed: 0,

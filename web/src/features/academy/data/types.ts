@@ -84,7 +84,7 @@ export function computeStandardCandidateMasks(
   board: number[],
   overrides?: Record<number, number[]>,
 ): number[] {
-  const masks = new Array(81).fill(0);
+  const masks = Array.from({ length: 81 }, () => 0);
 
   for (let cell = 0; cell < 81; cell++) {
     if (board[cell] !== 0) {

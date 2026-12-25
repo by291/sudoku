@@ -25,15 +25,56 @@ export function VariantArtwork({ variant }: VariantArtworkProps) {
 
       {variant === 'Classic' && (
         <g>
-          <rect x="34" y="4" width="28" height="88" fill="var(--accent-primary-soft)" opacity="0.55" />
-          <rect x="4" y="34" width="88" height="28" fill="var(--accent-primary-soft)" opacity="0.55" />
+          <rect
+            x="34"
+            y="4"
+            width="28"
+            height="88"
+            fill="var(--accent-primary-soft)"
+            opacity="0.55"
+          />
+          <rect
+            x="4"
+            y="34"
+            width="88"
+            height="28"
+            fill="var(--accent-primary-soft)"
+            opacity="0.55"
+          />
           <line x1="34" y1="6" x2="34" y2="90" stroke="var(--grid-thick)" strokeWidth="1.8" />
           <line x1="62" y1="6" x2="62" y2="90" stroke="var(--grid-thick)" strokeWidth="1.8" />
           <line x1="6" y1="34" x2="90" y2="34" stroke="var(--grid-thick)" strokeWidth="1.8" />
           <line x1="6" y1="62" x2="90" y2="62" stroke="var(--grid-thick)" strokeWidth="1.8" />
-          <text x="19" y="24" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--ink-primary)">5</text>
-          <text x="48" y="53" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--accent-primary)">9</text>
-          <text x="77" y="81" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--ink-primary)">3</text>
+          <text
+            x="19"
+            y="24"
+            textAnchor="middle"
+            fontSize="14"
+            fontWeight="700"
+            fill="var(--ink-primary)"
+          >
+            5
+          </text>
+          <text
+            x="48"
+            y="53"
+            textAnchor="middle"
+            fontSize="14"
+            fontWeight="700"
+            fill="var(--accent-primary)"
+          >
+            9
+          </text>
+          <text
+            x="77"
+            y="81"
+            textAnchor="middle"
+            fontSize="14"
+            fontWeight="700"
+            fill="var(--ink-primary)"
+          >
+            3
+          </text>
         </g>
       )}
 
@@ -44,8 +85,24 @@ export function VariantArtwork({ variant }: VariantArtworkProps) {
           <rect x="62" y="62" width="28" height="28" rx="4" fill="var(--accent-gold-soft)" />
           <rect x="62" y="6" width="28" height="28" rx="4" fill="var(--accent-gold-soft)" />
           <rect x="6" y="62" width="28" height="28" rx="4" fill="var(--accent-gold-soft)" />
-          <line x1="12" y1="12" x2="84" y2="84" stroke="var(--accent-gold)" strokeWidth="2.4" strokeDasharray="5 4" />
-          <line x1="84" y1="12" x2="12" y2="84" stroke="var(--accent-gold)" strokeWidth="2.4" strokeDasharray="5 4" />
+          <line
+            x1="12"
+            y1="12"
+            x2="84"
+            y2="84"
+            stroke="var(--accent-gold)"
+            strokeWidth="2.4"
+            strokeDasharray="5 4"
+          />
+          <line
+            x1="84"
+            y1="12"
+            x2="12"
+            y2="84"
+            stroke="var(--accent-gold)"
+            strokeWidth="2.4"
+            strokeDasharray="5 4"
+          />
           <line x1="34" y1="6" x2="34" y2="90" stroke="var(--grid-thin)" strokeWidth="1.2" />
           <line x1="62" y1="6" x2="62" y2="90" stroke="var(--grid-thin)" strokeWidth="1.2" />
           <line x1="6" y1="34" x2="90" y2="34" stroke="var(--grid-thin)" strokeWidth="1.2" />
@@ -67,11 +124,58 @@ export function VariantArtwork({ variant }: VariantArtworkProps) {
             strokeWidth="1.8"
             strokeDasharray="4 3"
           />
-          <rect x="66" y="10" width="20" height="48" rx="4" fill="var(--accent-gold-soft)" stroke="var(--killer-stroke)" strokeWidth="1.8" strokeDasharray="4 3" />
-          <rect x="38" y="38" width="48" height="48" rx="4" fill="none" stroke="var(--killer-stroke)" strokeWidth="1.8" strokeDasharray="4 3" />
-          <text x="15" y="21" fontSize="9.5" fontWeight="700" fontFamily="var(--font-mono)" fill="var(--ink-primary)">14</text>
-          <text x="70" y="21" fontSize="9.5" fontWeight="700" fontFamily="var(--font-mono)" fill="var(--ink-primary)">9</text>
-          <text x="43" y="49" fontSize="9.5" fontWeight="700" fontFamily="var(--font-mono)" fill="var(--ink-primary)">22</text>
+          <rect
+            x="66"
+            y="10"
+            width="20"
+            height="48"
+            rx="4"
+            fill="var(--accent-gold-soft)"
+            stroke="var(--killer-stroke)"
+            strokeWidth="1.8"
+            strokeDasharray="4 3"
+          />
+          <rect
+            x="38"
+            y="38"
+            width="48"
+            height="48"
+            rx="4"
+            fill="none"
+            stroke="var(--killer-stroke)"
+            strokeWidth="1.8"
+            strokeDasharray="4 3"
+          />
+          <text
+            x="15"
+            y="21"
+            fontSize="9.5"
+            fontWeight="700"
+            fontFamily="var(--font-mono)"
+            fill="var(--ink-primary)"
+          >
+            14
+          </text>
+          <text
+            x="70"
+            y="21"
+            fontSize="9.5"
+            fontWeight="700"
+            fontFamily="var(--font-mono)"
+            fill="var(--ink-primary)"
+          >
+            9
+          </text>
+          <text
+            x="43"
+            y="49"
+            fontSize="9.5"
+            fontWeight="700"
+            fontFamily="var(--font-mono)"
+            fill="var(--ink-primary)"
+          >
+            22
+          </text>
         </g>
       )}
 
@@ -97,8 +201,24 @@ export function VariantArtwork({ variant }: VariantArtworkProps) {
           <line x1="62" y1="6" x2="62" y2="90" stroke="var(--grid-thin)" strokeWidth="1" />
           <line x1="6" y1="34" x2="90" y2="34" stroke="var(--grid-thin)" strokeWidth="1" />
           <line x1="6" y1="62" x2="90" y2="62" stroke="var(--grid-thin)" strokeWidth="1" />
-          <circle cx="48" cy="48" r="10" fill="var(--accent-primary-soft)" stroke="var(--accent-primary)" strokeWidth="2" />
-          <text x="48" y="52.5" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--accent-primary)">7</text>
+          <circle
+            cx="48"
+            cy="48"
+            r="10"
+            fill="var(--accent-primary-soft)"
+            stroke="var(--accent-primary)"
+            strokeWidth="2"
+          />
+          <text
+            x="48"
+            y="52.5"
+            textAnchor="middle"
+            fontSize="11"
+            fontWeight="700"
+            fill="var(--accent-primary)"
+          >
+            7
+          </text>
           {/* Knight jump markers */}
           {[
             [22, 34],

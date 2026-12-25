@@ -66,8 +66,8 @@ export type GameAction =
 export function createInitialGameState(): GameState {
   return {
     puzzle: null,
-    values: new Array(81).fill(0),
-    notes: new Array(81).fill(0),
+    values: Array.from({ length: 81 }, () => 0),
+    notes: Array.from({ length: 81 }, () => 0),
     selectedCell: null,
     notesMode: false,
     autoCleanNotes: true,
@@ -134,7 +134,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...createInitialGameState(),
         puzzle: action.puzzle,
         values: [...action.puzzle.givens],
-        notes: new Array(81).fill(0),
+        notes: Array.from({ length: 81 }, () => 0),
         selectedCell: firstEmpty >= 0 ? firstEmpty : 0,
         autoCleanNotes: state.autoCleanNotes,
         status: 'playing',
@@ -169,7 +169,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return { ...state, autoCleanNotes: !state.autoCleanNotes };
 
     case 'INPUT_DIGIT': {
-      if (!state.puzzle || state.status !== 'playing' || state.paused || state.selectedCell === null) {
+      if (
+        !state.puzzle ||
+        state.status !== 'playing' ||
+        state.paused ||
+        state.selectedCell === null
+      ) {
         return state;
       }
 
@@ -233,7 +238,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'ERASE_CELL': {
-      if (!state.puzzle || state.status !== 'playing' || state.paused || state.selectedCell === null) {
+      if (
+        !state.puzzle ||
+        state.status !== 'playing' ||
+        state.paused ||
+        state.selectedCell === null
+      ) {
         return state;
       }
 

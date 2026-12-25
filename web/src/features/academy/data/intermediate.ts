@@ -22,8 +22,7 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
       '即使暂时确定不了某数具体在哪一格，只要它在某个宫里全挤在同一行（或同一列），就能顺着那条线清除宫外同线的候选数。',
     whenToUse: '基础排除走不动、开始使用候选数笔记时，这是性价比最高的第一个进阶消元技巧。',
     mnemonic: '宫里某数排一线，不用确定哪一格；顺线直扫宫外面，同行同列全剔除。',
-    demoBoard:
-      '679081050300964870008005906536849127980120560200650098000510000003490205800000000',
+    demoBoard: '679081050300964870008005906536849127980120560200650098000510000003490205800000000',
     steps: [
       {
         title: '第一步：观察左上角第 1 宫的候选数 4',
@@ -63,9 +62,9 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
       },
     ],
     drill: {
-      board:
-        '006957480598342007047861950809706045463509000005408009901674030602183094004295006',
-      prompt: '第 1 宫内数字 1 仅出现在 R1C1 与 R1C2（均在第 1 行）。请点击第 1 行宫外应当被划掉的候选数 1！',
+      board: '006957480598342007047861950809706045463509000005408009901674030602183094004295006',
+      prompt:
+        '第 1 宫内数字 1 仅出现在 R1C1 与 R1C2（均在第 1 行）。请点击第 1 行宫外应当被划掉的候选数 1！',
       mode: 'eliminate',
       highlightCells: { 0: 'secondary', 1: 'secondary' },
       highlightCandidates: [
@@ -87,8 +86,7 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
       '与上一课刚好互为逆向：当某一行（或列）里某数字的全部候选位置都落在同一个宫内时，就能清除该宫里其它行的同数字候选。',
     whenToUse: '逐行或逐列扫描候选数时，留意某数字是否“全部蜷缩在单个 3×3 宫内”。',
     mnemonic: '整行某数聚一宫，宫里必被它占坑；该宫别行别再留，多余候选一扫空。',
-    demoBoard:
-      '679081050300964870008005906536849127980120560200650098000510000003490205800000000',
+    demoBoard: '679081050300964870008005906536849127980120560200650098000510000003490205800000000',
     steps: [
       {
         title: '第一步：检查第 1 行中数字 4 的全部去处',
@@ -128,9 +126,9 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
       },
     ],
     drill: {
-      board:
-        '006957480598342007047861950809706045463509000005408009901674030602183094004295006',
-      prompt: '第 2 行中数字 1 的全部候选格（R2C7、R2C8）都落在第 3 宫内。请点击第 3 宫其它行中应当被划掉的候选数 1！',
+      board: '006957480598342007047861950809706045463509000005408009901674030602183094004295006',
+      prompt:
+        '第 2 行中数字 1 的全部候选格（R2C7、R2C8）都落在第 3 宫内。请点击第 3 宫其它行中应当被划掉的候选数 1！',
       mode: 'eliminate',
       highlightCells: { 15: 'secondary', 16: 'secondary' },
       highlightCandidates: [
@@ -152,8 +150,7 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
       '同一行、列或宫中，如果恰有两个空格都只剩完全相同的两个候选数 {A, B}，那么 A 和 B 就被这两格锁死，同区域其它格都不能再出现 A 或 B。',
     whenToUse: '记完候选数后，优先扫视每一行、每一列、每一宫里“只有 2 个候选数的双值格”。',
     mnemonic: '两格同怀两数对，彼此互补不相让；同行同列同宫里，别格见它全划光。',
-    demoBoard:
-      '679081050300964870008005906536849127980120560200650098000510000003490205800000000',
+    demoBoard: '679081050300964870008005906536849127980120560200650098000510000003490205800000000',
     steps: [
       {
         title: '第一步：审视第 6 列（C6）的双值格',
@@ -181,7 +178,13 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
         title: '第三步：清除第 6 列其它格中的 3 与 7',
         explanation:
           '因此第 6 列其余空格（R7C6、R8C6、R9C6）里的候选数 3 和 7 全部不合法，一口气划掉 5 个多余候选数！',
-        highlightCells: { 41: 'secondary', 50: 'secondary', 59: 'target', 68: 'target', 77: 'target' },
+        highlightCells: {
+          41: 'secondary',
+          50: 'secondary',
+          59: 'target',
+          68: 'target',
+          77: 'target',
+        },
         highlightCandidates: [
           { cell: 41, digit: 3, tone: 'strong' },
           { cell: 41, digit: 7, tone: 'strong' },
@@ -203,9 +206,9 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
       },
     ],
     drill: {
-      board:
-        '468739152053006987709008634071000896905860371806000005000600500600300010500081760',
-      prompt: '第 6 行的 R6C7 与 R6C8 构成显性数对 {2, 4}。请点击同行的任意一个应被划掉的候选数 2 或 4！',
+      board: '468739152053006987709008634071000896905860371806000005000600500600300010500081760',
+      prompt:
+        '第 6 行的 R6C7 与 R6C8 构成显性数对 {2, 4}。请点击同行的任意一个应被划掉的候选数 2 或 4！',
       mode: 'eliminate',
       highlightCells: { 51: 'secondary', 52: 'secondary' },
       highlightCandidates: [
@@ -236,10 +239,10 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
     englishName: 'Hidden Pair',
     coreIdea:
       '在同一行、列或宫中，如果两个数字 {A, B} 各自都只出现在完全相同的两格里（即使这两格还夹杂其它候选数），那这两格里的其余杂数全都要删掉。',
-    whenToUse: '盘面候选数还很密、肉眼看不到双值格时，按数字逐一统计出现位置，常能挖出“藏在杂数里的数对”。',
+    whenToUse:
+      '盘面候选数还很密、肉眼看不到双值格时，按数字逐一统计出现位置，常能挖出“藏在杂数里的数对”。',
     mnemonic: '两数同栖两格中，其余杂数皆是空；外头不删删里头，一眼瘦身变双值。',
-    demoBoard:
-      '679081050300964870008005906536849127980120560200650098000510000003490205800000000',
+    demoBoard: '679081050300964870008005906536849127980120560200650098000510000003490205800000000',
     steps: [
       {
         title: '第一步：按数字检查第 7 列（C7）',
@@ -288,9 +291,9 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
       },
     ],
     drill: {
-      board:
-        '468739152053006987709008634071000896905860371806000005000600500600300010500081760',
-      prompt: '第 6 行中，数字 1 和 9 只共同出现在 R6C4 与 R6C5 两格。请点击这两格中任意一个必须删掉的“杂数”候选！',
+      board: '468739152053006987709008634071000896905860371806000005000600500600300010500081760',
+      prompt:
+        '第 6 行中，数字 1 和 9 只共同出现在 R6C4 与 R6C5 两格。请点击这两格中任意一个必须删掉的“杂数”候选！',
       mode: 'eliminate',
       highlightCells: { 48: 'secondary', 49: 'secondary' },
       highlightCandidates: [
@@ -320,8 +323,7 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
       '同一行、列或宫内，若有 3 个空格的候选数并集恰好只有 3 个数字 {A, B, C}（不必每格都齐全 3 个！如 {A,B}、{B,C}、{A,C} 也算），则同区域其余格都能删去 A、B、C。',
     whenToUse: '数对找完依然僵持时，把注意力放宽到“3 格合起来只含 3 种数字”的组合。',
     mnemonic: '三格合并只三数，不必每格都凑齐；三数锁定这三格，余格见它全清除。',
-    demoBoard:
-      '009070100020061030081530400208015004500020001100380725010203006040008013000100009',
+    demoBoard: '009070100020061030081530400208015004500020001100380725010203006040008013000100009',
     steps: [
       {
         title: '第一步：观察第 1 行（R1）的候选数分布',
@@ -355,7 +357,13 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
         title: '第三步：清除第 1 行其它格中的 2、4、8',
         explanation:
           '既然 2、4、8 必被这三格瓜分，第 1 行其余格里的 R1C1(4) 和 R1C8(8) 立即失效，果断划除！',
-        highlightCells: { 3: 'secondary', 5: 'secondary', 8: 'secondary', 0: 'target', 7: 'target' },
+        highlightCells: {
+          3: 'secondary',
+          5: 'secondary',
+          8: 'secondary',
+          0: 'target',
+          7: 'target',
+        },
         highlightCandidates: [
           { cell: 3, digit: 4, tone: 'strong' },
           { cell: 3, digit: 8, tone: 'strong' },
@@ -373,9 +381,9 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
       },
     ],
     drill: {
-      board:
-        '200900080000268030500001240803600020602400800901820070700090062006082307320006018',
-      prompt: '第 2 列的 R4C2、R5C2、R6C2 三格合起来只包含 {4, 5, 7}。请点击第 2 列其余格中任意一个应删掉的 4、5 或 7！',
+      board: '200900080000268030500001240803600020602400800901820070700090062006082307320006018',
+      prompt:
+        '第 2 列的 R4C2、R5C2、R6C2 三格合起来只包含 {4, 5, 7}。请点击第 2 列其余格中任意一个应删掉的 4、5 或 7！',
       mode: 'eliminate',
       highlightCells: { 28: 'secondary', 37: 'secondary', 46: 'secondary' },
       targets: [

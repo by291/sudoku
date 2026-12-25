@@ -44,7 +44,7 @@ export function ControlPanel({
   onRevealHint,
   onClearHint,
 }: ControlPanelProps) {
-  const counts = new Array(10).fill(0);
+  const counts = Array.from({ length: 10 }, () => 0);
   for (const v of values) {
     if (v >= 1 && v <= 9) {
       counts[v]++;
@@ -91,11 +91,10 @@ export function ControlPanel({
       </div>
 
       {activeHint && (
-        <div
+        <output
           className={`${styles.hintBanner} ${
             activeHint.detail.kind === 'MistakeFound' ? styles.hintMistake : ''
           }`}
-          role="status"
         >
           {activeHint.detail.kind === 'MistakeFound' && (
             <>
@@ -151,7 +150,7 @@ export function ControlPanel({
               </div>
             </>
           )}
-        </div>
+        </output>
       )}
 
       <div className={styles.numpad}>

@@ -8,8 +8,8 @@ function fakePuzzle(variant: VariantKind, difficulty: Difficulty, seed: number):
     variant,
     difficulty,
     seed,
-    givens: new Array(81).fill(0),
-    solution: new Array(81).fill(1),
+    givens: Array.from({ length: 81 }, () => 0),
+    solution: Array.from({ length: 81 }, () => 1),
     regions: null,
     cages: [],
     report: {

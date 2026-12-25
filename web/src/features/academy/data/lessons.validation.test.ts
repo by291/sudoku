@@ -60,7 +60,9 @@ describe('Techniques Academy mathematical validation (real wasm-bindgen Rust sol
         if (step.placement) {
           const { cell, digit } = step.placement;
           expect(demoBoard[cell]).toBe(0);
-          expect(digit, `Lesson ${lesson.id} step ${stepIdx} placement mismatch`).toBe(demoSol[cell]);
+          expect(digit, `Lesson ${lesson.id} step ${stepIdx} placement mismatch`).toBe(
+            demoSol[cell],
+          );
         }
 
         if (step.eliminations) {

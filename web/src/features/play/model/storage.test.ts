@@ -13,9 +13,17 @@ describe('storage (stats, daily challenge stamps, and recent match history)', ()
   });
 
   it('persists 5x4 best times, daily challenge dates, and newest-first match history', () => {
-    recordCompletion('Classic', 'Easy', 240, { mistakes: 1, isDaily: false, dateStr: '2026-12-24' });
+    recordCompletion('Classic', 'Easy', 240, {
+      mistakes: 1,
+      isDaily: false,
+      dateStr: '2026-12-24',
+    });
     recordCompletion('Classic', 'Easy', 198, { mistakes: 0, isDaily: true, dateStr: '2026-12-25' });
-    recordCompletion('Killer', 'Medium', 574, { mistakes: 2, isDaily: false, dateStr: '2026-12-25' });
+    recordCompletion('Killer', 'Medium', 574, {
+      mistakes: 2,
+      isDaily: false,
+      dateStr: '2026-12-25',
+    });
 
     const stats = loadStats();
     expect(stats[statKey('Classic', 'Easy')]).toEqual({ completedCount: 2, bestSeconds: 198 });

@@ -21,13 +21,10 @@ import { ControlPanel } from './components/ControlPanel';
 import { GameMenuModal } from './components/GameMenuModal';
 import { formatClock, todayDateString } from './model/dailySeed';
 import { createInitialGameState, gameReducer } from './model/gameState';
-import {
-  clearSavedGame,
-  loadSavedGame,
-  recordCompletion,
-  saveGameSession,
-} from './model/storage';
+import { clearSavedGame, loadSavedGame, recordCompletion, saveGameSession } from './model/storage';
 import styles from './PlayView.module.css';
+
+const EMPTY_GRID: number[] = Array.from({ length: 81 }, () => 0);
 
 interface PlayViewProps {
   launchIntent: PlayLaunchIntent | null;
@@ -173,7 +170,14 @@ export function PlayView({
   }, [launchIntent, launchNonce, loadOrStartVariant]);
 
   useEffect(() => {
-    if (!isActive || state.status !== 'playing' || state.paused || loading || menuOpen || rulesOpen) {
+    if (
+      !isActive ||
+      state.status !== 'playing' ||
+      state.paused ||
+      loading ||
+      menuOpen ||
+      rulesOpen
+    ) {
       return;
     }
 
@@ -223,7 +227,10 @@ export function PlayView({
   ]);
 
   const valuesKeyRef = useRef('');
-  valuesKeyRef.current = state.values.join('');
+
+  useEffect(() => {
+    valuesKeyRef.current = state.values.join('');
+  }, [state.values]);
 
   const handleRequestHint = useCallback(async () => {
     if (!state.puzzle || state.status !== 'playing' || loading || state.paused || hintLoading) {
@@ -396,9 +403,9 @@ export function PlayView({
           <div className={styles.boardStage}>
             <SudokuBoard
               variant={state.puzzle?.variant ?? variant}
-              givens={state.puzzle?.givens ?? new Array(81).fill(0)}
-              values={state.paused ? new Array(81).fill(0) : state.values}
-              notes={state.paused ? new Array(81).fill(0) : state.notes}
+              givens={state.puzzle?.givens ?? EMPTY_GRID}
+              values={state.paused ? EMPTY_GRID : state.values}
+              notes={state.paused ? EMPTY_GRID : state.notes}
               regions={state.puzzle?.regions ?? null}
               cages={state.puzzle?.cages ?? []}
               selectedCell={state.paused ? null : state.selectedCell}
@@ -409,9 +416,9 @@ export function PlayView({
             />
 
             {loading && (
-              <div className={styles.loadingVeil} role="status">
+              <output className={styles.loadingVeil}>
                 <span>生成中...</span>
-              </div>
+              </output>
             )}
 
             {!loading && state.paused && state.status === 'playing' && (

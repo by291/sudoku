@@ -33,10 +33,9 @@ export const PuzzleSchema = z
     cages: z.array(CageSchema),
     report: DifficultyReportSchema,
   })
-  .refine(
-    (p) => (p.variant === 'Jigsaw' ? p.regions !== null : p.regions === null),
-    { message: 'Jigsaw requires 81-cell regions; other variants require null regions' },
-  );
+  .refine((p) => (p.variant === 'Jigsaw' ? p.regions !== null : p.regions === null), {
+    message: 'Jigsaw requires 81-cell regions; other variants require null regions',
+  });
 
 export const SavedSessionSchema = z.object({
   version: z.literal(1),

@@ -65,12 +65,7 @@ function ProgressRing({ ratio, color }: { ratio: number; color: string }) {
   );
 }
 
-export function RecordsView({
-  theme,
-  onToggleTheme,
-  onBackHome,
-  onOpenAcademy,
-}: RecordsViewProps) {
+export function RecordsView({ theme, onToggleTheme, onBackHome, onOpenAcademy }: RecordsViewProps) {
   const masteredLessons = useAppStore((s) => s.completedLessons.length);
   const stats = useMemo(() => loadStats(), []);
   const recentMatches = useMemo(() => loadRecentMatches(), []);

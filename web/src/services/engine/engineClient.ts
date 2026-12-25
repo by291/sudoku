@@ -181,11 +181,7 @@ export class EngineClient {
     }
 
     const key = cacheKey(variant, difficulty);
-    if (
-      this.prefetchCache.has(key) ||
-      this.prefetchInFlight.has(key) ||
-      this.activeGeneration
-    ) {
+    if (this.prefetchCache.has(key) || this.prefetchInFlight.has(key) || this.activeGeneration) {
       return;
     }
 

@@ -11,7 +11,15 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
+import {
+  HashRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router';
 import { AcademyHubView, LessonDetailView } from '@/features/academy';
 import { HomeView, type PlayLaunchIntent } from '@/features/home';
 import { ModesView } from '@/features/modes';
@@ -32,6 +40,7 @@ function LessonRouteWrapper() {
 
   return (
     <LessonDetailView
+      key={lessonId}
       lessonId={lessonId}
       theme={theme}
       onToggleTheme={toggleTheme}
@@ -52,19 +61,20 @@ function AppShell({ engine }: AppProps) {
   const [launchIntent, setLaunchIntent] = useState<PlayLaunchIntent | null>(null);
   const [launchNonce, setLaunchNonce] = useState(0);
 
+  // Keep PlayView mounted once visited even when entered via direct hash navigation.
+  if (isPlayRoute && !playMounted) {
+    setPlayMounted(true);
+  }
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
   useEffect(() => {
-    window.scrollTo?.(0, 0);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (isPlayRoute && !playMounted) {
-      setPlayMounted(true);
+    if (location.pathname) {
+      window.scrollTo?.(0, 0);
     }
-  }, [isPlayRoute, playMounted]);
+  }, [location.pathname]);
 
   const handleLaunchPlay = useCallback(
     (intent: PlayLaunchIntent) => {
@@ -138,10 +148,7 @@ function AppShell({ engine }: AppProps) {
 
       {/* Keep PlayView mounted once entered so bouncing to Home/Academy preserves live edits & pauses timer */}
       {playMounted && (
-        <div
-          className={`tab-panel ${isPlayRoute ? '' : 'is-hidden'}`}
-          hidden={!isPlayRoute}
-        >
+        <div className={`tab-panel ${isPlayRoute ? '' : 'is-hidden'}`} hidden={!isPlayRoute}>
           <PlayView
             launchIntent={launchIntent}
             launchNonce={launchNonce}

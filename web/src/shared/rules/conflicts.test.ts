@@ -3,7 +3,7 @@ import type { Puzzle } from '@/shared/types/sudoku';
 import { computeConflicts, getPeerCells } from './conflicts';
 
 function emptyBoard(): number[] {
-  return new Array(81).fill(0);
+  return Array.from({ length: 81 }, () => 0);
 }
 
 describe('computeConflicts (all 5 variants)', () => {
@@ -22,7 +22,7 @@ describe('computeConflicts (all 5 variants)', () => {
     board[72] = 3; // Same column
 
     const conflicts = computeConflicts(puzzle, board);
-    expect([...conflicts].sort((a, b) => a - b)).toEqual([0, 4, 10, 20, 27, 72]);
+    expect([...conflicts].toSorted((a, b) => a - b)).toEqual([0, 4, 10, 20, 27, 72]);
   });
 
   it('flags Diagonal main and anti-diagonal duplicates', () => {

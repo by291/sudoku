@@ -2,7 +2,7 @@
  * Interactive single-step practice drill (`PracticeDrill`) paired with each Academy lesson.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { SudokuBoard, type BoardOverlaySpec } from '@/shared/components/SudokuBoard';
 import {
@@ -27,12 +27,6 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(
     null,
   );
-
-  useEffect(() => {
-    setSelectedCell(null);
-    setSolved(false);
-    setFeedback(null);
-  }, [lesson.id]);
 
   const baseBoard = useMemo(() => parseBoardString(drill.board), [drill.board]);
   const baseNotes = useMemo(

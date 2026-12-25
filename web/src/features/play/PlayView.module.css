@@ -155,7 +155,10 @@
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   box-shadow: var(--shadow-card);
-  transition: transform 0.08s ease, background 0.14s ease, border-color 0.14s ease;
+  transition:
+    transform 0.08s ease,
+    background 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .numBtn:hover:not(:disabled) {

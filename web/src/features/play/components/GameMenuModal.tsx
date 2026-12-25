@@ -136,11 +136,7 @@ export function GameMenuModal({
             value={seedInput}
             onChange={(e) => setSeedInput(e.target.value)}
           />
-          <button
-            type="submit"
-            className="primary-btn"
-            disabled={!/^\d+$/.test(seedInput.trim())}
-          >
+          <button type="submit" className="primary-btn" disabled={!/^\d+$/.test(seedInput.trim())}>
             载入
           </button>
         </form>

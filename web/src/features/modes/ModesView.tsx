@@ -24,12 +24,7 @@ interface ModesViewProps {
   onLaunchPlay: (intent: PlayLaunchIntent) => void;
 }
 
-export function ModesView({
-  theme,
-  onToggleTheme,
-  onBackHome,
-  onLaunchPlay,
-}: ModesViewProps) {
+export function ModesView({ theme, onToggleTheme, onBackHome, onLaunchPlay }: ModesViewProps) {
   const [selectedVariant, setSelectedVariant] = useState<VariantKind>('Classic');
   const [selectedDiff, setSelectedDiff] = useState<Difficulty>('Medium');
   const [showSeedForm, setShowSeedForm] = useState(false);
@@ -38,8 +33,7 @@ export function ModesView({
   const stats = useMemo(() => loadStats(), []);
   const savedByVariant = useMemo(() => loadAllSavedGames(), []);
 
-  const activeVariantMeta =
-    VARIANT_LIST.find((v) => v.kind === selectedVariant) ?? VARIANT_LIST[0];
+  const activeVariantMeta = VARIANT_LIST.find((v) => v.kind === selectedVariant) ?? VARIANT_LIST[0];
   const savedForVariant = savedByVariant.get(selectedVariant) ?? null;
   const activeBucket = stats[statKey(selectedVariant, selectedDiff)];
 
@@ -163,11 +157,7 @@ export function ModesView({
 
               <div className={styles.footerLinks}>
                 {savedForVariant ? (
-                  <button
-                    type="button"
-                    className={styles.resumeLink}
-                    onClick={handleResumeVariant}
-                  >
+                  <button type="button" className={styles.resumeLink} onClick={handleResumeVariant}>
                     继续未完成对局（{DIFFICULTY_META[savedForVariant.puzzle.difficulty].label} ·{' '}
                     {formatClock(savedForVariant.elapsedSeconds)}）→
                   </button>

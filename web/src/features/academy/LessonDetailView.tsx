@@ -5,7 +5,7 @@
  * persisting mastered drills.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Tabs } from '@ark-ui/react/tabs';
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Target } from 'lucide-react';
 import { useAppStore } from '@/app/store';
@@ -34,10 +34,6 @@ export function LessonDetailView({
   const [modeTab, setModeTab] = useState<'demo' | 'drill'>('demo');
   const completedLessons = useAppStore((s) => s.completedLessons);
   const markLessonCompleted = useAppStore((s) => s.markLessonCompleted);
-
-  useEffect(() => {
-    setModeTab('demo');
-  }, [lessonId]);
 
   const lessonIdx = useMemo(() => {
     const idx = ACADEMY_LESSONS.findIndex((l) => l.id === lessonId);
@@ -88,9 +84,10 @@ export function LessonDetailView({
       <main className="subpage-main subpage-main--narrow subpage-main--centered">
         <div className={`panel-card ${styles.stageCard}`}>
           {modeTab === 'demo' ? (
-            <LessonPlayer lesson={activeLesson} />
+            <LessonPlayer key={activeLesson.id} lesson={activeLesson} />
           ) : (
             <PracticeDrill
+              key={activeLesson.id}
               lesson={activeLesson}
               completed={isCompleted}
               onComplete={markLessonCompleted}

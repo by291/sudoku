@@ -25,7 +25,9 @@
 
 .interactiveCard {
   text-align: left;
-  transition: transform 0.14s ease, border-color 0.14s ease;
+  transition:
+    transform 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .interactiveCard:hover {

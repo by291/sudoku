@@ -42,7 +42,9 @@ describe('ModesView (dedicated 5-variant & difficulty selector)', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /种子开局/ }));
-    fireEvent.change(screen.getByPlaceholderText(/正整数种子码/), { target: { value: '20261225' } });
+    fireEvent.change(screen.getByPlaceholderText(/正整数种子码/), {
+      target: { value: '20261225' },
+    });
     fireEvent.click(screen.getByRole('button', { name: '开局' }));
 
     expect(onLaunchPlay).toHaveBeenCalledWith({

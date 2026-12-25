@@ -4,7 +4,7 @@
  * Uses `@ark-ui/react/collapsible` for the reference notes drawer inside the step column.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Collapsible } from '@ark-ui/react/collapsible';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { SudokuBoard, type BoardOverlaySpec } from '@/shared/components/SudokuBoard';
@@ -21,10 +21,6 @@ interface LessonPlayerProps {
 
 export function LessonPlayer({ lesson }: LessonPlayerProps) {
   const [stepIdx, setStepIdx] = useState(0);
-
-  useEffect(() => {
-    setStepIdx(0);
-  }, [lesson.id]);
 
   const baseBoard = useMemo(() => parseBoardString(lesson.demoBoard), [lesson.demoBoard]);
   const baseNotes = useMemo(
@@ -57,7 +53,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
       return baseNotes;
     }
 
-    const empty = new Array(81).fill(0);
+    const empty = Array.from({ length: 81 }, () => 0);
     if (step.highlightCandidates) {
       for (const hc of step.highlightCandidates) {
         empty[hc.cell] |= 1 << (hc.digit - 1);
