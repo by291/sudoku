@@ -1,0 +1,242 @@
+/**
+ * Co-located stylesheet for the standalone Techniques Academy feature.
+ */
+
+.academy-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.curriculum-sidebar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.curriculum-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tier-group-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin: 0 0 6px 6px;
+}
+
+.lesson-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lesson-nav-item {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.lesson-nav-item:hover {
+  background: var(--bg-surface-alt);
+}
+
+.lesson-nav-item.is-active {
+  background: var(--accent-primary-soft);
+  border-color: var(--accent-primary);
+  font-weight: 700;
+}
+
+.lesson-main {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.lesson-header-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lesson-title-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lesson-heading {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+}
+
+.lesson-english-name {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.lesson-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 480px) minmax(240px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.lesson-step-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lesson-step-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lesson-legend {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.lesson-step-title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.concept-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.concept-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.concept-card strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--accent-primary);
+}
+
+.stepper-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.step-caption {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-alt);
+  border-left: 3.5px solid var(--accent-primary);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.drill-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.drill-mastered-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent-jade);
+}
+
+.drill-numpad-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drill-numpad-hint {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.drill-numpad-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 6px;
+}
+
+.drill-num-btn {
+  padding: 10px 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-board);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.drill-num-btn:hover:not(:disabled) {
+  background: var(--accent-primary-soft);
+}
+
+.drill-num-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.drill-feedback {
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.drill-feedback.is-success {
+  background: var(--accent-jade-soft);
+  border: 1px solid var(--accent-jade);
+}
+
+.drill-feedback.is-error {
+  background: var(--accent-crimson-soft);
+  border: 1px solid var(--accent-crimson);
+}
+
+@media (max-width: 960px) {
+  .academy-layout,
+  .lesson-workspace,
+  .concept-grid {
+    grid-template-columns: 1fr;
+  }
+}

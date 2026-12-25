@@ -1,0 +1,118 @@
+/**
+ * Interactive step-by-step lesson walkthrough player (`LessonPlayer`).
+ */
+
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { SudokuBoard, type BoardOverlaySpec } from '@/shared/components/SudokuBoard';
+import {
+  computeStandardCandidateMasks,
+  parseBoardString,
+  type TechniqueLesson,
+} from '../data/types';
+
+interface LessonPlayerProps {
+  lesson: TechniqueLesson;
+}
+
+export function LessonPlayer({ lesson }: LessonPlayerProps) {
+  const [stepIdx, setStepIdx] = useState(0);
+
+  useEffect(() => {
+    setStepIdx(0);
+  }, [lesson.id]);
+
+  const baseBoard = useMemo(() => parseBoardString(lesson.demoBoard), [lesson.demoBoard]);
+  const baseNotes = useMemo(
+    () => computeStandardCandidateMasks(baseBoard, lesson.demoCandidateOverrides),
+    [baseBoard, lesson.demoCandidateOverrides],
+  );
+
+  const step = lesson.steps[stepIdx] ?? lesson.steps[0];
+
+  const displayValues = useMemo(() => {
+    const next = [...baseBoard];
+    if (step.placement) {
+      next[step.placement.cell] = step.placement.digit;
+    }
+    return next;
+  }, [baseBoard, step]);
+
+  const overlay: BoardOverlaySpec = useMemo(
+    () => ({
+      highlightCells: step.highlightCells,
+      highlightCandidates: step.highlightCandidates,
+      links: step.links,
+    }),
+    [step],
+  );
+
+  // Keep beginner demos uncluttered by showing only step-focused candidates; show full candidates from Tier 2+.
+  const showAllCandidates = lesson.tier !== 'beginner';
+  const displayNotes = useMemo(() => {
+    if (showAllCandidates) {
+      return baseNotes;
+    }
+
+    const empty = new Array(81).fill(0);
+    if (step.highlightCandidates) {
+      for (const hc of step.highlightCandidates) {
+        empty[hc.cell] |= 1 << (hc.digit - 1);
+      }
+    }
+    return empty;
+  }, [showAllCandidates, baseNotes, step]);
+
+  return (
+    <div className="lesson-workspace">
+      <SudokuBoard
+        variant="Classic"
+        givens={baseBoard}
+        values={displayValues}
+        notes={displayNotes}
+        selectedCell={null}
+        overlay={overlay}
+      />
+
+      <div className="lesson-step-panel">
+        <div className="lesson-step-meta">
+          <span className="status-pill">
+            步骤 {stepIdx + 1} / {lesson.steps.length}
+          </span>
+          <span className="lesson-legend">实线 = 强链/锁定 · 虚线 = 弱链/互斥</span>
+        </div>
+
+        <h3 className="lesson-step-title">{step.title}</h3>
+
+        <div className="step-caption">{step.explanation}</div>
+
+        <div className="stepper-controls">
+          <button
+            type="button"
+            className="secondary-btn"
+            disabled={stepIdx === 0}
+            onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
+          >
+            <ChevronLeft size={15} />
+            上一步
+          </button>
+
+          <button
+            type="button"
+            className="primary-btn"
+            disabled={stepIdx >= lesson.steps.length - 1}
+            onClick={() => setStepIdx((i) => Math.min(lesson.steps.length - 1, i + 1))}
+          >
+            下一步
+            <ChevronRight size={15} />
+          </button>
+
+          <button type="button" className="secondary-btn" onClick={() => setStepIdx(0)}>
+            <RotateCcw size={14} />
+            重置演示
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

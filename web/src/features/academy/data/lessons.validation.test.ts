@@ -1,0 +1,105 @@
+/**
+ * Automated mathematical correctness verification for all 14 Academy lessons (28 board snapshots).
+ *
+ * Loads the real compiled `web/public/sudoku_wasm.wasm` binary in Node and proves:
+ * 1. Exact curriculum structure (14 lessons across [3, 5, 4, 2] tiers);
+ * 2. Every demo and drill board has strictly one unique 9×9 solution (`solutionCount === 1`);
+ * 3. Every placement target equals the true unique solution digit;
+ * 4. Every elimination target is a legal candidate and NEVER eliminates the true solution digit.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { loadWasmFromBytes } from '@/services/engine';
+import type { SolveResult } from '@/shared/types/sudoku';
+import { ACADEMY_LESSONS } from './index';
+import { computeStandardCandidateMasks, parseBoardString } from './types';
+
+describe('Techniques Academy mathematical validation (real Rust WASM solver)', () => {
+  it('validates all 14 lessons, 4 tier counts, and all 28 demo/drill boards against sudoku_wasm.wasm', async () => {
+    expect(ACADEMY_LESSONS.length).toBe(14);
+
+    const tierCounts = {
+      beginner: ACADEMY_LESSONS.filter((l) => l.tier === 'beginner').length,
+      intermediate: ACADEMY_LESSONS.filter((l) => l.tier === 'intermediate').length,
+      advanced: ACADEMY_LESSONS.filter((l) => l.tier === 'advanced').length,
+      master: ACADEMY_LESSONS.filter((l) => l.tier === 'master').length,
+    };
+    expect(tierCounts).toEqual({
+      beginner: 3,
+      intermediate: 5,
+      advanced: 4,
+      master: 2,
+    });
+
+    const wasmPath = path.resolve(process.cwd(), 'public/sudoku_wasm.wasm');
+    const wasmBytes = fs.readFileSync(wasmPath);
+    const bridge = await loadWasmFromBytes(wasmBytes);
+
+    for (const lesson of ACADEMY_LESSONS) {
+      expect(lesson.steps.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.steps.length).toBeLessThanOrEqual(5);
+      expect(lesson.coreIdea.trim().length).toBeGreaterThan(0);
+      expect(lesson.whenToUse.trim().length).toBeGreaterThan(0);
+      expect(lesson.mnemonic.trim().length).toBeGreaterThan(0);
+
+      // 1. Validate demo board uniqueness and every playback step's placements/eliminations.
+      const demoBoard = parseBoardString(lesson.demoBoard);
+      const demoSolve = bridge.call<SolveResult>('solve', {
+        variant: 'Classic',
+        board: demoBoard,
+        regions: null,
+        cages: [],
+      });
+
+      expect(demoSolve.solutionCount, `Lesson ${lesson.id} demo board must be unique`).toBe(1);
+      const demoSol = demoSolve.solution!;
+      const demoCands = computeStandardCandidateMasks(demoBoard, lesson.demoCandidateOverrides);
+
+      for (const [stepIdx, step] of lesson.steps.entries()) {
+        if (step.placement) {
+          const { cell, digit } = step.placement;
+          expect(demoBoard[cell]).toBe(0);
+          expect(digit, `Lesson ${lesson.id} step ${stepIdx} placement mismatch`).toBe(demoSol[cell]);
+        }
+
+        if (step.eliminations) {
+          for (const { cell, digit } of step.eliminations) {
+            expect(demoBoard[cell]).toBe(0);
+            expect(demoCands[cell] & (1 << (digit - 1))).not.toBe(0);
+            expect(
+              digit,
+              `Lesson ${lesson.id} step ${stepIdx} must never eliminate true solution`,
+            ).not.toBe(demoSol[cell]);
+          }
+        }
+      }
+
+      // 2. Validate interactive practice drill board uniqueness and answer targets.
+      const drillBoard = parseBoardString(lesson.drill.board);
+      const drillSolve = bridge.call<SolveResult>('solve', {
+        variant: 'Classic',
+        board: drillBoard,
+        regions: null,
+        cages: [],
+      });
+
+      expect(drillSolve.solutionCount, `Lesson ${lesson.id} drill board must be unique`).toBe(1);
+      const drillSol = drillSolve.solution!;
+      const drillCands = computeStandardCandidateMasks(drillBoard, lesson.drill.candidateOverrides);
+      expect(lesson.drill.targets.length).toBeGreaterThan(0);
+
+      for (const target of lesson.drill.targets) {
+        expect(drillBoard[target.cell]).toBe(0);
+        expect(drillCands[target.cell] & (1 << (target.digit - 1))).not.toBe(0);
+
+        if (lesson.drill.mode === 'place') {
+          expect(target.digit).toBe(drillSol[target.cell]);
+        } else {
+          expect(target.digit).not.toBe(drillSol[target.cell]);
+        }
+      }
+    }
+  });
+});
