@@ -46,9 +46,9 @@ export const VARIANT_LIST: VariantMeta[] = [
 
 export const DIFFICULTY_LIST: Difficulty[] = ['Easy', 'Medium', 'Hard', 'Expert'];
 
-export const DIFFICULTY_META: Record<Difficulty, { label: string; badge: string }> = {
-  Easy: { label: '入门', badge: 'L1 基础' },
-  Medium: { label: '进阶', badge: 'L2 逻辑' },
-  Hard: { label: '困难', badge: 'L3 组合' },
-  Expert: { label: '专家', badge: '大师联动' },
+export const DIFFICULTY_META: Record<Difficulty, { label: string }> = {
+  Easy: { label: '入门' },
+  Medium: { label: '进阶' },
+  Hard: { label: '困难' },
+  Expert: { label: '专家' },
 };

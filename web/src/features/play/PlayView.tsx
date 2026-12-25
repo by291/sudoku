@@ -374,7 +374,7 @@ export function PlayView({
         <div className="play-topbar-left">
           <button type="button" className="icon-btn" onClick={onBackHome}>
             <ArrowLeft size={15} />
-            大厅
+            返回
           </button>
 
           <div className="play-mode-title">
@@ -441,13 +441,13 @@ export function PlayView({
 
           {loading && (
             <div className="board-loading-veil" role="status">
-              <span>正在准备{activeVariantMeta.name}...</span>
+              <span>生成中...</span>
             </div>
           )}
 
           {!loading && state.paused && state.status === 'playing' && (
             <div className="board-loading-veil">
-              <span>对局已暂停</span>
+              <span>已暂停</span>
               <button
                 type="button"
                 className="primary-btn"
@@ -520,10 +520,7 @@ export function PlayView({
             </div>
 
             <div className="rules-shortcuts">
-              <strong>键盘快捷键：</strong>
-              <br />
-              方向键 / WASD 移动 · 1–9 填数 · N 或 Shift+数字 记笔记 · Backspace 擦除 · Cmd/Ctrl+Z
-              撤销 · H 智能提示
+              方向键 / WASD 移动 · 1–9 填数 · N 笔记 · Backspace 擦除 · ⌘/Ctrl+Z 撤销 · H 提示
             </div>
           </div>
         </div>
@@ -537,7 +534,7 @@ export function PlayView({
               <div>
                 <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Trophy size={20} color="var(--accent-gold)" />
-                  通关成功！
+                  通关
                 </h2>
                 <p className="modal-subtitle">
                   {activeVariantMeta.name} · {DIFFICULTY_META[state.puzzle.difficulty].label}
@@ -569,7 +566,7 @@ export function PlayView({
                 再来一局
               </button>
               <button type="button" className="secondary-btn" onClick={onBackHome}>
-                返回大厅
+                返回
               </button>
             </div>
           </div>

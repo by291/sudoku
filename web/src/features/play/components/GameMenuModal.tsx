@@ -54,50 +54,55 @@ export function GameMenuModal({
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="对局菜单与设置" onClick={onClose}>
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="对局菜单与设置"
+      onClick={onClose}
+    >
       <div className="modal-card" onClick={(ev) => ev.stopPropagation()}>
         <div className="modal-header">
-          <div>
-            <h2 className="modal-title">对局菜单</h2>
-            <p className="modal-subtitle">切换难度、辅助工具与题目种子</p>
-          </div>
-          <button type="button" className="icon-btn modal-close-btn" aria-label="关闭" onClick={onClose}>
+          <h2 className="modal-title">对局菜单</h2>
+          <button
+            type="button"
+            className="icon-btn modal-close-btn"
+            aria-label="关闭"
+            onClick={onClose}
+          >
             <X size={16} />
           </button>
         </div>
 
-        <div className="menu-section">
-          <span className="section-label">快捷操作</span>
-          <div className="menu-action-grid">
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={() => {
-                onNewGame();
-                onClose();
-              }}
-            >
-              <Shuffle size={15} />
-              重开新局
-            </button>
+        <div className="menu-action-grid">
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() => {
+              onNewGame();
+              onClose();
+            }}
+          >
+            <Shuffle size={15} />
+            新开一局
+          </button>
 
-            <button
-              type="button"
-              className="secondary-btn"
-              disabled={disabled}
-              onClick={() => {
-                onAutoFillNotes();
-                onClose();
-              }}
-            >
-              <Sparkles size={15} />
-              自动填候选
-            </button>
-          </div>
+          <button
+            type="button"
+            className="secondary-btn"
+            disabled={disabled}
+            onClick={() => {
+              onAutoFillNotes();
+              onClose();
+            }}
+          >
+            <Sparkles size={15} />
+            填入候选数
+          </button>
         </div>
 
         <div className="menu-section">
-          <span className="section-label">切换当前变体难度</span>
+          <span className="section-label">难度</span>
           <div className="difficulty-row">
             {DIFFICULTY_LIST.map((diff) => (
               <button
@@ -115,19 +120,15 @@ export function GameMenuModal({
           </div>
         </div>
 
-        <div className="menu-section">
-          <span className="section-label">游玩设置</span>
-          <label className="play-checkbox-row">
-            <input type="checkbox" checked={autoCleanNotes} onChange={onToggleAutoClean} />
-            填数时自动清理同行/列/宫（及马步/笼子）关联笔记
-          </label>
-        </div>
+        <label className="play-checkbox-row">
+          <input type="checkbox" checked={autoCleanNotes} onChange={onToggleAutoClean} />
+          自动清理关联笔记
+        </label>
 
         <div className="menu-section">
-          <span className="section-label">种子分享与复现</span>
           <div className="seed-copy-bar">
             <span className="seed-label">
-              当前种子：<code className="seed-code">{currentSeed ?? '—'}</code>
+              种子 <code className="seed-code">#{currentSeed ?? '—'}</code>
             </span>
             <button type="button" className="secondary-btn" onClick={handleCopy}>
               {copied ? <Check size={14} /> : <Copy size={14} />}
@@ -140,11 +141,15 @@ export function GameMenuModal({
               className="seed-input"
               type="text"
               inputMode="numeric"
-              placeholder="输入种子码开同题..."
+              placeholder="输入种子码"
               value={seedInput}
               onChange={(e) => setSeedInput(e.target.value)}
             />
-            <button type="submit" className="primary-btn" disabled={!/^\d+$/.test(seedInput.trim())}>
+            <button
+              type="submit"
+              className="primary-btn"
+              disabled={!/^\d+$/.test(seedInput.trim())}
+            >
               载入
             </button>
           </form>

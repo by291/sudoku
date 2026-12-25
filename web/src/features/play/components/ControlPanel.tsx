@@ -94,12 +94,11 @@ export function ControlPanel({
           {activeHint.detail.kind === 'MistakeFound' && (
             <>
               <div>
-                <strong>发现冲突错格：</strong>当前有 {activeHint.detail.wrong_cells.length}{' '}
-                格与唯一解不一致，已为你标红。
+                <strong>{activeHint.detail.wrong_cells.length} 处错格</strong>已标红
               </div>
               <div className="play-cta-row">
                 <button type="button" className="secondary-btn" onClick={onClearHint}>
-                  知道了
+                  关闭
                 </button>
               </div>
             </>
@@ -107,7 +106,7 @@ export function ControlPanel({
 
           {activeHint.detail.kind === 'AlreadySolved' && (
             <>
-              <div>棋盘已经全部正确完成！</div>
+              <div>已完成</div>
               <div className="play-cta-row">
                 <button type="button" className="secondary-btn" onClick={onClearHint}>
                   关闭
@@ -118,16 +117,13 @@ export function ControlPanel({
 
           {activeHint.detail.kind === 'LogicalPlacement' && (
             <>
-              <div>
-                <strong>思路提示：</strong>
-                {activeHint.detail.summary}
-              </div>
+              <div>{activeHint.detail.summary}</div>
               <div className="play-cta-row">
                 <button type="button" className="primary-btn" onClick={onRevealHint}>
-                  揭示答案
+                  填入答案
                 </button>
                 <button type="button" className="secondary-btn" onClick={onClearHint}>
-                  我自己算
+                  关闭
                 </button>
               </div>
             </>
@@ -136,13 +132,12 @@ export function ControlPanel({
           {activeHint.detail.kind === 'RevealCell' && (
             <>
               <div>
-                <strong>高阶卡点：</strong>已锁定最易突破的一格（第{' '}
-                {Math.floor(activeHint.detail.target_cell / 9) + 1} 行第{' '}
-                {(activeHint.detail.target_cell % 9) + 1} 列）。
+                第 {Math.floor(activeHint.detail.target_cell / 9) + 1} 行第{' '}
+                {(activeHint.detail.target_cell % 9) + 1} 列可突破
               </div>
               <div className="play-cta-row">
                 <button type="button" className="primary-btn" onClick={onRevealHint}>
-                  揭示答案
+                  填入答案
                 </button>
                 <button type="button" className="secondary-btn" onClick={onClearHint}>
                   关闭
