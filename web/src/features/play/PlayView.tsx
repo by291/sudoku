@@ -462,7 +462,7 @@ export function PlayView({
       </main>
 
       <GameMenuModal
-        open={menuOpen}
+        open={isActive && menuOpen}
         difficulty={displayedDifficulty}
         currentSeed={state.puzzle?.seed ?? null}
         autoCleanNotes={state.autoCleanNotes}
@@ -480,7 +480,7 @@ export function PlayView({
       />
 
       <ModalDialog
-        open={rulesOpen}
+        open={isActive && rulesOpen}
         onOpenChange={setRulesOpen}
         title={activeVariantMeta.name}
         subtitle={activeVariantMeta.fullRule}
@@ -497,7 +497,7 @@ export function PlayView({
       </ModalDialog>
 
       <ModalDialog
-        open={state.status === 'won' && Boolean(state.puzzle)}
+        open={isActive && state.status === 'won' && Boolean(state.puzzle)}
         onOpenChange={() => {}}
         hideCloseButton
         ariaLabel="恭喜通关"

@@ -211,4 +211,56 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     expect(screen.getByTestId('cand-20-3')).toHaveAttribute('data-tone', 'eliminate');
     expect(screen.getByTestId('academy-link-0')).toBeInTheDocument();
   });
+
+  it('closes the portaled victory dialog when PlayView becomes inactive after clicking 返回', async () => {
+    const almostSolved = makePuzzle('Classic', 505, 5);
+    almostSolved.givens = [...almostSolved.solution];
+    almostSolved.givens[80] = 0;
+
+    const onBackHome = vi.fn();
+    const engine = {
+      generatePuzzle: vi.fn().mockResolvedValue(almostSolved),
+      getHint: vi.fn(),
+      solvePuzzle: vi.fn(),
+      prefetch: vi.fn(),
+      cancelPendingGeneration: vi.fn(),
+      dispose: vi.fn(),
+    } as unknown as EngineClient;
+
+    const { rerender } = render(
+      <PlayView
+        launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
+        launchNonce={1}
+        isActive
+        onBackHome={onBackHome}
+        engine={engine}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
+
+    // Fill the final empty cell to trigger the portaled Victory modal.
+    fireEvent.click(screen.getByTestId('cell-80'));
+    fireEvent.keyDown(document, { key: '5', code: 'Digit5' });
+
+    expect(await screen.findByRole('dialog', { name: /通关/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '返回' }));
+    expect(onBackHome).toHaveBeenCalledTimes(1);
+
+    // Simulate App keeping PlayView mounted while switching routes (`isActive = false`).
+    rerender(
+      <PlayView
+        launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
+        launchNonce={1}
+        isActive={false}
+        onBackHome={onBackHome}
+        engine={engine}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: /通关/ })).not.toBeInTheDocument();
+    });
+  });
 });
