@@ -53,36 +53,43 @@ function makeStubEngine(): EngineClient {
   } as unknown as EngineClient;
 }
 
-describe('App shell (Play/Academy tab persistence and theme toggle)', () => {
+describe('NineGrid App multi-page product flow', () => {
   beforeEach(() => {
     localStorage.clear();
+    window.location.hash = '#/';
     delete document.documentElement.dataset.theme;
   });
 
-  it('switches between Play and Academy without losing active Play board edits and persists theme', async () => {
+  it('navigates Home -> Play -> Academy Hub -> Focused Lesson -> Home and toggles theme', async () => {
     const engine = makeStubEngine();
     render(<App engine={engine} />);
 
-    // Wait for initial puzzle load and enter digit 4 into empty cell 2.
-    await waitFor(() => {
-      expect(screen.getByTestId('cell-0')).toHaveTextContent('5');
-    });
+    // 1. Lands on NineGrid Home Lobby (not a console board).
+    expect(screen.getByText('NineGrid')).toBeInTheDocument();
+    expect(screen.getByText('选择玩法')).toBeInTheDocument();
+
+    // 2. Launch Classic Easy via quick start and verify board loads & accepts input.
+    fireEvent.click(screen.getByRole('button', { name: /立即开局/ }));
+    await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
 
     fireEvent.click(screen.getByTestId('cell-2'));
     fireEvent.click(screen.getByRole('button', { name: /^4/ }));
     expect(screen.getByTestId('cell-2')).toHaveTextContent('4');
 
-    // Navigate to Techniques Academy and verify curriculum mounts.
-    fireEvent.click(screen.getByRole('tab', { name: /技巧学院/ }));
-    expect(screen.getByRole('heading', { name: '一、入门基础' })).toBeInTheDocument();
+    // 3. Open Academy Hub -> enter Lesson 14 (XY-Chain).
+    fireEvent.click(screen.getByRole('button', { name: /技巧学院/ }));
+    expect(screen.getByRole('heading', { name: '技巧学院' })).toBeInTheDocument();
 
-    // Return to Play and verify the in-progress digit 4 is still intact.
-    fireEvent.click(screen.getByRole('tab', { name: /开始做题/ }));
-    expect(screen.getByTestId('cell-2')).toHaveTextContent('4');
+    fireEvent.click(screen.getByRole('button', { name: /XY-Chain/ }));
+    expect(screen.getByRole('heading', { name: /XY-Chain/ })).toBeInTheDocument();
 
-    // Toggle theme and verify DOM attribute + localStorage persistence.
+    // 4. Toggle dark theme and verify persistence.
     fireEvent.click(screen.getByRole('button', { name: /切换.*主题/ }));
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(localStorage.getItem('moge_sudoku_theme')).toBe('dark');
+    expect(localStorage.getItem('ninegrid_theme')).toBe('dark');
+
+    // 5. Return to Home Lobby via brand logo and see saved game Resume card.
+    fireEvent.click(screen.getByRole('button', { name: /NineGrid/ }));
+    expect(screen.getByText('继续上次对局')).toBeInTheDocument();
   });
 });

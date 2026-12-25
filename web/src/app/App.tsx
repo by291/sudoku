@@ -1,17 +1,20 @@
 /**
- * Root application shell coordinating Play and Techniques Academy workspaces.
- *
- * Keeps `PlayView` mounted (toggling CSS visibility via `.is-hidden`) when visiting
- * `AcademyView` so active game state stays intact and the game timer automatically pauses.
+ * Root NineGrid application coordinating multi-page navigation:
+ * - `#/`                  -> Home Lobby (Daily Challenge, Resume, 5-Variant SVG Gallery, Academy Banner)
+ * - `#/play`              -> Distraction-free Zen Play Screen
+ * - `#/academy`           -> Techniques Academy Curriculum Hub
+ * - `#/academy/:lessonId` -> Focused Single-Lesson Study & Drill Page
  */
 
-import { useEffect, useState } from 'react';
-import { AcademyView } from '@/features/academy';
+import { useCallback, useEffect, useState } from 'react';
+import { AcademyHubView, LessonDetailView } from '@/features/academy';
+import { HomeView, type PlayLaunchIntent } from '@/features/home';
 import { PlayView } from '@/features/play';
 import type { EngineClient } from '@/services/engine';
-import { TopNav, type AppTab, type ThemeMode } from './TopNav';
+import { useHashRoute } from './router';
+import { TopNav, type ThemeMode } from './TopNav';
 
-const THEME_STORAGE_KEY = 'moge_sudoku_theme';
+const THEME_STORAGE_KEY = 'ninegrid_theme';
 
 function loadInitialTheme(): ThemeMode {
   try {
@@ -30,8 +33,11 @@ export interface AppProps {
 }
 
 export function App({ engine }: AppProps) {
-  const [activeTab, setActiveTab] = useState<AppTab>('play');
+  const { route, navigate } = useHashRoute();
   const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
+  const [playMounted, setPlayMounted] = useState(route.page === 'play');
+  const [launchIntent, setLaunchIntent] = useState<PlayLaunchIntent | null>(null);
+  const [launchNonce, setLaunchNonce] = useState(0);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -42,24 +48,65 @@ export function App({ engine }: AppProps) {
     }
   }, [theme]);
 
+  useEffect(() => {
+    if (route.page === 'play' && !playMounted) {
+      setPlayMounted(true);
+    }
+  }, [route.page, playMounted]);
+
+  const handleLaunchPlay = useCallback(
+    (intent: PlayLaunchIntent) => {
+      setLaunchIntent(intent);
+      setLaunchNonce((n) => n + 1);
+      setPlayMounted(true);
+      navigate({ page: 'play' });
+    },
+    [navigate],
+  );
+
   return (
     <div className="app-shell">
       <TopNav
-        activeTab={activeTab}
+        route={route}
         theme={theme}
-        onSelectTab={setActiveTab}
+        onNavigate={navigate}
         onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
       />
 
       <main className="app-main">
-        <div className={`tab-panel ${activeTab === 'play' ? '' : 'is-hidden'}`}>
-          <PlayView isActiveTab={activeTab === 'play'} engine={engine} />
-        </div>
+        {route.page === 'home' && (
+          <HomeView
+            onLaunchPlay={handleLaunchPlay}
+            onOpenAcademy={() => navigate({ page: 'academy' })}
+          />
+        )}
 
-        {activeTab === 'academy' && (
-          <div className="tab-panel">
-            <AcademyView />
+        {/* Keep PlayView mounted once entered so bouncing to Academy preserves live board edits & pauses timer */}
+        {playMounted && (
+          <div className={`tab-panel ${route.page === 'play' ? '' : 'is-hidden'}`}>
+            <PlayView
+              launchIntent={launchIntent}
+              launchNonce={launchNonce}
+              isActive={route.page === 'play'}
+              onBackHome={() => navigate({ page: 'home' })}
+              engine={engine}
+            />
           </div>
+        )}
+
+        {route.page === 'academy' && (
+          <AcademyHubView
+            onBackHome={() => navigate({ page: 'home' })}
+            onSelectLesson={(lessonId) => navigate({ page: 'lesson', lessonId })}
+          />
+        )}
+
+        {route.page === 'lesson' && (
+          <LessonDetailView
+            lessonId={route.lessonId}
+            onBackToHub={() => navigate({ page: 'academy' })}
+            onNavigateLesson={(lessonId) => navigate({ page: 'lesson', lessonId })}
+          />
         )}
       </main>
     </div>

@@ -1,6 +1,6 @@
-# Multi-Variant Sudoku & Techniques Academy
+# NineGrid · 九格 — Multi-Variant Sudoku & Techniques Academy
 
-A client-side multi-variant Sudoku platform powered by a reusable, zero-platform-dependency **Rust** core engine compiled to **WebAssembly** (running off-thread in a Web Worker) and paired with a modular **React + TypeScript + Vite** frontend.
+A client-side multi-variant Sudoku platform powered by a reusable, zero-platform-dependency **Rust** core engine compiled to **WebAssembly** (running off-thread in a Web Worker) and paired with a multi-screen **React + TypeScript + Vite** consumer frontend.
 
 ## Highlights
 

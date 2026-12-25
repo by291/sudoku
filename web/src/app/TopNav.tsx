@@ -1,65 +1,55 @@
 /**
- * Top sticky navigation bar housing brand mark, Play / Academy tab switcher, and theme toggle.
+ * Minimal NineGrid top navigation bar.
+ *
+ * Keeps chrome ultra-light so each page owns its focused contextual controls:
+ * - Left: NineGrid geometric brand logo (returns to Home Lobby `#/`);
+ * - Right: Techniques Academy shortcut + Light/Dark theme toggle.
  */
 
-import { BookOpen, Grid3x3, Moon, Sun } from 'lucide-react';
+import { BookOpen, Moon, Sun } from 'lucide-react';
+import { BrandLogo } from '@/shared/components/BrandLogo';
+import type { AppRoute } from './router';
 
-export type AppTab = 'play' | 'academy';
 export type ThemeMode = 'light' | 'dark';
 
 interface TopNavProps {
-  activeTab: AppTab;
+  route: AppRoute;
   theme: ThemeMode;
-  onSelectTab: (tab: AppTab) => void;
+  onNavigate: (route: AppRoute) => void;
   onToggleTheme: () => void;
 }
 
-export function TopNav({ activeTab, theme, onSelectTab, onToggleTheme }: TopNavProps) {
+export function TopNav({ route, theme, onNavigate, onToggleTheme }: TopNavProps) {
+  const isAcademy = route.page === 'academy' || route.page === 'lesson';
+
   return (
     <header className="top-nav">
-      <div className="brand">
-        <div className="brand-mark" aria-hidden="true">
-          墨
+      <div className="top-nav-inner">
+        <div className="top-nav-left">
+          <BrandLogo onClick={() => onNavigate({ page: 'home' })} />
         </div>
-        <div>
-          <div className="brand-title">墨格数独</div>
-          <div className="brand-sub">Rust WASM 多变体引擎 · 技巧学院</div>
+
+        <div className="top-nav-right">
+          <button
+            type="button"
+            className={`nav-tab ${isAcademy ? 'is-active' : ''}`}
+            onClick={() => onNavigate({ page: 'academy' })}
+          >
+            <BookOpen size={15} />
+            技巧学院
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={theme === 'light' ? '切换深色主题' : '切换浅色主题'}
+            title={theme === 'light' ? '切换深色主题' : '切换浅色主题'}
+            onClick={onToggleTheme}
+          >
+            {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
         </div>
       </div>
-
-      <nav className="nav-tabs" role="tablist" aria-label="主功能导航">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'play'}
-          className={`nav-tab ${activeTab === 'play' ? 'is-active' : ''}`}
-          onClick={() => onSelectTab('play')}
-        >
-          <Grid3x3 size={16} />
-          开始做题
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'academy'}
-          className={`nav-tab ${activeTab === 'academy' ? 'is-active' : ''}`}
-          onClick={() => onSelectTab('academy')}
-        >
-          <BookOpen size={16} />
-          技巧学院
-        </button>
-      </nav>
-
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label={theme === 'light' ? '切换深色主题' : '切换浅色主题'}
-        onClick={onToggleTheme}
-      >
-        {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
-        <span>{theme === 'light' ? '护眼深色' : '暖纸浅色'}</span>
-      </button>
     </header>
   );
 }
