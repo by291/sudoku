@@ -6,4 +6,6 @@ license.workspace = true
 description = "Platform-agnostic multi-variant Sudoku solver, hybrid difficulty grader, and deterministic generator."
 
 [dependencies]
+rand = { version = "0.9", default-features = false }
+rand_xoshiro = "0.7"
 serde = { version = "1", features = ["derive"] }

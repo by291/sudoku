@@ -1,83 +1,42 @@
-//! Cross-platform deterministic PRNG (SplitMix64 seeding + Xoshiro256++).
+//! Cross-platform deterministic PRNG backed by `rand_xoshiro::Xoshiro256PlusPlus`.
 //!
-//! Implementing a self-contained standard algorithm guarantees byte-identical
-//! boards, clue-digging orders, and variant layouts across `wasm32` and future
-//! `aarch64-linux-android` targets for the same `u64` seed.
+//! Uses `rand` with `default-features = false` (zero OS-RNG dependency) so identical `u64`
+//! seeds produce byte-identical boards and layouts across `wasm32` and future Android targets.
 
-/// Deterministic pseudo-random number generator backed by Xoshiro256++.
+use rand::{Rng, SeedableRng, seq::SliceRandom};
+use rand_xoshiro::Xoshiro256PlusPlus;
+
+/// Thin deterministic PRNG facade over `rand_xoshiro::Xoshiro256PlusPlus`.
 #[derive(Debug, Clone)]
 pub struct SeededRng {
-    /// Four 64-bit state words for Xoshiro256++.
-    state: [u64; 4],
+    inner: Xoshiro256PlusPlus,
 }
 
 impl SeededRng {
-    /// Initializes the 256-bit generator state from a single `u64` seed.
-    ///
-    /// Uses SplitMix64 to diffuse low-entropy or zero seeds across all four state lanes.
+    /// Initializes the 256-bit Xoshiro256++ generator state from a single `u64` seed.
     pub fn new(seed: u64) -> Self {
-        let mut sm = seed;
-        let mut state = [0u64; 4];
-
-        for slot in &mut state {
-            sm = sm.wrapping_add(0x9E37_79B9_7F4A_7C15);
-            let mut z = sm;
-            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-            *slot = z ^ (z >> 31);
+        Self {
+            inner: Xoshiro256PlusPlus::seed_from_u64(seed),
         }
-
-        Self { state }
     }
 
     /// Advances the generator and returns the next 64-bit unsigned integer.
     #[inline]
     pub fn next_u64(&mut self) -> u64 {
-        let result = self.state[0]
-            .wrapping_add(self.state[3])
-            .rotate_left(23)
-            .wrapping_add(self.state[0]);
-
-        let t = self.state[1] << 17;
-
-        self.state[2] ^= self.state[0];
-        self.state[3] ^= self.state[1];
-        self.state[1] ^= self.state[2];
-        self.state[0] ^= self.state[3];
-
-        self.state[2] ^= t;
-        self.state[3] = self.state[3].rotate_left(45);
-
-        result
+        self.inner.random()
     }
 
-    /// Samples an unbiased integer in `[0, upper)` using rejection sampling.
+    /// Samples an unbiased integer in `[0, upper)`.
+    #[inline]
     pub fn gen_range(&mut self, upper: usize) -> usize {
         debug_assert!(upper > 0, "gen_range upper bound must be positive");
-        let bound = upper as u64;
-
-        // Reject values below `2^64 mod bound` to eliminate modulo bias.
-        let threshold = bound.wrapping_neg() % bound;
-
-        loop {
-            let value = self.next_u64();
-            if value >= threshold {
-                return (value % bound) as usize;
-            }
-        }
+        self.inner.random_range(0..upper)
     }
 
-    /// Shuffles a mutable slice in place using the Fisher-Yates algorithm.
+    /// Shuffles a mutable slice in place using `rand`'s Fisher-Yates implementation.
+    #[inline]
     pub fn shuffle<T>(&mut self, slice: &mut [T]) {
-        let len = slice.len();
-        if len <= 1 {
-            return;
-        }
-
-        for i in (1..len).rev() {
-            let j = self.gen_range(i + 1);
-            slice.swap(i, j);
-        }
+        slice.shuffle(&mut self.inner);
     }
 }
 
