@@ -1,256 +1,156 @@
-# 多变体数独游戏与技巧学院 — 设计文档
+# Multi-Variant Sudoku Platform & Techniques Academy — Design Specification
 
-**日期**：2026-12-25
-**状态**：已批准（2026-12-25）
-**仓库**：`/Users/by291/devel/js/sudoku`
-
----
-
-## 1. 项目愿景与核心意图
-
-构建一个以 **Rust 高性能核心** 驱动、首期面向 **Web 前端**、后续可无缝复用到 **Android 端** 的现代数独平台。
-
-产品由两个清晰解耦的独立模块组成：
-1. **做题模块（Play）**：支持经典数独及多种高人气变体，提供可靠的分级难度、唯一解保证、流畅的笔记与高亮交互体验。
-2. **技巧学院（Techniques Academy）**：独立入口，由浅入深（入门 → 进阶 → 高手 → 大师）用可交互棋盘分步图解数独核心技巧，并配专项小练手。
+**Date:** 2026-12-25
+**Status:** Approved (2026-12-25)
+**Repository:** `/Users/by291/devel/js/sudoku`
 
 ---
 
-## 2. 目标、非目标与反目标
+## 1. Vision & Core Intent
 
-### 目标（Goals）
-- **跨端复用的 Rust 核心 (`crates/sudoku-core`)**：零平台依赖（不绑定浏览器或 Android API），通过确定性随机种子（Seed）保证未来 Android 端同种子生成完全一致的题目与难度。
-- **首版支持 5 种 9×9 玩法**：
-  1. 经典数独（Classic）
-  2. 对角线数独（Diagonal / X-Sudoku）
-  3. 杀手数独（Killer Sudoku）
-  4. 锯齿/不规则数独（Jigsaw / Irregular Sudoku）
-  5. 无马步数独（Anti-Knight Sudoku）
-- **可靠且体感一致的 4 档难度分级**：入门（Easy）、进阶（Medium）、困难（Hard）、专家（Expert），所有 5 种变体均支持这 4 档。
-- **高完成度游玩体验**：候选数笔记、自动清理关联笔记开关、撤销/重做、同数字/冲突/关联格高亮、两段式智能提示（先指方向、再揭答案）、计时、本地自动存档与战绩统计、每日一题（基于日期的确定性种子）与种子分享。
-- **独立可交互技巧学院**：覆盖 14 个由浅入深的经典技巧，每个技巧配备“可步进演示棋盘（高亮区域、候选数、SVG 推理连线、红叉删减）”+ 1 道“趁热打铁”交互小练习。
+Build a modern Sudoku web platform powered by a high-performance **Rust core engine**, targeting WebAssembly in the browser first while remaining strictly platform-agnostic so a future **Android** client can reuse the exact same core via UniFFI or JNI.
 
-### 非目标（Non-Goals，首版不做）
-- 本阶段不开发 Android 原生应用代码（仅在架构和 API 边界上确保 `sudoku-core` 可直接接 UniFFI / JNI）。
-- 不做后端服务器、账号登录、云端同步、在线排行榜或联机对战。
-- 不在“做题模块”内为每个变体实现专属高阶人类技巧的逐步文字讲解（例如杀手数独高阶多笼差分链路教学）。
-- 首版不做 4×4 / 6×6 / 16×16 等非 9×9 尺寸。
-
-### 反目标（Anti-Goals，以下情况视为失败）
-- **出现多解题或无解题**：任何生成的题目必须经过唯一解严格验证。
-- **难度标定失真**：例如“入门”题需要猜数或复杂数对，或者“专家”题纯靠唯一余数就能解完。
-- **出题卡死界面**：所有 WASM 出题、评分和求解计算严禁阻塞浏览器主线程。
-- **变体视觉元素打架**：例如杀手笼子左上角总和遮挡候选数笔记，或锯齿边界与普通格线难以分辨。
-- **技巧讲解变成枯燥文档**：技巧学院不能只是纯静态图文，必须可交互步进演示且每个演示盘面在数学上严格合法。
+The product is cleanly split into two decoupled workspaces:
+1. **Play Workspace**: Multi-variant puzzle solving with calibrated difficulty tiers, strict unique-solution guarantees, responsive tactile controls, notes, hints, and local persistence.
+2. **Techniques Academy**: A standalone, structured curriculum progressing from beginner to master techniques with interactive step-by-step board playback and single-step practice drills.
 
 ---
 
-## 3. 技术约束与环境
+## 2. Goals, Non-Goals, and Anti-Goals
 
-- 本机已安装：`rustc 1.99.1`、`cargo`、`wasm32-unknown-unknown` 编译目标、`node v26`、`npm`、`pnpm`。
-- `wasm-pack` 当前未预装；构建脚本需使用清晰可复现的 WASM 编译流程（安装 `wasm-pack` 或直接 `cargo build --target wasm32-unknown-unknown` + `wasm-bindgen-cli`，封装为统一命令）。
-- 纯静态前端部署形态（HTML/JS/CSS + `.wasm`），无服务端依赖。
+### Goals
+- **Cross-platform Rust core (`crates/sudoku-core`)**: Zero browser or Android dependencies (`no wasm-bindgen`, `no js-sys`, `no web-sys`, no wall-clock timeouts). Deterministic `u64`-seeded PRNG guarantees byte-identical puzzles across `wasm32` and future `aarch64-linux-android` builds.
+- **Five 9×9 variants in v1**:
+  1. Classic Sudoku
+  2. Diagonal Sudoku (X-Sudoku)
+  3. Killer Sudoku
+  4. Jigsaw (Irregular) Sudoku
+  5. Anti-Knight Sudoku
+- **Calibrated 4-tier difficulty system**: Easy, Medium, Hard, and Expert across all 5 variants.
+- **Polished gameplay UX**: Candidate notes, optional auto-cleaning of peer notes, undo/redo history, conflict/peer/same-digit highlighting, two-stage smart hints (direction first, reveal second), timer with pause, Daily Challenge deterministic seeds, seed sharing, and `localStorage` auto-save + statistics.
+- **Standalone Interactive Techniques Academy**: 14 curated lessons across 4 tiers (Beginner → Intermediate → Advanced → Master), each featuring a 3–5 step interactive visual board walkthrough (region/cell highlights, candidate circles, SVG strong/weak links, red-cross eliminations) plus 1 solver-verified interactive practice drill.
+
+### Non-Goals (v1)
+- Building the Android UI/app in this phase (only preserving a clean Rust facade boundary in `sudoku-core`).
+- Backend services, authentication, cloud sync, leaderboards, or multiplayer.
+- Variant-specific expert human-technique tutoring during live gameplay (e.g., complex multi-cage Killer chain tutorials inside Play mode).
+- Non-9×9 grid sizes (4×4, 6×6, 16×16).
+
+### Anti-Goals
+- Generating puzzles with zero or multiple solutions.
+- Misleading difficulty labels (e.g., Easy requiring search/guessing, or Expert solvable with pure singles).
+- Blocking the browser main thread during puzzle generation or solving.
+- Overlapping visual overlays (e.g., Killer cage sum badges colliding with candidate pencil marks, or Jigsaw borders blending into regular grid lines).
+- Static text-only technique articles or mathematically invalid tutorial examples.
 
 ---
 
-## 4. 核心方案对比与选型（Approaches）
+## 3. Environment & Toolchain Constraints
 
-针对“5 种变体统一求解 + 4 档难度分级”的核心引擎设计，评估了三种方案：
-
-| 方案 | 做法 | 权衡与取舍 |
-|------|------|------------|
-| **方案 A：纯搜索复杂度定级** | 5 种变体共用位运算回溯求解器，仅按搜索节点数、回溯次数和分支深度划档。 | 实现最轻、出题最快，但体感易飘忽（回溯碰巧猜中会导致难局被判简单），且做题提示无法给出逻辑方向。 |
-| **方案 B：双轨混合分级引擎（已选定）** | 将 5 种变体统一建模为“通用冲突组 + 杀手算术笼子”；先跑 L1–L3 人类逻辑推演层，推不动再转位运算 MRV 搜索测算分支复杂度，综合定级。 | **体感准确、5 种变体一套框架通吃、可顺带支撑游戏内方向性提示、未来 Android 直接复用**；代码量略高于方案 A，高难变体出题通过 Web Worker 异步执行规避卡顿。 |
-| **方案 C：按变体分别写完整人类技巧求解器** | 为杀手、锯齿、无马步分别编写全套专属高阶人类推理规则。 | 研发体量翻倍，且与“做题与技巧解耦”的产品定位不匹配，首版性价比低。 |
-
-**最终决定**：采用 **方案 B**（已由用户确认）。
+- Local environment: `rustc 1.99.1`, `cargo`, `wasm32-unknown-unknown` target installed; `node v26`, `npm`, `pnpm` available.
+- No external WASM bundler CLI (`wasm-pack` / `wasm-bindgen-cli`) is required: `crates/sudoku-wasm` compiles directly via `cargo build --target wasm32-unknown-unknown --release` using a minimal `extern "C"` UTF-8 JSON linear-memory ABI.
+- Pure static SPA output (HTML/CSS/JS + `.wasm`), zero backend server required.
 
 ---
 
-## 5. 系统架构与核心设计
+## 4. Difficulty Grading Approaches Considered
 
-### 5.1 仓库分层结构（面向未来 Android 复用）
+Three approaches were evaluated for grading difficulty across all 5 variants:
+
+| Approach | Summary | Trade-offs |
+|---|---|---|
+| **A: Pure search-metric grading** | Run a bitmask backtracking solver on all 5 variants and bucket strictly by node count / backtracks. | Lightweight and uniform, but subjective feel can drift when backtracking guesses luckily, and hints cannot explain logical direction. |
+| **B: Hybrid Logic-Tier + Search-Effort Engine (Selected)** | Model all 5 variants uniformly via generic 9-cell houses + `[u128; 81]` peer bitsets + Killer cage combinations; run staged L1–L3 logical deduction first, then measure MRV search complexity when logic stalls. | **Accurate player feel across all 5 variants, powers directional gameplay hints, and cleanly reuses one engine on Web and Android**; heavier computation runs off-thread in a Web Worker. |
+| **C: Full variant-specific human rule solvers** | Write complete custom advanced human rule engines per variant. | Multiplies implementation complexity unnecessarily given that Play and Techniques Academy are separate modules. |
+
+**Decision:** Approach **B** (approved by user).
+
+---
+
+## 5. System Architecture
+
+### 5.1 Rust Workspace Layout
 
 ```text
-sudoku/
-├── Cargo.toml                  # Rust workspace
-├── crates/
-│   ├── sudoku-core/            # 纯 Rust 核心引擎（零平台依赖，未来直接给 Android 复用）
-│   └── sudoku-wasm/            # wasm-bindgen 薄封装层（仅负责序列化与暴露给 Web）
-├── web/                        # React + TypeScript + Vite 前端应用
-│   └── src/
-│       ├── engine/             # Web Worker + WASM Typed RPC 客户端
-│       ├── game/               # 做题模块（棋盘、SVG 变体层、输入控制、存档）
-│       ├── academy/            # 技巧学院（14 课数据、步进演示棋盘、专项练习）
-│       └── ...
-└── docs/
+crates/
+├── sudoku-core/src/
+│   ├── lib.rs              # Curated public facade for Web WASM and future Android UniFFI/JNI
+│   ├── model/              # types.rs, rng.rs (SplitMix64 + Xoshiro256++), constraints.rs
+│   ├── solver/             # exact.rs (bitmask MRV solver), logic.rs (L1–L3 deduction rules)
+│   ├── analysis/           # grader.rs (hybrid 4-tier classifier), hint.rs (stateless hint engine)
+│   └── generator/          # mod.rs, jigsaw.rs, killer.rs, transform.rs (D4 + relabeling), fallback.rs
+└── sudoku-wasm/src/
+    ├── lib.rs              # Crate entrypoint
+    ├── abi.rs              # Isolated unsafe linear-memory alloc/dealloc and extern "C" exports
+    └── dispatch.rs         # Pure-Rust JSON request/response handlers (natively unit tested)
 ```
 
-**跨端边界约束**：
-- `crates/sudoku-core` **禁止**依赖 `wasm-bindgen`、`js-sys`、`web-sys` 或平台特定时间/随机数 API。
-- 所有随机操作由调用方传入 `u64` 类型的 `seed`，内部使用纯 Rust 确定性 PRNG（如 `Xoshiro256PlusPlus` / `SplitMix64`），确保 `wasm32` 与未来 `aarch64-linux-android` 在相同 `(variant, difficulty, seed)` 下产出字节级一致的题目。
-- 核心对外数据模型采用纯值类型（可 `serde` 序列化，且结构扁平，方便后续用 UniFFI 映射到 Kotlin）。
+### 5.2 Unified Constraint Model (`sudoku-core::model`)
+- 81-cell grid (`0..81`) with `u16` 9-bit candidate masks (`1 << (d - 1)`).
+- `houses`: 9 rows, 9 columns, 9 boxes (standard 3×3 or connected 9-cell Jigsaw regions), plus 2 main diagonals for `Diagonal`.
+- `peers: [u128; 81]`: Direct exclusion bitset per cell, automatically incorporating `houses`, knight-move offsets `(±1, ±2)` / `(±2, ±1)` for `AntiKnight`, and intra-cage uniqueness for `Killer`.
+- `cages`: Arithmetic sum cages with a `OnceLock`-cached static lookup table `cage_combos(len, sum)` covering all 511 non-empty subsets of `1..=9`.
+
+### 5.3 Hybrid Difficulty Grader (`sudoku-core::analysis::grader`)
+- **L1 (Basic)**: Naked Single, Hidden Single (any house), Killer single-cell remainder, 2-cell Killer cage pruning.
+- **L2 (Intermediate)**: Killer Rule-of-45 (single innie/outie), multi-cell Killer cage pruning, generalized Pointing/Claiming between any intersecting houses, Naked Pair, Hidden Pair.
+- **L3 (Advanced)**: Naked Triple, Hidden Triple, X-Wing (rows & columns), XY-Wing (over generic `peers`, naturally supporting Anti-Knight and Diagonal).
+- **Search Metrics**: When logic exhausts, deterministic MRV backtracking records `backtracks`, `search_nodes`, and `max_depth`.
+- **Tier Mapping**:
+  - `Easy`: Pure L1, zero search.
+  - `Medium`: Uses L2, zero search.
+  - `Hard`: Uses L3 (zero search) or shallow search after L2.
+  - `Expert`: Heavy L3 combinations or deeper search (bounded to reject brute-force puzzles); Killer Medium/Hard/Expert strictly have 0 given digits.
+
+### 5.4 Deterministic Generation & Verified Fallback (`sudoku-core::generator`)
+- Driven purely by `seed: u64` with fixed deterministic attempt budgets (no wall-clock timers).
+- Uses adaptive clue digging (Classic/Diagonal/Jigsaw/AntiKnight) and connected cage growth + ambiguity-targeted cage splitting (Killer).
+- If a rare seed exhausts the primary attempt budget, `fallback.rs` deterministically resolves a verified template for `(variant, difficulty)` and applies difficulty-preserving isomorphisms (`D4` dihedral symmetries for all variants + `1..=9` digit permutation for non-Killer variants), guaranteeing 100% tier accuracy, cross-platform determinism, and bounded latency.
+
+### 5.5 Stateless Placement-Oriented Hint Engine (`sudoku-core::analysis::hint`)
+- `get_hint(puzzle, current_board)` requires no hidden candidate state across platforms:
+  1. Detects wrong user digits first (`MistakeFound`).
+  2. Returns `AlreadySolved` on completed valid boards.
+  3. Internally chains L1–L3 eliminations until unlocking a concrete placement (`LogicalPlacement` with `prerequisite_techniques`, `focus_cells`, `target_cell`, `value`), or falls back to `RevealCell` on deep Expert states.
+- Frontend displays hints in two stages: Stage 1 highlights focus cells and explains the direction without spoiling the digit; Stage 2 reveals/places the answer.
+
+### 5.6 Non-Blocking Web Worker Architecture (`web/src/services/engine/`)
+- All WASM heavy calls run exclusively inside `engine.worker.ts`; the browser main thread never blocks.
+- Monotonic `requestId` discards stale responses; rapid variant/difficulty switching calls `worker.terminate()` and spawns a fresh worker (reusing browser WASM compilation cache) to eliminate queued backlog.
+- Idle prefetching pre-generates upcoming `(variant, difficulty)` puzzles into a bounded in-memory pool for instant 0ms "New Game" transitions.
+- Immediate keystroke conflict highlights run synchronously in TypeScript (`web/src/shared/rules/conflicts.ts`, < 0.1ms).
 
 ---
 
-### 5.2 `sudoku-core` 统一约束模型
+## 6. Frontend Architecture & Experience Design
 
-所有 5 种变体共享 9×9（81 格，索引 `0..81`，`row = idx / 9`，`col = idx % 9`）棋盘和 9 位候选数掩码（`u16`，数字 `d ∈ 1..=9` 对应 `1 << (d - 1)`）。
+### 6.1 Modular Feature-Based Layout (`web/src/`)
 
-一个变体局面由以下约束结构描述：
-- **`houses: Vec<Vec<usize>>`（9 格互斥组，每组必含 1–9 各一次）**：
-  - 9 行、9 列（所有变体共有）。
-  - 9 宫：Classic / Diagonal / Killer / Anti-Knight 为标准 3×3 宫；**Jigsaw** 为 9 个不规则连通九格区（同时存储 `regions: [u8; 81]` 供前端画边界）。
-  - **Diagonal** 额外加入 2 条主对角线（`0,10,20,...,80` 和 `8,16,24,...,72`）。
-- **`peers: [u128; 81]`（每个格子的直接互斥邻居位图）**：
-  - 自动汇总所有包含该格的 `houses` 中的其它格。
-  - **Anti-Knight** 额外把国际象棋日字格偏移 `(±1, ±2)`、`(±2, ±1)` 的合法邻居写入 `peers`（注意：马步邻居是两两互斥约束，不构成 9 格 `house`）。
-- **`cages: Vec<Cage>`（Killer 专用算术约束）**：
-  - `Cage { cells: Vec<usize>, sum: u8 }`：笼内数字互不重复且之和等于 `sum`。
-  - 预计算 `(cage_len, sum) -> Vec<u16>` 合法数字组合掩码表（笼子长度 1..=6 时规模极小，静态表查询 O(1) 级开销），用于高速剪枝。
+```text
+web/src/
+├── app/                      # App shell, TopNav, theme persistence
+├── shared/
+│   ├── types/sudoku.ts       # Pure domain DTOs mirroring sudoku-core
+│   ├── constants/variants.ts # UI metadata and Chinese labels
+│   ├── rules/                # Synchronous conflict & peer calculations + tests
+│   ├── components/SudokuBoard/ # Reusable DOM+SVG board, styles, and tests
+│   └── styles/               # Paper & Ink design tokens (Light/Dark) + base styles
+├── services/engine/          # WASM loader, Web Worker, cancellable EngineClient + tests
+├── features/
+│   ├── play/                 # PlayView, PlayView.css, components/, model/ (state, storage, dailySeed)
+│   └── academy/              # AcademyView, AcademyView.css, components/, model/, data/ (14 lessons + WASM validation)
+├── test/setup.ts
+└── main.tsx
+```
 
----
+### 6.2 Visual Craft & Board Rendering
+- **Paper & Ink Craft** palette with Warm Paper Light and Eye-Care Dark themes persisted to `localStorage`.
+- **DOM 9×9 Grid + SVG Overlay**:
+  - Diagonal shaded axes, Killer inset dashed polygons + masked top-left sum badges (candidate grids use dedicated top padding `.cell-notes--killer` to prevent overlap), Jigsaw 9-hue pastel regions + thick custom boundary strokes, and Anti-Knight live knight-peer markers on cell selection.
 
-### 5.3 求解器与唯一解验证
-
-- **快速精确求解器**：采用“基础约束传播 + Killer 笼子组合剪枝 + MRV（最少候选数优先）回溯搜索”。
-- **唯一解校验**：提供 `count_solutions(limit: usize)`，生成阶段统一使用 `count_solutions(2) == 1` 严格拦截无解与多解局面。
-
----
-
-### 5.4 双轨混合难度分级引擎（核心）
-
-对任意唯一解题目运行 `grade_puzzle()`，不提前看答案，按以下阶梯推进：
-
-1. **逻辑推演层（记录使用的最高层级与每类规则次数）**：
-   - **L1（基础层）**：
-     - 唯一余数（Naked Single）
-     - 互斥组排除（Hidden Single，覆盖行/列/宫/锯齿区/对角线）
-     - 邻居直接消除（含 Anti-Knight 马步消除）
-     - Killer 单格余数（笼内仅剩 1 空格时直接算差值）与单笼基础候选过滤
-   - **L2（进阶层）**：
-     - 区块摒除（Pointing / Claiming，泛化到任意两个相交的 `house`，天然兼容锯齿区和对角线）
-     - 显性数对（Naked Pair）、隐性数对（Hidden Pair）
-     - Killer 笼子多格组合剪枝（按当前候选掩码过滤合法组合并取并集收敛）及单行/列/宫 **45 法则**（当某 `house` 仅剩 1 格突出笼外或凹入笼内时直接推导该格值）
-   - **L3（高阶层）**：
-     - 显性/隐性三数组（Naked / Hidden Triple）
-     - X-Wing（基于行列交叉的二链列）
-     - XY-Wing（基于任意 `peers` 关系的三格双值翼，天然兼容马步与对角线）
-
-2. **搜索复杂度层（逻辑层无法继续时启动）**：
-   - 使用确定性 MRV 回溯完成剩余求解，统计 `backtracks`（回溯次数）、`search_nodes`（展开节点数）、`max_depth`（最大分支深度）。
-
-3. **4 档难度映射（`Easy` / `Medium` / `Hard` / `Expert`）**：
-   - **入门（Easy）**：仅靠 **L1** 即可完全解出（`requires_search == false`），且推演步骤平缓；Killer 入门允许少量明文提示数并偏重 1–3 格小笼。
-   - **进阶（Medium）**：至少用到 **L2** 技巧，且 `requires_search == false`（0 回溯）。
-   - **困难（Hard）**：用到 **L3** 技巧（0 回溯），或在 L2 后仅需极低分支搜索（低 `backtracks`）即可解开。
-   - **专家（Expert）**：需要 L3 多步组合或中高强度搜索联动（有明确的 `search_nodes` 上限过滤掉纯靠深层暴力穷举的“烂题”）；Killer 专家严格为 0 明文数字开局。
-   - 返回元数据 `DifficultyReport { tier, score, max_logic_tier, requires_search, backtracks }`，供前端展示难度星级/标签及核心单测回归校准。
-
----
-
-### 5.5 五种变体的确定性出题策略
-
-所有出题流程均以 `seed: u64` 驱动，采用**固定迭代预算（而非墙钟超时）+ 严格难度的确定性兜底**，确保同时满足三个目标：① `wasm32` 与未来 `android` 同种子字节级一致；② 绝不返回错误难度档位（严格守住反目标）；③ 生成耗时严格有界（目标中位数 < 300ms，上限 ≤ 2s）：
-
-- **Classic / Diagonal / Anti-Knight**：
-  1. 用带变体约束的随机化 MRV 回溯生成完整终盘。
-  2. 按目标难度选择挖空策略（中心对称挖空或随机顺序挖空），每步挖空后用 `count_solutions(2) == 1` 验证唯一解。
-  3. 挖到目标密度区间后跑 `grade_puzzle()`：命中目标难度直接返回；否则在固定迭代预算内继续微调或重抽。
-- **Jigsaw（锯齿数独）**：
-  1. 先生成合法的 9 连通不规则分区（9 个面积均为 9 的连通块，确保每个区都不是清一色标准 3×3 宫，且能快速填出完整终盘）。
-  2. 基于该分区终盘执行与上述相同的唯一解挖空与难度定级流程。
-- **Killer（杀手数独）**：
-  1. 生成标准 9×9 完整终盘。
-  2. 将 81 格随机划分为连通笼子（笼内不重复；入门偏 1–3 格，进阶/困难/专家偏 2–5 格），计算每笼总和。
-  3. 默认隐藏所有明文数字（入门档可保留少量已知数或单格笼以降低起步门槛），执行 `count_solutions(2) == 1` 验证唯一解；若不唯一，则优先拆分歧义较大的笼子直至唯一，再跑 `grade_puzzle()` 校验档位。
-- **严格难度与确定性兜底机制（我方工程决策）**：
-  - 绝不使用会破坏跨端一致性的墙钟超时，而是按变体设定**固定尝试次数预算**（校准至 WASM 单次上限 ≤ 2s）。
-  - 若极少数极端种子耗尽迭代预算仍未命中目标档位（常见于 0 提示 Killer 专家或 Jigsaw 专家），`sudoku-core` 内置每个 `(variant, difficulty)` 经自动化测试预验证的**确定性备用种子池**：根据原 `seed` 确定性选取一条预验证题目，并施加保难度等距变换（所有变体支持 8 种旋转/镜像对称；除 Killer 外的变体额外支持由 `seed` 驱动的 1–9 数字重排，共百万级形态）。由此在 < 10ms 内保证 **100% 档位准确、100% 跨端同种子一致、绝不超时**。
-
----
-
-### 5.6 游戏内智能提示接口（`sudoku-core`，我方工程决策：落子导向、无状态 API）
-
-为了保持跨端 API 极简（不强迫 Web/Android 同步维护复杂的“隐藏已删候选数”状态），同时避免在玩家未开启笔记时重复弹出同一条“仅删候选数”的死循环提示，`get_hint(puzzle, current_board)` 采用**无状态、落子导向（Placement-Oriented）**的两段式设计：
-1. **先纠错**：若玩家已填数字中存在与唯一终盘冲突的错误格，返回 `HintKind::MistakeFound { wrong_cells }` 并标出错误格坐标，避免在错误盘面上误导玩家。
-2. **再推进至可落子一步**：在当前正确盘面上内部顺序执行 L1 → L3 逻辑推演，**自动串联所需的候选数消元步骤，直到解锁一个可直接确定的落子格 `(target_cell, value)`**：
-   - 若通过 L1–L3 逻辑推导出落子，返回 `HintKind::LogicalPlacement { primary_technique, prerequisite_techniques, summary, focus_cells, target_cell, value }`（其中 `focus_cells` 指向促成该落子的关键格/区域，例如先用区块摒除锁定候选数再由宫内排除确定目标格）。
-   - 若当前盘面超出 L3（专家局深水区），返回 `HintKind::RevealCell { target_cell, value }`。
-3. **前端两段展示**：第一次点“提示”只高亮 `focus_cells`（及目标格区域）并展示方向文字（不直接给出数字）；再点“直接揭示”才填入或标出 `target_cell` 的准确数字，确保每次点击揭示都能真实推进盘面。
-
----
-
-### 5.7 Web Worker 与前后端通信（`crates/sudoku-wasm` + `web/src/engine/`）
-
-- `sudoku-wasm` 暴露干净的 JSON/结构化接口：`generate_puzzle`、`grade_puzzle`、`get_hint`、`solve_puzzle`。
-- 前端将 WASM 实例加载在独立 **Web Worker** 中，主线程永不直接调用重计算，封装带递增 `requestId` 的 Promise 客户端：
-  - **防积压与中断取消**：快速切换变体或难度时，丢弃过期 `requestId` 响应；若前序生成任务仍在运行，直接 `worker.terminate()` 中断并拉起新 Worker（复用浏览器编译缓存，毫秒级恢复），避免任务堆积。
-  - **空闲预生成缓存（Prefetch Pool）**：Worker 空闲期后台预先生成当前/常用 `(variant, difficulty)` 的下一局存入内存队列，点击“新游戏”时绝大多数场景实现 0ms 秒开（仅手动自定义种子或首次切换冷门档时展示轻量加载态）。
-- **零延迟冲突高亮**：基础规则冲突检查（同 Peer 重复数字、Killer 笼内重复或已填之和超标/满笼不等于目标和）在前端 TypeScript 同步执行（< 0.1ms），确保按键输入零阻塞；重计算全部走 Rust/WASM Worker。
-
----
-
-## 6. 前端产品与体验设计（以下为我方推荐设计方案，请审阅确认）
-
-### 6.1 视觉风格与主题
-- **纸墨工坊风（Paper & Ink Craft）**：摒弃廉价霓虹或拥挤表格感，以温润纸感底色 + 高对比墨水字色为主，提供 **暖纸浅色 / 护眼深色** 一键切换。
-- 响应式布局：桌面端“左侧棋盘 + 右侧操作面板”，移动端“顶部精简状态栏 + 居中棋盘 + 底部大按键数字盘”。
-
-### 6.2 棋盘渲染（DOM 格 + SVG 叠加层）
-- **DOM 9×9 网格**：承载主数字、3×3 候选数笔记、键盘焦点与触控点击。
-- **SVG 精准叠加层**（`pointer-events: none`）：
-  - **对角线数独**：两条主对角线铺设淡雅底纹与细虚线轴。
-  - **杀手数独**：内缩虚线多边形笼框 + 左上角微型总和角标（带底色遮罩）；**格子内候选数 3×3 矩阵自动下移/内缩避让左上角区域**，彻底杜绝重叠。
-  - **锯齿数独**：9 个不规则宫用柔和低饱和色相区分，SVG 沿不同 `region_id` 接缝绘制清晰粗实线边框（替代标准 3×3 宫粗线）。
-  - **无马步数独**：选中任意格时，除常规行列宫外，额外用浅色角标/柔光高亮其最多 8 个“日字格”马步邻居，让隐形规则一眼可见。
-
-### 6.3 游玩交互细节
-- **数字盘 1–9**：显示每个数字剩余待填个数，填满 9 个自动置灰。
-- **笔记模式**：工具栏切换或快捷键 `N` / `Shift+数字`；开启“填数自动清理关联笔记”（默认开启，可开关）。
-- **快捷键完整支持**：方向键 / `WASD` 移动、`1–9` 填数、`Backspace/Delete` 清除、`Cmd/Ctrl+Z` 撤销、`Cmd/Ctrl+Shift+Z` 重做、`H` 提示。
-- **每日一题与种子分享**：支持一键开启“今日挑战”（由 `YYYY-MM-DD + 变体 + 难度` 哈希生成确定性种子），也可复制/输入种子码与朋友做同一道题。
-- **本地持久化（`localStorage`）**：自动保存进行中的对局（刷新不丢进度），记录各变体 × 各难度的通关次数与最佳用时。
-
-### 6.4 独立模块：技巧学院（Techniques Academy）
-独立顶部导航进入，与做题互不干扰，但保持同一套高品质棋盘视觉语言。
-
-**课程体系（4 阶共 14 课）**：
-- **一、入门基础（Beginner）**
-  1. 宫内排除法（Hidden Single in Box）
-  2. 行列排除法（Hidden Single in Row / Col）
-  3. 唯一余数法（Naked Single）
-- **二、进阶必备（Intermediate）**
-  4. 区块摒除：宫指向行列（Pointing Pair / Triple）
-  5. 区块摒除：行列锁定宫（Box-Line Reduction / Claiming）
-  6. 显性数对（Naked Pair）
-  7. 隐性数对（Hidden Pair）
-  8. 显性三数组（Naked Triple）
-- **三、高手进阶（Advanced）**
-  9. X-Wing（二链列 / 矩形排除）
-  10. XY-Wing（Y-Wing）
-  11. Swordfish（三链列）
-  12. 唯一矩形 Type 1（Unique Rectangle）
-- **四、大师之路（Master）**
-  13. 摩天楼（Skyscraper）
-  14. XY-Chain（双值格强弱链）
-
-**每节课的交互结构**：
-1. **通俗拆解卡片**：核心直觉一句话 + 适用时机 + 速记口诀。
-2. **分步交互演示棋盘（3–5 步）**：支持“上一步 / 下一步 / 重置”，每步动态呈现：
-   - 关注行列宫底色高亮；
-   - 关键格与关键候选数圆圈强调；
-   - SVG 绘制强链（实线）、弱链（虚线）、矩形/翼型连线；
-   - 最终标红划掉被消除的候选数，或填出推导结论。
-3. **“趁热打铁”单步实战练习**：每课配 1 道对应技巧正好生效的真实局部盘面，玩家亲手点击要删除的候选数（或填入目标数字），即时判定对错并给出解析反馈，记录课程学习完成度。
-4. **数学正确性保障**：所有 14 课的演示盘面与练习盘面均对应真实可唯一求解的 9×9 盘面，并纳入自动化测试校验，杜绝假例或矛盾盘面。
-
----
-
-## 7. 交由实现阶段决定的细节（Left to the Builder）
-
-以下工程与视觉实现细节由实现者在实施计划和编码阶段自主决策，无需提前定死：
-- 具体视觉 Token（具体色值、字体栈、微动效曲线与可选音效）。
-- 各变体 4 档难度评分的具体数值阈值（需通过批量生成基准测试校准：保证各档位可稳定生成且符合 L1/L2/L3/搜索复杂度分层定义）。
-- Jigsaw 分区生成的具体启发式细节（保证连通、非退化且快速出题）。
-- WASM 编译脚本的具体工具链选择（`wasm-pack` 或 `cargo + wasm-bindgen-cli`）及前端状态管理库选择（原生 React Context/Reducer 或 Zustand 等轻量方案）。
+### 6.3 Techniques Academy Curriculum (14 Validated Lessons)
+- **Beginner (3)**: Hidden Single in Box, Hidden Single in Row/Col, Naked Single.
+- **Intermediate (5)**: Pointing Pair/Triple, Box-Line Reduction (Claiming), Naked Pair, Hidden Pair, Naked Triple.
+- **Advanced (4)**: X-Wing, XY-Wing, Swordfish, Unique Rectangle Type 1.
+- **Master (2)**: Skyscraper, XY-Chain.
+- Every lesson includes a concise mental model, a 3–5 step interactive visual walkthrough, and 1 interactive practice drill. All 28 demo/drill boards are mathematically verified against `sudoku_wasm.wasm` in automated tests.
