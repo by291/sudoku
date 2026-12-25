@@ -1,15 +1,16 @@
 /**
- * 通用 9×9 数独棋盘组件（DOM 网格 + SVG 叠加层）。
+ * Reusable 9×9 SudokuBoard component combining a semantic DOM grid with a precision SVG overlay.
  *
- * 同时复用在：
- * - 做题模式（支持 5 种变体视觉层、同数字/邻居/马步/冲突高亮、候选数笔记与两段提示聚焦）；
- * - 技巧学院（支持步进高亮、候选数红叉消元、SVG 强/弱链连线，以及实战练习直接点选候选数）。
+ * Shared across both Play Mode (variant cues, peer/knight/conflict highlights, candidate pencil marks,
+ * two-stage hint focus) and Techniques Academy (step-by-step chain links, elimination red-crosses,
+ * and clickable candidate drills).
  */
 
 import { useMemo } from 'react';
-import { getKnightPeers, getPeerCells } from '../engine/conflicts';
-import type { Cage, VariantKind } from '../engine/types';
+import { getKnightPeers, getPeerCells } from '@/shared/rules/conflicts';
+import type { Cage, VariantKind } from '@/shared/types/sudoku';
 import { BoardSvgOverlay } from './BoardSvgOverlay';
+import './SudokuBoard.css';
 
 export interface CandidateHighlight {
   cell: number;
@@ -66,7 +67,7 @@ export function SudokuBoard({
   onSelectCell,
   onCandidateClick,
 }: SudokuBoardProps) {
-  // 选中格的普通邻居集合与（无马步变体专用）马步邻居集合。
+  // Compute direct exclusion peers and Anti-Knight visual peer markers for the active selection.
   const { peerSet, knightPeerSet } = useMemo(() => {
     if (selectedCell === null) {
       return { peerSet: new Set<number>(), knightPeerSet: new Set<number>() };
@@ -79,7 +80,7 @@ export function SudokuBoard({
     return { peerSet: peers, knightPeerSet: knights };
   }, [variant, regions, cages, selectedCell]);
 
-  // 建立 `(cell, digit) -> highlight tone` 快速查表，避免渲染 81×9 候选数时线性扫描。
+  // Index `(cell, digit) -> tone` for O(1) lookup while rendering 81×9 candidate slots.
   const candidateToneMap = useMemo(() => {
     const map = new Map<string, CandidateHighlight['tone']>();
     if (overlay?.highlightCandidates) {
@@ -110,7 +111,7 @@ export function SudokuBoard({
           const isDiagonal = variant === 'Diagonal' && (row === col || row + col === 8);
           const overlayTone = overlay?.highlightCells?.[cell];
 
-          // 锯齿数独按 region_id 铺设低饱和度底纹（不影响选中/冲突的覆盖优先级）。
+          // Apply soft region tinting in Jigsaw mode without overriding selection/conflict states.
           const regionStyle =
             variant === 'Jigsaw' && regions && !isSelected && !isConflict && !isSameDigit
               ? { backgroundColor: `var(--jigsaw-${regions[cell] % 9})` }

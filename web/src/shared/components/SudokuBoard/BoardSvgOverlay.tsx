@@ -1,14 +1,14 @@
 /**
- * 棋盘 SVG 精准叠加层（viewBox="0 0 900 900"，每格 100×100 坐标系）。
+ * Precision SVG overlay (`viewBox="0 0 900 900"`, 100×100 coordinate units per cell).
  *
- * 负责绘制 DOM 边框难以完美表达的图形元素：
- * 1. 对角线数独（Diagonal）的两条虚线主对角轴；
- * 2. 杀手数独（Killer）的内缩虚线多边形笼框与带底色遮罩的左上角和值角标；
- * 3. 锯齿数独（Jigsaw）沿异区接缝绘制的粗实线边界；
- * 4. 技巧学院（Academy）的强链（实线）、弱链（虚线）推理连线与高亮框。
+ * Renders geometric variant cues and Academy chain annotations cleanly above the DOM grid:
+ * 1. Diagonal dashed axes for Diagonal Sudoku;
+ * 2. Inset dashed polygon outlines and masked top-left sum badges for Killer Sudoku;
+ * 3. Thick perimeter boundary strokes along irregular Jigsaw region seams;
+ * 4. Strong (solid) and weak (dashed) inference chain links for Techniques Academy.
  */
 
-import type { Cage, VariantKind } from '../engine/types';
+import type { Cage, VariantKind } from '@/shared/types/sudoku';
 import type { ChainLink } from './SudokuBoard';
 
 interface BoardSvgOverlayProps {
@@ -18,7 +18,7 @@ interface BoardSvgOverlayProps {
   links?: ChainLink[];
 }
 
-/** 计算单个杀手笼子的内缩虚线路径（支持任意连通多边形：直条、L、T、Z、2×2 等）。 */
+/** Builds an inset SVG path tracing arbitrary connected Killer cage polygons seamlessly. */
 function buildKillerCagePath(cells: number[]): string {
   const cellSet = new Set(cells);
   const inset = 8;
@@ -40,7 +40,7 @@ function buildKillerCagePath(cells: number[]): string {
     const left = has(r, c - 1);
     const right = has(r, c + 1);
 
-    // 外边界线段：若垂直相邻格也在笼内，则端点延伸到格边界实现无缝衔接。
+    // Outer perimeter segments extend to cell borders when continuing into an adjacent cage cell.
     if (!top) {
       const sx = left ? x0 : x0 + inset;
       const ex = right ? x1 : x1 - inset;
@@ -62,7 +62,7 @@ function buildKillerCagePath(cells: number[]): string {
       segments.push(`M ${x1 - inset} ${sy} L ${x1 - inset} ${ey}`);
     }
 
-    // 凹角连接补段：当两条正交邻边都在笼内、但对角邻格不在笼内时，用微小 L 形折角封闭缺口。
+    // Inner concave corner connectors close L/T/Z-shaped cage bends cleanly.
     if (top && left && !has(r - 1, c - 1)) {
       segments.push(`M ${x0} ${y0 + inset} L ${x0 + inset} ${y0 + inset} L ${x0 + inset} ${y0}`);
     }
@@ -80,19 +80,18 @@ function buildKillerCagePath(cells: number[]): string {
   return segments.join(' ');
 }
 
-/** 计算锯齿数独不同 `region_id` 之间的所有粗边界线段。 */
+/** Traces thick divider segments strictly along seams where adjacent Jigsaw region IDs differ. */
 function buildJigsawBorderPath(regions: number[]): string {
   const segs: string[] = [];
 
   for (let r = 0; r < 9; r++) {
     for (let c = 0; c < 9; c++) {
       const rid = regions[r * 9 + c];
-      // 右邻接缝
+
       if (c < 8 && regions[r * 9 + (c + 1)] !== rid) {
         const x = (c + 1) * 100;
         segs.push(`M ${x} ${r * 100} L ${x} ${(r + 1) * 100}`);
       }
-      // 下邻接缝
       if (r < 8 && regions[(r + 1) * 9 + c] !== rid) {
         const y = (r + 1) * 100;
         segs.push(`M ${c * 100} ${y} L ${(c + 1) * 100} ${y}`);
@@ -103,7 +102,7 @@ function buildJigsawBorderPath(regions: number[]): string {
   return segs.join(' ');
 }
 
-/** 计算单元格或其中某个候选数子格的中心 SVG 坐标，用于绘制技巧学院强/弱链。 */
+/** Computes the SVG anchor point for either a cell center or a specific candidate sub-slot. */
 function anchorPoint(cell: number, digit?: number): { x: number; y: number } {
   const r = Math.floor(cell / 9);
   const c = cell % 9;
@@ -122,12 +121,7 @@ function anchorPoint(cell: number, digit?: number): { x: number; y: number } {
 
 export function BoardSvgOverlay({ variant, regions, cages, links }: BoardSvgOverlayProps) {
   return (
-    <svg
-      className="board-svg-overlay"
-      viewBox="0 0 900 900"
-      aria-hidden="true"
-    >
-      {/* 1. 对角线数独：主/副两条细虚线轴 */}
+    <svg className="board-svg-overlay" viewBox="0 0 900 900" aria-hidden="true">
       {variant === 'Diagonal' && (
         <g data-testid="diagonal-axes" opacity={0.42}>
           <line
@@ -151,7 +145,6 @@ export function BoardSvgOverlay({ variant, regions, cages, links }: BoardSvgOver
         </g>
       )}
 
-      {/* 2. 锯齿数独：异区粗实线边框 */}
       {variant === 'Jigsaw' && regions && regions.length === 81 && (
         <path
           data-testid="jigsaw-borders"
@@ -163,7 +156,6 @@ export function BoardSvgOverlay({ variant, regions, cages, links }: BoardSvgOver
         />
       )}
 
-      {/* 3. 杀手数独：内缩虚线笼框 + 左上角带底色遮罩的和值角标 */}
       {variant === 'Killer' && cages && cages.length > 0 && (
         <g>
           {cages.map((cage, idx) => {
@@ -211,7 +203,6 @@ export function BoardSvgOverlay({ variant, regions, cages, links }: BoardSvgOver
         </g>
       )}
 
-      {/* 4. 技巧学院推理连线（强链实线、弱链虚线） */}
       {links && links.length > 0 && (
         <g>
           {links.map((link, idx) => {

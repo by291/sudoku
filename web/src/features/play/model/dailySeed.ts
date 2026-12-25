@@ -1,13 +1,13 @@
 /**
- * 每日一题确定性种子生成器。
+ * Deterministic Daily Challenge seed computation.
  *
- * 将 `YYYY-MM-DD + variant + difficulty` 通过 FNV-1a 64 位哈希折叠为 50 位安全正整数，
- * 确保同一天所有玩家、以及未来的 Android 端都会生成字节级完全相同的每日挑战题目。
+ * Hashes `YYYY-MM-DD + variant + difficulty` via FNV-1a 64-bit and folds into a 50-bit
+ * positive safe integer so Web and future Android builds generate identical daily puzzles.
  */
 
-import type { Difficulty, VariantKind } from '../engine/types';
+import type { Difficulty, VariantKind } from '@/shared/types/sudoku';
 
-/** 返回本地时区的 `YYYY-MM-DD` 日期字符串。 */
+/** Returns the local calendar date formatted as `YYYY-MM-DD`. */
 export function todayDateString(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -16,7 +16,7 @@ export function todayDateString(): string {
   return `${y}-${m}-${d}`;
 }
 
-/** 计算确定性每日挑战种子（50 位以内正整数，JS 与 Rust `u64` 间无损往返）。 */
+/** Computes a deterministic 50-bit positive seed for a daily puzzle slot. */
 export function computeDailySeed(
   dateStr: string,
   variant: VariantKind,
@@ -32,7 +32,13 @@ export function computeDailySeed(
     hash = BigInt.asUintN(64, hash * prime);
   }
 
-  // 折叠到 50 位安全正整数区间 [1, 2^50]。
   const safe50 = Number(hash & ((1n << 50n) - 1n));
   return safe50 === 0 ? 1 : safe50;
+}
+
+/** Formats elapsed seconds as `MM:SS`. */
+export function formatClock(totalSeconds: number): string {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }

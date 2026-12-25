@@ -1,0 +1,220 @@
+/**
+ * Co-located stylesheet for the reusable 9×9 SudokuBoard component.
+ */
+
+.board-frame {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  aspect-ratio: 1 / 1;
+  background: var(--bg-board);
+  border: 2.5px solid var(--grid-thick);
+  border-radius: 10px;
+  box-shadow: var(--shadow-board);
+  overflow: hidden;
+  user-select: none;
+}
+
+.board-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(9, 1fr);
+  width: 100%;
+  height: 100%;
+}
+
+.board-svg-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.sudoku-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--grid-thin);
+  border-bottom: 1px solid var(--grid-thin);
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.sudoku-cell[data-col='8'] {
+  border-right: none;
+}
+
+.sudoku-cell[data-row='8'] {
+  border-bottom: none;
+}
+
+/* Standard 3×3 box dividers (suppressed in Jigsaw mode where SVG draws custom borders) */
+.board-grid:not(.board-grid--jigsaw) .sudoku-cell[data-col='2'],
+.board-grid:not(.board-grid--jigsaw) .sudoku-cell[data-col='5'] {
+  border-right: 2px solid var(--grid-thick);
+}
+
+.board-grid:not(.board-grid--jigsaw) .sudoku-cell[data-row='2'],
+.board-grid:not(.board-grid--jigsaw) .sudoku-cell[data-row='5'] {
+  border-bottom: 2px solid var(--grid-thick);
+}
+
+/* Variant & interactive highlight layering */
+
+.sudoku-cell[data-diagonal='true'] {
+  background-color: var(--cell-diagonal-bg);
+}
+
+.sudoku-cell[data-peer='true'] {
+  background-color: var(--cell-peer);
+}
+
+.sudoku-cell[data-knight-peer='true'] {
+  background-color: var(--cell-knight-peer);
+}
+
+.sudoku-cell[data-same-digit='true'] {
+  background-color: var(--cell-same-digit);
+}
+
+.sudoku-cell[data-hint-focus='true'] {
+  background-color: var(--accent-jade-soft);
+}
+
+.sudoku-cell[data-overlay-tone='primary'] {
+  background-color: var(--accent-primary-soft);
+}
+
+.sudoku-cell[data-overlay-tone='secondary'] {
+  background-color: var(--accent-gold-soft);
+}
+
+.sudoku-cell[data-overlay-tone='target'] {
+  background-color: var(--accent-jade-soft);
+}
+
+.sudoku-cell[data-overlay-tone='focus'] {
+  background-color: var(--accent-violet-soft);
+}
+
+.sudoku-cell[data-selected='true'] {
+  background-color: var(--cell-selected);
+  box-shadow: inset 0 0 0 2px var(--accent-primary);
+  z-index: 2;
+}
+
+.sudoku-cell[data-hint-target='true'] {
+  box-shadow: inset 0 0 0 2.5px var(--accent-jade);
+  z-index: 2;
+}
+
+.sudoku-cell[data-conflict='true'] {
+  background-color: var(--accent-crimson-soft);
+}
+
+/* Corner diamond marker making Anti-Knight peers visually self-explanatory */
+.knight-dot {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: var(--accent-violet);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.cell-value {
+  font-size: clamp(19px, 3.6vw, 29px);
+  line-height: 1;
+  font-weight: 500;
+  color: var(--ink-user);
+}
+
+.cell-value--given {
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.cell-value--conflict {
+  color: var(--accent-crimson);
+  font-weight: 700;
+}
+
+/* 3×3 candidate pencil-mark subgrid */
+
+.cell-notes {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 5%;
+  align-items: center;
+  justify-items: center;
+}
+
+/* Dedicated top offset in Killer mode so candidate `1` never collides with top-left sum badges */
+.cell-notes--killer {
+  padding: 23% 10% 8% 10%;
+}
+
+.cell-note-digit {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: clamp(8.5px, 1.45vw, 11.5px);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink-note);
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  pointer-events: none;
+}
+
+.cell-note-digit.is-interactive {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.cell-note-digit.is-interactive:hover {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
+.cell-note-digit[data-tone='focus'] {
+  background: var(--accent-primary);
+  color: #ffffff;
+}
+
+.cell-note-digit[data-tone='strong'] {
+  background: var(--accent-gold);
+  color: #ffffff;
+}
+
+.cell-note-digit[data-tone='answer'] {
+  background: var(--accent-jade);
+  color: #ffffff;
+}
+
+.cell-note-digit[data-tone='eliminate'] {
+  background: var(--accent-crimson-soft);
+  color: var(--accent-crimson);
+  text-decoration: line-through;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1px var(--accent-crimson);
+}

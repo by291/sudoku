@@ -1,25 +1,25 @@
 /**
- * 纸墨工坊（Paper & Ink Craft）视觉设计 Token。
+ * Paper & Ink Craft design tokens.
  *
- * 默认暖纸浅色主题（低眩光宣纸底色 + 高对比墨水字色），
- * 配合 `[data-theme="dark"]` 护眼深色主题（温润炭灰底色 + 柔米白字色）。
+ * Default warm-paper light palette paired with an eye-care dark palette activated via
+ * `[data-theme="dark"]` on `document.documentElement`.
  */
 
 :root {
-  /* 画布与卡片层次 */
+  /* Surface elevation hierarchy */
   --bg-canvas: #f5f0e6;
   --bg-surface: #fdfaf3;
   --bg-surface-alt: #f0e9db;
   --bg-board: #fffdf8;
 
-  /* 墨水文字层次 */
+  /* Ink typography hierarchy */
   --ink-primary: #1e2329;
   --ink-secondary: #5a6069;
   --ink-muted: #8a8f98;
   --ink-user: #2254a3;
   --ink-note: #5e6673;
 
-  /* 语义强调色 */
+  /* Semantic accents */
   --accent-primary: #2254a3;
   --accent-primary-soft: rgba(34, 84, 163, 0.13);
   --accent-gold: #a67416;
@@ -31,7 +31,7 @@
   --accent-violet: #6b48a8;
   --accent-violet-soft: rgba(107, 72, 168, 0.14);
 
-  /* 棋盘网格与高亮 */
+  /* Grid lines and cell state highlights */
   --grid-thin: #d8d0c1;
   --grid-thick: #2c3138;
   --cell-selected: rgba(34, 84, 163, 0.22);
@@ -40,12 +40,12 @@
   --cell-knight-peer: rgba(107, 72, 168, 0.12);
   --cell-diagonal-bg: rgba(184, 134, 11, 0.075);
 
-  /* 杀手笼子与边框 */
+  /* Killer cage strokes and sum badges */
   --killer-stroke: #6e6559;
   --killer-sum-bg: #fffdf8;
   --killer-sum-ink: #3e3830;
 
-  /* 锯齿数独 9 色柔和底纹 */
+  /* Soft 9-hue pastel tints for Jigsaw irregular regions */
   --jigsaw-0: rgba(217, 152, 95, 0.15);
   --jigsaw-1: rgba(98, 154, 196, 0.14);
   --jigsaw-2: rgba(124, 176, 134, 0.15);
@@ -56,7 +56,7 @@
   --jigsaw-7: rgba(198, 134, 108, 0.14);
   --jigsaw-8: rgba(146, 158, 112, 0.15);
 
-  /* 边框、阴影与圆角 */
+  /* Borders, elevation shadows, and radii */
   --border-subtle: rgba(44, 49, 56, 0.12);
   --shadow-card: 0 8px 28px rgba(38, 32, 22, 0.07);
   --shadow-board: 0 14px 40px rgba(38, 32, 22, 0.11);
@@ -64,7 +64,7 @@
   --radius-md: 12px;
   --radius-lg: 18px;
 
-  /* 字体栈 */
+  /* Font stacks */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', sans-serif;
   --font-serif: 'Noto Serif SC', 'Songti SC', Georgia, serif;

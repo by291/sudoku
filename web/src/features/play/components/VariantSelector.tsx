@@ -1,16 +1,13 @@
 /**
- * 变体选择、难度切换、每日挑战与种子分享面板。
+ * Variant selector, calibrated difficulty switcher, Daily Challenge launcher, and seed sharing card.
  */
 
 import { useState } from 'react';
-import { Calendar, Copy, Check, Shuffle } from 'lucide-react';
-import {
-  DIFFICULTY_META,
-  VARIANT_LIST,
-  type Difficulty,
-  type VariantKind,
-} from '../engine/types';
-import { statKey, type StatsMap } from './storage';
+import { Calendar, Check, Copy, Shuffle } from 'lucide-react';
+import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST } from '@/shared/constants/variants';
+import type { Difficulty, VariantKind } from '@/shared/types/sudoku';
+import { formatClock } from '../model/dailySeed';
+import { statKey, type StatsMap } from '../model/storage';
 
 interface VariantSelectorProps {
   variant: VariantKind;
@@ -25,8 +22,6 @@ interface VariantSelectorProps {
   onStartDaily: () => void;
   onLoadCustomSeed: (seed: number) => void;
 }
-
-const DIFFICULTIES: Difficulty[] = ['Easy', 'Medium', 'Hard', 'Expert'];
 
 export function VariantSelector({
   variant,
@@ -67,10 +62,8 @@ export function VariantSelector({
 
   return (
     <div className="panel-card">
-      <div>
-        <div className="section-label" style={{ marginBottom: 8 }}>
-          选择数独变体（5 种玩法）
-        </div>
+      <div className="play-section-block">
+        <div className="section-label">选择数独变体（5 种玩法）</div>
         <div className="variant-grid">
           {VARIANT_LIST.map((item) => (
             <button
@@ -86,17 +79,15 @@ export function VariantSelector({
         </div>
       </div>
 
-      <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
+      <p className="play-rule-summary">
         <strong>规则说明：</strong>
         {activeMeta.fullRule}
-      </div>
+      </p>
 
-      <div>
-        <div className="section-label" style={{ marginBottom: 8 }}>
-          校准难度（双轨逻辑 + 搜索定级）
-        </div>
+      <div className="play-section-block">
+        <div className="section-label">校准难度（双轨逻辑 + 搜索定级）</div>
         <div className="difficulty-row">
-          {DIFFICULTIES.map((diff) => (
+          {DIFFICULTY_LIST.map((diff) => (
             <button
               key={diff}
               type="button"
@@ -109,11 +100,10 @@ export function VariantSelector({
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="play-cta-row">
         <button
           type="button"
-          className="primary-btn"
-          style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+          className="primary-btn play-cta-grow"
           disabled={loading}
           onClick={onNewGame}
         >
@@ -124,7 +114,6 @@ export function VariantSelector({
         <button
           type="button"
           className="secondary-btn"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
           disabled={loading}
           onClick={onStartDaily}
         >
@@ -133,14 +122,15 @@ export function VariantSelector({
         </button>
       </div>
 
-      {/* 种子分享与战绩摘要 */}
       <form className="seed-row" onSubmit={handleApplySeed}>
-        <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
-          种子：<code style={{ fontFamily: 'var(--font-mono)' }}>{currentSeed ?? '—'}</code>
+        <span className="seed-label">
+          种子：<code className="seed-code">{currentSeed ?? '—'}</code>
         </span>
+
         <button type="button" className="secondary-btn" onClick={handleCopySeed} title="复制当前题目种子">
           {copied ? <Check size={13} /> : <Copy size={13} />}
         </button>
+
         <input
           className="seed-input"
           type="text"
@@ -149,13 +139,14 @@ export function VariantSelector({
           value={seedInput}
           onChange={(e) => setSeedInput(e.target.value)}
         />
+
         <button type="submit" className="secondary-btn" disabled={!seedInput.trim()}>
           载入
         </button>
       </form>
 
       {bucket && bucket.completedCount > 0 && (
-        <div style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+        <div className="play-stats-line">
           当前档位已通关 <strong>{bucket.completedCount}</strong> 次
           {bucket.bestSeconds !== null && (
             <>
@@ -166,10 +157,4 @@ export function VariantSelector({
       )}
     </div>
   );
-}
-
-export function formatClock(totalSeconds: number): string {
-  const m = Math.floor(totalSeconds / 60);
-  const s = totalSeconds % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }

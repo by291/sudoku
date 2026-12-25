@@ -1,9 +1,9 @@
 /**
- * 做题操作控制面板：工具栏（撤销、重做、擦除、笔记、自动候选、智能提示）+ 1–9 数字盘。
+ * Play control panel: undo/redo/erase/notes toolbar, two-stage smart hint card, and 1–9 numpad.
  */
 
 import { Eraser, Lightbulb, Pencil, Redo2, Sparkles, Undo2 } from 'lucide-react';
-import type { ActiveHint } from './gameState';
+import type { ActiveHint } from '../model/gameState';
 
 interface ControlPanelProps {
   values: number[];
@@ -48,7 +48,7 @@ export function ControlPanel({
   onRevealHint,
   onClearHint,
 }: ControlPanelProps) {
-  // 统计每个数字还剩多少格待填，满 9 个后自动置灰提示玩家。
+  // Count placed occurrences per digit so completed digits dim on the numpad.
   const counts = new Array(10).fill(0);
   for (const v of values) {
     if (v >= 1 && v <= 9) {
@@ -85,11 +85,10 @@ export function ControlPanel({
         </button>
       </div>
 
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div className="play-cta-row">
         <button
           type="button"
-          className="secondary-btn"
-          style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+          className="secondary-btn play-cta-grow"
           disabled={disabled || hintLoading}
           onClick={onRequestHint}
         >
@@ -100,7 +99,6 @@ export function ControlPanel({
         <button
           type="button"
           className="secondary-btn"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
           disabled={disabled}
           onClick={onAutoFillNotes}
           title="为所有空格填入当前合法候选数"
@@ -110,7 +108,6 @@ export function ControlPanel({
         </button>
       </div>
 
-      {/* 两段式提示卡片 */}
       {activeHint && (
         <div
           className={`hint-banner ${activeHint.detail.kind === 'MistakeFound' ? 'is-mistake' : ''}`}
@@ -122,7 +119,7 @@ export function ControlPanel({
                 <strong>发现冲突错格：</strong>当前有 {activeHint.detail.wrong_cells.length}{' '}
                 格与唯一解不一致，已在棋盘高亮标出，建议先修正再继续推理。
               </div>
-              <div>
+              <div className="play-cta-row">
                 <button type="button" className="secondary-btn" onClick={onClearHint}>
                   知道了
                 </button>
@@ -138,7 +135,7 @@ export function ControlPanel({
                 <strong>思路提示：</strong>
                 {activeHint.detail.summary}
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div className="play-cta-row">
                 <button type="button" className="primary-btn" onClick={onRevealHint}>
                   直接揭示该格答案
                 </button>
@@ -156,7 +153,7 @@ export function ControlPanel({
                 {Math.floor(activeHint.detail.target_cell / 9) + 1} 行第{' '}
                 {(activeHint.detail.target_cell % 9) + 1} 列）。
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div className="play-cta-row">
                 <button type="button" className="primary-btn" onClick={onRevealHint}>
                   揭示答案
                 </button>
@@ -169,7 +166,6 @@ export function ControlPanel({
         </div>
       )}
 
-      {/* 1–9 数字按键 */}
       <div className="numpad-grid">
         {DIGITS.map((digit) => {
           const left = Math.max(0, 9 - counts[digit]);
@@ -188,21 +184,12 @@ export function ControlPanel({
         })}
       </div>
 
-      <label
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 8,
-          fontSize: 12.5,
-          color: 'var(--ink-secondary)',
-          cursor: 'pointer',
-        }}
-      >
+      <label className="play-checkbox-row">
         <input type="checkbox" checked={autoCleanNotes} onChange={onToggleAutoClean} />
         填数时自动清理同行/列/宫（及马步/笼子）关联笔记
       </label>
 
-      <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', lineHeight: 1.5 }}>
+      <div className="play-shortcuts-hint">
         快捷键：方向键 / WASD 移动 · 1–9 填数 · N 或 Shift+数字 记笔记 · Backspace 擦除 · Cmd/Ctrl+Z
         撤销
       </div>

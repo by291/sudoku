@@ -1,14 +1,15 @@
 /**
- * 前端零延迟同步规则冲突检测器（< 0.1ms），覆盖全部 5 种数独变体。
+ * Zero-latency synchronous rule conflict detector (< 0.1ms) covering all five variants.
  *
- * 与 Rust `ConstraintSet` 保持严格一致的规则语义：
- * - 行 / 列 / 标准宫（或锯齿不规则宫）重复；
- * - 对角线变体的两条主对角线重复；
- * - 无马步变体的国际象棋日字格重复；
- * - 杀手变体的笼内数字重复、部分和已超目标和、以及满笼和值不匹配。
+ * Mirrors the exact exclusion semantics of Rust `sudoku_core::model::ConstraintSet` so
+ * keystroke conflict feedback never waits on a Web Worker round-trip:
+ * - Row, column, and standard 3×3 box (or Jigsaw irregular region) duplicates;
+ * - Main and anti-diagonal duplicates for Diagonal Sudoku;
+ * - Chess knight-move duplicates for Anti-Knight Sudoku;
+ * - Intra-cage duplicates, partial sum overflows, and completed sum mismatches for Killer Sudoku.
  */
 
-import type { Puzzle } from './types';
+import type { Puzzle } from '@/shared/types/sudoku';
 
 const KNIGHT_OFFSETS: ReadonlyArray<readonly [number, number]> = [
   [-2, -1],
@@ -21,7 +22,7 @@ const KNIGHT_OFFSETS: ReadonlyArray<readonly [number, number]> = [
   [2, 1],
 ];
 
-/** 返回给定格子的所有国际象棋马步（日字格）合法邻居索引。 */
+/** Returns all in-bounds chess knight-move neighbor indices for `cell`. */
 export function getKnightPeers(cell: number): number[] {
   const r = Math.floor(cell / 9);
   const c = cell % 9;
@@ -38,7 +39,7 @@ export function getKnightPeers(cell: number): number[] {
   return out;
 }
 
-/** 返回给定格子在当前变体规则下的所有直接互斥邻居索引（不含自身）。 */
+/** Returns all direct exclusion peers of `cell` under the active variant rules (excluding self). */
 export function getPeerCells(
   puzzle: Pick<Puzzle, 'variant' | 'regions' | 'cages'>,
   cell: number,
@@ -47,13 +48,13 @@ export function getPeerCells(
   const r = Math.floor(cell / 9);
   const c = cell % 9;
 
-  // 1. 同行与同列。
+  // 1. Row and column peers.
   for (let i = 0; i < 9; i++) {
     peers.add(r * 9 + i);
     peers.add(i * 9 + c);
   }
 
-  // 2. 同宫（锯齿变体按 `regions` 分组，其余变体按标准 3×3 宫）。
+  // 2. Region peers: irregular partition for Jigsaw, standard 3×3 box otherwise.
   if (puzzle.variant === 'Jigsaw' && puzzle.regions) {
     const targetRegion = puzzle.regions[cell];
     for (let i = 0; i < 81; i++) {
@@ -71,7 +72,7 @@ export function getPeerCells(
     }
   }
 
-  // 3. 对角线变体：若落在主/副对角线上，则整条对角线均为邻居。
+  // 3. Main and anti-diagonal peers for Diagonal Sudoku.
   if (puzzle.variant === 'Diagonal') {
     if (r === c) {
       for (let i = 0; i < 9; i++) {
@@ -85,14 +86,14 @@ export function getPeerCells(
     }
   }
 
-  // 4. 无马步变体：并入全部合法日字格邻居。
+  // 4. Knight-move peers for Anti-Knight Sudoku.
   if (puzzle.variant === 'AntiKnight') {
     for (const kp of getKnightPeers(cell)) {
       peers.add(kp);
     }
   }
 
-  // 5. 杀手变体：同笼内的其它格子也不能重复。
+  // 5. Intra-cage uniqueness peers for Killer Sudoku.
   if (puzzle.variant === 'Killer') {
     for (const cage of puzzle.cages) {
       if (cage.cells.includes(cell)) {
@@ -108,22 +109,21 @@ export function getPeerCells(
   return Array.from(peers);
 }
 
-/** 同步计算当前盘面中所有违反规则的冲突格子集合（用于实时标红反馈）。 */
+/** Computes the set of all cells currently violating any active variant rule. */
 export function computeConflicts(
   puzzle: Pick<Puzzle, 'variant' | 'regions' | 'cages'>,
   board: number[],
 ): Set<number> {
   const conflicts = new Set<number>();
 
-  // 1. 直接互斥邻居重复检测（覆盖行、列、宫/锯齿区、对角线、马步及同笼重复）。
+  // 1. Pairwise peer duplicate detection across all active variant constraints.
   for (let cell = 0; cell < 81; cell++) {
     const val = board[cell];
     if (val === 0) {
       continue;
     }
 
-    const peers = getPeerCells(puzzle, cell);
-    for (const peer of peers) {
+    for (const peer of getPeerCells(puzzle, cell)) {
       if (board[peer] === val) {
         conflicts.add(cell);
         conflicts.add(peer);
@@ -131,7 +131,7 @@ export function computeConflicts(
     }
   }
 
-  // 2. 杀手数独算术和值检测：部分和超标或满笼总和不匹配时立即标红已填格。
+  // 2. Killer arithmetic validation: flag partial sum overflows and full-cage sum mismatches.
   if (puzzle.variant === 'Killer') {
     for (const cage of puzzle.cages) {
       let sum = 0;

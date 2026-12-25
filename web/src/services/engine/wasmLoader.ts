@@ -1,8 +1,8 @@
 /**
- * `sudoku_wasm.wasm` 线性内存 JSON ABI 加载器。
+ * Linear-memory JSON ABI loader for `sudoku_wasm.wasm`.
  *
- * 同时兼容浏览器（`fetch('/sudoku_wasm.wasm')`）与 Node 测试环境（直接传入 `Uint8Array` 字节），
- * 方便技巧学院的 28 盘面自动化测试直接复用同一套 WASM 调用逻辑。
+ * Works identically in browser Web Workers (`loadWasmFromUrl`) and Node/Vitest tests
+ * (`loadWasmFromBytes`) so Academy mathematical validation exercises the exact compiled binary.
  */
 
 interface WasmExports {
@@ -24,7 +24,7 @@ export interface WasmBridge {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/** 将实例化后的 WASM 导出封装为类型安全的同步 JSON RPC 桥接器。 */
+/** Wraps raw WASM exports in a typed synchronous JSON RPC bridge. */
 function wrapExports(exports: WasmExports): WasmBridge {
   const invoke = (op: WasmOp, ptr: number, len: number): bigint => {
     switch (op) {
@@ -50,7 +50,6 @@ function wrapExports(exports: WasmExports): WasmBridge {
 
       let packed = 0n;
       try {
-        // 写入请求 UTF-8 字节后调用对应导出函数，并立即释放请求缓冲区。
         const memView = new Uint8Array(exports.memory.buffer, reqPtr, reqBytes.length);
         memView.set(reqBytes);
         packed = invoke(op, reqPtr, reqBytes.length);
@@ -58,7 +57,7 @@ function wrapExports(exports: WasmExports): WasmBridge {
         exports.wasm_dealloc(reqPtr, reqBytes.length);
       }
 
-      // 解包 Rust 返回的 `(out_ptr << 32) | out_len` 64 位句柄。
+      // Unpack the `((out_ptr << 32) | out_len)` handle returned by `sudoku-wasm::abi`.
       const outPtr = Number(packed >> 32n);
       const outLen = Number(packed & 0xffff_ffffn);
       if (outPtr === 0 || outLen === 0) {
@@ -83,7 +82,7 @@ function wrapExports(exports: WasmExports): WasmBridge {
   };
 }
 
-/** 从指定 URL 加载并实例化 WASM（优先流式编译，不支持时回退到 `arrayBuffer`）。 */
+/** Instantiates `sudoku_wasm.wasm` from a URL (streaming first, with ArrayBuffer fallback). */
 export async function loadWasmFromUrl(url = '/sudoku_wasm.wasm'): Promise<WasmBridge> {
   const response = await fetch(url);
   if (!response.ok) {
@@ -106,7 +105,7 @@ export async function loadWasmFromUrl(url = '/sudoku_wasm.wasm'): Promise<WasmBr
   return wrapExports(result.instance.exports as unknown as WasmExports);
 }
 
-/** 从内存二进制字节直接实例化 WASM（供 Node / Vitest 校验测试使用）。 */
+/** Instantiates `sudoku_wasm.wasm` directly from in-memory bytes (used in Node/Vitest). */
 export async function loadWasmFromBytes(bytes: BufferSource): Promise<WasmBridge> {
   const { instance } = await WebAssembly.instantiate(bytes, {});
   return wrapExports(instance.exports as unknown as WasmExports);

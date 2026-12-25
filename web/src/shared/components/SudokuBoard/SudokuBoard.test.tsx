@@ -9,7 +9,7 @@ function empty81(): number[] {
 describe('SudokuBoard (DOM + SVG variant & academy overlays)', () => {
   it('renders Killer cage paths, sum badges, and separates sum from candidate notes', () => {
     const notes = empty81();
-    notes[0] = 0b1_1111_1111; // 笼子左上角同时开启全部 9 个候选数
+    notes[0] = 0b1_1111_1111;
 
     render(
       <SudokuBoard
@@ -28,10 +28,7 @@ describe('SudokuBoard (DOM + SVG variant & academy overlays)', () => {
     expect(screen.getByTestId('killer-cage-0')).toBeInTheDocument();
     expect(screen.getByTestId('killer-sum-0')).toHaveTextContent('14');
     expect(screen.getByTestId('killer-sum-1')).toHaveTextContent('11');
-
-    // 杀手模式下的候选数网格必须带专属偏移类名，避免数字 1 与左上角总和角标碰撞。
-    const cell0Notes = screen.getByTestId('cell-notes-0');
-    expect(cell0Notes).toHaveClass('cell-notes--killer');
+    expect(screen.getByTestId('cell-notes-0')).toHaveClass('cell-notes--killer');
   });
 
   it('renders Jigsaw custom region borders and Diagonal axes overlay', () => {
@@ -74,17 +71,15 @@ describe('SudokuBoard (DOM + SVG variant & academy overlays)', () => {
       />,
     );
 
-    // (4,4)=40 的马步邻居 (2,3)=21 与 (2,5)=23 应当带有 data-knight-peer="true"
     expect(screen.getByTestId('cell-21')).toHaveAttribute('data-knight-peer', 'true');
     expect(screen.getByTestId('cell-23')).toHaveAttribute('data-knight-peer', 'true');
-    // 普通同宫邻居 (3,3)=30 不是马步邻居
     expect(screen.getByTestId('cell-30')).toHaveAttribute('data-knight-peer', 'false');
   });
 
   it('renders Academy SVG chain links and fires candidate click callbacks', () => {
     const onCandidateClick = vi.fn();
     const notes = empty81();
-    notes[10] = (1 << 2) | (1 << 6); // 候选数 3 和 7
+    notes[10] = (1 << 2) | (1 << 6);
     notes[16] = (1 << 2) | (1 << 6);
 
     render(

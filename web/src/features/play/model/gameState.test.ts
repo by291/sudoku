@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Puzzle } from '../engine/types';
+import type { Puzzle } from '@/shared/types/sudoku';
 import { computeDailySeed } from './dailySeed';
 import { createInitialGameState, gameReducer } from './gameState';
 import { loadSavedGame, loadStats } from './storage';
@@ -57,20 +57,17 @@ describe('Play workspace state, daily seed, and storage', () => {
     let state = createInitialGameState();
     state = gameReducer(state, { type: 'LOAD_PUZZLE', puzzle: makeSamplePuzzle() });
 
-    // 给同行的格 3 记上候选数 4 和 6。
     state = gameReducer(state, { type: 'SELECT_CELL', cell: 3 });
     state = gameReducer(state, { type: 'INPUT_DIGIT', digit: 4, asNote: true });
     state = gameReducer(state, { type: 'INPUT_DIGIT', digit: 6, asNote: true });
     expect(state.notes[3] & (1 << 3)).not.toBe(0);
 
-    // 在格 2 填入数字 4，开启 autoCleanNotes 时应自动清除格 3 的候选数 4。
     state = gameReducer(state, { type: 'SELECT_CELL', cell: 2 });
     state = gameReducer(state, { type: 'INPUT_DIGIT', digit: 4 });
     expect(state.values[2]).toBe(4);
     expect(state.notes[3] & (1 << 3)).toBe(0);
     expect(state.notes[3] & (1 << 5)).not.toBe(0);
 
-    // 撤销后不仅撤回格 2 的 4，还应恢复格 3 的候选数 4。
     state = gameReducer(state, { type: 'UNDO' });
     expect(state.values[2]).toBe(0);
     expect(state.notes[3] & (1 << 3)).not.toBe(0);
@@ -92,7 +89,6 @@ describe('Play workspace state, daily seed, and storage', () => {
     state = gameReducer(state, { type: 'REDO' });
     expect(state.values[2]).toBe(4);
 
-    // 新写入后清空重做栈。
     state = gameReducer(state, { type: 'SELECT_CELL', cell: 3 });
     state = gameReducer(state, { type: 'INPUT_DIGIT', digit: 6 });
     expect(state.future.length).toBe(0);
@@ -115,16 +111,13 @@ describe('Play workspace state, daily seed, and storage', () => {
       },
     });
 
-    // 第一阶段仅指引方向，不直接改写棋盘。
     expect(state.activeHint?.stage).toBe('direction');
     expect(state.values[2]).toBe(0);
 
-    // 第二阶段点击“直接揭示”后填入目标格并清除提示条。
     state = gameReducer(state, { type: 'REVEAL_HINT' });
     expect(state.values[2]).toBe(4);
     expect(state.activeHint).toBeNull();
 
-    // 纠错提示不改写棋盘，仅标记错误格。
     state = gameReducer(state, {
       type: 'SET_HINT',
       detail: { kind: 'MistakeFound', wrong_cells: [3] },
@@ -152,7 +145,6 @@ describe('Play workspace state, daily seed, and storage', () => {
     state = gameReducer(state, { type: 'INPUT_DIGIT', digit: 4 });
     expect(state.status).toBe('won');
 
-    // 通关后计时器不再增长。
     state = gameReducer(state, { type: 'TICK' });
     expect(state.elapsedSeconds).toBe(95);
   });

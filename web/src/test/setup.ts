@@ -1,11 +1,19 @@
+/**
+ * Global Vitest environment bootstrap.
+ *
+ * Node 26 exposes an experimental global `localStorage` accessor that throws or stays
+ * unavailable when `--localstorage-file` is omitted. Provide a standard in-memory
+ * `Storage` implementation so persistence tests run deterministically across Node versions.
+ */
+
 import '@testing-library/jest-dom/vitest';
 
-/**
- * Node 26 实验性全局 `localStorage` 在未传 `--localstorage-file` 时不可用；
- * 在 Vitest 测试环境里为其补齐标准的内存 `Storage` 实现。
- */
-if (typeof globalThis.localStorage === 'undefined' || typeof globalThis.localStorage.getItem !== 'function') {
+if (
+  typeof globalThis.localStorage === 'undefined' ||
+  typeof globalThis.localStorage.getItem !== 'function'
+) {
   const store = new Map<string, string>();
+
   const memoryStorage: Storage = {
     get length() {
       return store.size;

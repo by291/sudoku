@@ -1,6 +1,6 @@
 /**
- * 独立后台 Web Worker：专门承载 `sudoku_wasm.wasm` 的重计算（出题、难度评级、智能提示、精确求解），
- * 确保浏览器主线程永远保持 60fps 流畅响应。
+ * Dedicated background Web Worker hosting `sudoku_wasm.wasm` so heavy puzzle generation,
+ * grading, and logical hint solving never block the browser UI thread.
  */
 
 import { loadWasmFromUrl, type WasmBridge, type WasmOp } from './wasmLoader';

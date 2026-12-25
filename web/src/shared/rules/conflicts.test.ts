@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { Puzzle } from '@/shared/types/sudoku';
 import { computeConflicts, getPeerCells } from './conflicts';
-import type { Puzzle } from './types';
 
 function emptyBoard(): number[] {
   return new Array(81).fill(0);
@@ -15,11 +15,11 @@ describe('computeConflicts (all 5 variants)', () => {
     };
     const board = emptyBoard();
     board[0] = 5;
-    board[4] = 5; // 同行冲突
+    board[4] = 5; // Same row
     board[10] = 7;
-    board[20] = 7; // 同宫冲突
+    board[20] = 7; // Same 3x3 box
     board[27] = 3;
-    board[72] = 3; // 同列冲突
+    board[72] = 3; // Same column
 
     const conflicts = computeConflicts(puzzle, board);
     expect([...conflicts].sort((a, b) => a - b)).toEqual([0, 4, 10, 20, 27, 72]);
@@ -33,9 +33,9 @@ describe('computeConflicts (all 5 variants)', () => {
     };
     const board = emptyBoard();
     board[0] = 9;
-    board[40] = 9; // 主对角线冲突 (0,0) 与 (4,4)
+    board[40] = 9; // Main diagonal
     board[8] = 4;
-    board[72] = 4; // 副对角线冲突 (0,8) 与 (8,0)
+    board[72] = 4; // Anti-diagonal
 
     const conflicts = computeConflicts(puzzle, board);
     expect(conflicts.has(0)).toBe(true);
@@ -45,7 +45,6 @@ describe('computeConflicts (all 5 variants)', () => {
   });
 
   it('flags Jigsaw duplicates inside custom irregular regions', () => {
-    // 构造一个把 (0,0) 和 (1,4) 放进同一区 0 的自定义映射（两格不同行、不同列、不同标准宫）。
     const regions = Array.from({ length: 81 }, (_, i) => Math.floor(i / 9));
     regions[1 * 9 + 4] = 0;
 
@@ -71,7 +70,7 @@ describe('computeConflicts (all 5 variants)', () => {
     };
     const peers = getPeerCells(puzzle, 40);
     expect(peers.length).toBe(28);
-    expect(peers).toContain(21); // (2,3) 距 (4,4) 为日字格
+    expect(peers).toContain(21);
 
     const board = emptyBoard();
     board[40] = 2;
@@ -87,22 +86,19 @@ describe('computeConflicts (all 5 variants)', () => {
       variant: 'Killer',
       regions: null,
       cages: [
-        // 3 格笼目标和 12：只填 2 格 [8, 7] 就已超和（15 > 12），必须立刻标红。
         { cells: [0, 1, 2], sum: 12 },
-        // 2 格笼目标和 9：填满 [3, 4] 和为 7 != 9，必须标红。
         { cells: [18, 19], sum: 9 },
-        // 2 格笼目标和 10：同笼重复 [5, 5]（虽不同行但同笼，且同列/同宫）必须标红。
         { cells: [30, 39], sum: 10 },
       ],
     };
 
     const board = emptyBoard();
     board[0] = 8;
-    board[1] = 7; // 部分和 15 > 12
+    board[1] = 7; // Partial sum 15 > 12
     board[18] = 3;
-    board[19] = 4; // 满笼和 7 != 9
+    board[19] = 4; // Completed cage 7 != 9
     board[30] = 5;
-    board[39] = 5; // 笼内重复
+    board[39] = 5; // Duplicate digit in cage
 
     const conflicts = computeConflicts(puzzle, board);
     expect(conflicts.has(0)).toBe(true);

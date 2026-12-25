@@ -1,18 +1,19 @@
 /**
- * 做题主工作区（PlayView）：
- * - 集成 Web Worker 异步出题与空闲预生成；
- * - 集成实时同步冲突检测、两段式提示、快捷键导航、计时与本地自动存档。
+ * Play Mode workspace orchestrating off-thread WASM puzzle generation, idle prefetching,
+ * zero-latency conflict highlights, keyboard navigation, two-stage hints, and local persistence.
  */
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Pause, Play, Trophy } from 'lucide-react';
-import { SudokuBoard } from '../components/SudokuBoard';
-import { computeConflicts } from '../engine/conflicts';
-import { sharedEngineClient, type EngineClient } from '../engine/engineClient';
-import { DIFFICULTY_META, VARIANT_LIST, type Difficulty, type VariantKind } from '../engine/types';
-import { ControlPanel } from './ControlPanel';
-import { computeDailySeed, todayDateString } from './dailySeed';
-import { createInitialGameState, gameReducer } from './gameState';
+import { sharedEngineClient, type EngineClient } from '@/services/engine';
+import { SudokuBoard } from '@/shared/components/SudokuBoard';
+import { DIFFICULTY_META, VARIANT_LIST } from '@/shared/constants/variants';
+import { computeConflicts } from '@/shared/rules/conflicts';
+import type { Difficulty, VariantKind } from '@/shared/types/sudoku';
+import { ControlPanel } from './components/ControlPanel';
+import { VariantSelector } from './components/VariantSelector';
+import { computeDailySeed, formatClock, todayDateString } from './model/dailySeed';
+import { createInitialGameState, gameReducer } from './model/gameState';
 import {
   clearSavedGame,
   loadSavedGame,
@@ -20,11 +21,11 @@ import {
   recordCompletion,
   saveGameSession,
   type StatsMap,
-} from './storage';
-import { formatClock, VariantSelector } from './VariantSelector';
+} from './model/storage';
+import './PlayView.css';
 
 interface PlayViewProps {
-  /** 当前标签页是否处于可见状态（切去技巧学院时自动暂停计时，切回自动继续）。 */
+  /** Whether the Play tab is currently active (auto-pauses timer while browsing Academy). */
   isActiveTab: boolean;
   engine?: EngineClient;
 }
@@ -41,7 +42,6 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
   const reqSeqRef = useRef(0);
   const recordedWinSeedRef = useRef<string | null>(null);
 
-  // 核心出题加载器：所有生成均走 Web Worker，并在成功后顺带预生成同档下一局。
   const startNewGame = useCallback(
     async (
       targetVariant: VariantKind,
@@ -61,7 +61,7 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
         dispatch({ type: 'LOAD_PUZZLE', puzzle, isDaily: opts?.isDaily });
         setLoading(false);
 
-        // 后台空闲预生成同变体同难度的下一局，让下次点击“开一局新题”实现 0ms 秒开。
+        // Warm the idle prefetch cache for the active slot so subsequent "New Game" clicks feel instant.
         setTimeout(() => {
           engine.prefetch(targetVariant, targetDifficulty);
         }, 120);
@@ -79,7 +79,6 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
     [engine],
   );
 
-  // 首次进入或切换变体时：优先恢复本地未完成存档，否则生成新题。
   const loadOrStartVariant = useCallback(
     (targetVariant: VariantKind, targetDifficulty: Difficulty, forceNew = false) => {
       if (!forceNew) {
@@ -110,18 +109,19 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
     loadOrStartVariant('Classic', 'Easy', false);
   }, [loadOrStartVariant]);
 
-  // 计时器：仅在进行中、未暂停且当前处于“开始做题”标签页时每秒递增。
+  // Increment elapsed clock once per second only while active, playing, and unpaused.
   useEffect(() => {
     if (!isActiveTab || state.status !== 'playing' || state.paused || loading) {
       return;
     }
+
     const timer = window.setInterval(() => {
       dispatch({ type: 'TICK' });
     }, 1000);
     return () => window.clearInterval(timer);
   }, [isActiveTab, state.status, state.paused, loading]);
 
-  // 自动保存进行中的对局；通关时记录战绩并清除未完成存档。
+  // Auto-save active sessions and record stats once upon victory.
   useEffect(() => {
     if (!state.puzzle) {
       return;
@@ -146,9 +146,17 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
         setStats(recordCompletion(state.puzzle.variant, state.puzzle.difficulty, state.elapsedSeconds));
       }
     }
-  }, [state.puzzle, state.values, state.notes, state.elapsedSeconds, state.mistakes, state.hintsUsed, state.status, state.isDaily]);
+  }, [
+    state.puzzle,
+    state.values,
+    state.notes,
+    state.elapsedSeconds,
+    state.mistakes,
+    state.hintsUsed,
+    state.status,
+    state.isDaily,
+  ]);
 
-  // 请求两段式智能提示（走 Rust/WASM Worker）。
   const handleRequestHint = useCallback(async () => {
     if (!state.puzzle || state.status !== 'playing' || hintLoading) {
       return;
@@ -159,13 +167,13 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
       const hint = await engine.getHint(state.puzzle, state.values);
       dispatch({ type: 'SET_HINT', detail: hint.detail });
     } catch {
-      // 忽略取消类错误。
+      // Ignore superseded or cancelled hint calls.
     } finally {
       setHintLoading(false);
     }
   }, [engine, state.puzzle, state.status, state.values, hintLoading]);
 
-  // 键盘快捷键支持（仅在“开始做题”页且焦点不在输入框时生效）。
+  // Global keyboard shortcuts active only on the Play tab when not typing inside an input.
   useEffect(() => {
     if (!isActiveTab) {
       return;
@@ -210,7 +218,6 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
         return;
       }
 
-      // 方向键 / WASD 格间导航。
       const cur = state.selectedCell ?? 0;
       let r = Math.floor(cur / 9);
       let c = cur % 9;
@@ -240,11 +247,11 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isActiveTab, state.selectedCell, handleRequestHint]);
 
-  // 实时同步计算冲突格 + 提示高亮集合。
   const conflicts = useMemo(() => {
     if (!state.puzzle) {
       return new Set<number>();
     }
+
     const base = computeConflicts(state.puzzle, state.values);
     if (state.activeHint?.detail.kind === 'MistakeFound') {
       for (const wc of state.activeHint.detail.wrong_cells) {
@@ -291,9 +298,8 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
   return (
     <div className="play-layout">
       <div className="board-column">
-        {/* 顶部局内状态栏 */}
         <div className="status-bar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div className="status-group">
             <span className="status-pill">{activeVariantMeta.name}</span>
             <span className="status-pill">
               {DIFFICULTY_META[difficulty].label} · {DIFFICULTY_META[difficulty].badge}
@@ -301,15 +307,12 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
             {state.isDaily && <span className="status-pill">今日挑战</span>}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ color: 'var(--ink-secondary)' }}>失误 {state.mistakes}</span>
-            <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-              {formatClock(state.elapsedSeconds)}
-            </span>
+          <div className="status-metrics">
+            <span className="status-mistakes">失误 {state.mistakes}</span>
+            <span className="status-clock">{formatClock(state.elapsedSeconds)}</span>
             <button
               type="button"
-              className="secondary-btn"
-              style={{ padding: '4px 8px', display: 'inline-flex', alignItems: 'center' }}
+              className="secondary-btn pause-btn"
               onClick={() => dispatch({ type: 'SET_PAUSED', paused: !state.paused })}
               title={state.paused ? '继续计时' : '暂停计时'}
             >
@@ -318,7 +321,6 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
           </div>
         </div>
 
-        {/* 主棋盘舞台 */}
         <div className="board-stage">
           <SudokuBoard
             variant={state.puzzle?.variant ?? variant}
@@ -354,19 +356,15 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
           )}
         </div>
 
-        {errorMsg && (
-          <div className="hint-banner is-mistake" style={{ width: '100%', maxWidth: 540 }}>
-            {errorMsg}
-          </div>
-        )}
+        {errorMsg && <div className="hint-banner is-mistake play-banner-width">{errorMsg}</div>}
 
         {state.status === 'won' && state.puzzle && (
-          <div className="win-banner" style={{ width: '100%', maxWidth: 540 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700 }}>
+          <div className="win-banner play-banner-width">
+            <div className="win-banner-title">
               <Trophy size={20} color="var(--accent-gold)" />
               恭喜通关！{activeVariantMeta.name}（{DIFFICULTY_META[state.puzzle.difficulty].label}）
             </div>
-            <div style={{ fontSize: 13.5, color: 'var(--ink-secondary)' }}>
+            <div className="win-banner-summary">
               用时 <strong>{formatClock(state.elapsedSeconds)}</strong> · 失误{' '}
               <strong>{state.mistakes}</strong> 次 · 提示 <strong>{state.hintsUsed}</strong> 次 ·
               逻辑评分 <strong>{state.puzzle.report.score}</strong>

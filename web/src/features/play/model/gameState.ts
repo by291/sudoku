@@ -1,15 +1,10 @@
 /**
- * 做题工作区纯函数状态机（Reducer）。
- *
- * 集中管理：
- * - 棋盘值、候选数笔记与自动清理关联格笔记；
- * - 有界撤销/重做历史栈（上限 200 步）；
- * - 两段式智能提示状态（先高亮指引方向，再点击揭示落子）；
- * - 通关判定与暂停计时逻辑。
+ * Pure reducer managing Play Mode board values, pencil notes, bounded undo/redo history,
+ * two-stage smart hints, timer ticks, and victory detection.
  */
 
-import { getPeerCells } from '../engine/conflicts';
-import type { HintKind, Puzzle } from '../engine/types';
+import { getPeerCells } from '@/shared/rules/conflicts';
+import type { HintKind, Puzzle } from '@/shared/types/sudoku';
 
 const MAX_HISTORY = 200;
 
@@ -67,7 +62,7 @@ export type GameAction =
   | { type: 'TICK' }
   | { type: 'SET_PAUSED'; paused: boolean };
 
-/** 构造空初始状态。 */
+/** Creates a clean initial Play state before the first puzzle finishes loading. */
 export function createInitialGameState(): GameState {
   return {
     puzzle: null,
@@ -88,7 +83,6 @@ export function createInitialGameState(): GameState {
   };
 }
 
-/** 推送当前盘面快照到撤销栈并清空重做栈。 */
 function pushHistory(state: GameState): BoardSnapshot[] {
   const snapshot: BoardSnapshot = {
     values: [...state.values],
@@ -98,7 +92,6 @@ function pushHistory(state: GameState): BoardSnapshot[] {
   return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
 }
 
-/** 检查盘面是否与唯一终盘完全吻合。 */
 function isSolved(puzzle: Puzzle, values: number[]): boolean {
   for (let i = 0; i < 81; i++) {
     if (values[i] !== puzzle.solution[i]) {
@@ -108,7 +101,6 @@ function isSolved(puzzle: Puzzle, values: number[]): boolean {
   return true;
 }
 
-/** 在指定格落子并按开关决定是否自动清理所有互斥邻居的同名候选数。 */
 function applyDigitPlacement(
   puzzle: Puzzle,
   values: number[],
@@ -133,7 +125,7 @@ function applyDigitPlacement(
   return { nextValues, nextNotes };
 }
 
-/** 做题主状态机。 */
+/** Pure state transition function for Play Mode. */
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'LOAD_PUZZLE': {
@@ -182,7 +174,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       }
 
       const cell = state.selectedCell;
-      // 初始提示格不可修改。
       if (state.puzzle.givens[cell] !== 0) {
         return state;
       }
@@ -191,7 +182,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const bit = 1 << (action.digit - 1);
 
       if (useNote) {
-        // 已填主数字的格不支持直接写笔记，需先清除主数字。
         if (state.values[cell] !== 0) {
           return state;
         }
@@ -205,7 +195,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         };
       }
 
-      // 再次输入相同数字视为清除该格（方便单手操作）。
+      // Pressing the same digit already in the cell toggles it off cleanly.
       if (state.values[cell] === action.digit) {
         const nextValues = [...state.values];
         nextValues[cell] = 0;
@@ -304,6 +294,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (state.history.length === 0 || state.status !== 'playing') {
         return state;
       }
+
       const prev = state.history[state.history.length - 1];
       const currentSnapshot: BoardSnapshot = {
         values: [...state.values],
@@ -324,6 +315,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (state.future.length === 0 || state.status !== 'playing') {
         return state;
       }
+
       const next = state.future[0];
       return {
         ...state,
@@ -346,6 +338,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (!state.puzzle || !state.activeHint) {
         return state;
       }
+
       const { detail } = state.activeHint;
       if (detail.kind !== 'LogicalPlacement' && detail.kind !== 'RevealCell') {
         return { ...state, activeHint: null };
