@@ -1,0 +1,13 @@
+# Rust build outputs
+/target/
+**/*.rs.bk
+
+# Web dependencies & build outputs
+web/node_modules/
+web/dist/
+web/.vitest/
+
+# Local tooling & scratch
+.superpowers/
+.DS_Store
+*.log
