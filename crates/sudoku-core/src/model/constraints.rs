@@ -1,8 +1,9 @@
 //! Unified multi-variant constraint graph (`houses` + `[u128; 81]` peer bitsets + Killer combo table).
 //!
 //! By normalizing rows, columns, standard 3×3 boxes, irregular Jigsaw regions, and main diagonals
-//! into 9-cell `houses` while folding pairwise exclusions (Anti-Knight offsets and Killer intra-cage
-//! uniqueness) into `[u128; 81]` peer bitmasks, all five variants share one solver and logic engine.
+//! into fixed-size 9-cell stack arrays while folding pairwise exclusions (Anti-Knight offsets and
+//! Killer intra-cage uniqueness) into `[u128; 81]` peer bitmasks, all five variants share one
+//! zero-heap-allocation solver and logic topology (with `OnceLock` caching for static variants).
 
 use std::sync::OnceLock;
 
@@ -10,6 +11,12 @@ use crate::model::types::{Cage, VariantKind};
 
 /// Bitmask representing all nine digits `1..=9` (lowest 9 bits set).
 pub const ALL_DIGITS_MASK: u16 = 0b1_1111_1111;
+
+/// Maximum number of 9-cell uniqueness houses across all variants (27 standard + 2 diagonals).
+const MAX_HOUSES: usize = 29;
+
+/// Maximum number of houses a single cell can belong to (row, col, box/region, and 2 diagonals).
+const MAX_CELL_HOUSES: usize = 5;
 
 /// Relative `(dr, dc)` offsets for chess knight moves in Anti-Knight Sudoku.
 const KNIGHT_OFFSETS: [(isize, isize); 8] = [
@@ -62,77 +69,140 @@ fn cage_combo_table() -> &'static Vec<Vec<Vec<u16>>> {
 }
 
 /// Precomputed constraint topology shared across solvers, graders, and generators.
+///
+/// Uses fixed inline stack arrays for `houses` and `cell_houses` so constructing topologies
+/// for Classic, Diagonal, Jigsaw, and Anti-Knight incurs zero heap allocations.
 #[derive(Debug, Clone)]
 pub struct ConstraintSet {
     variant: VariantKind,
-    houses: Vec<Vec<usize>>,
-    cell_houses: [Vec<usize>; 81],
+    houses: [[usize; 9]; MAX_HOUSES],
+    house_count: usize,
+    cell_houses: [[usize; MAX_CELL_HOUSES]; 81],
+    cell_house_lens: [u8; 81],
     peers: [u128; 81],
     cages: Vec<Cage>,
     cell_cage: [Option<usize>; 81],
 }
 
 impl ConstraintSet {
-    /// Builds the full constraint topology for a given variant, optional Jigsaw map, and Killer cages.
+    /// Returns a process-wide cached topology for variants whose constraints never vary per puzzle.
+    pub fn cached_static(variant: VariantKind) -> Option<&'static Self> {
+        static CLASSIC: OnceLock<ConstraintSet> = OnceLock::new();
+        static DIAGONAL: OnceLock<ConstraintSet> = OnceLock::new();
+        static ANTI_KNIGHT: OnceLock<ConstraintSet> = OnceLock::new();
+
+        match variant {
+            VariantKind::Classic => Some(CLASSIC.get_or_init(|| {
+                Self::build_uncached(VariantKind::Classic, None, &[])
+            })),
+            VariantKind::Diagonal => Some(DIAGONAL.get_or_init(|| {
+                Self::build_uncached(VariantKind::Diagonal, None, &[])
+            })),
+            VariantKind::AntiKnight => Some(ANTI_KNIGHT.get_or_init(|| {
+                Self::build_uncached(VariantKind::AntiKnight, None, &[])
+            })),
+            VariantKind::Jigsaw | VariantKind::Killer => None,
+        }
+    }
+
+    /// Builds or clones the constraint topology for a given variant, optional Jigsaw map, and Killer cages.
     pub fn from_variant(
         variant: VariantKind,
         regions: Option<&[u8; 81]>,
         cages: &[Cage],
     ) -> Self {
-        let mut houses: Vec<Vec<usize>> = Vec::with_capacity(29);
+        if let Some(cached) = Self::cached_static(variant) {
+            return cached.clone();
+        }
+
+        Self::build_uncached(variant, regions, cages)
+    }
+
+    /// Constructs a fresh constraint topology directly from variant rules and dynamic overlays.
+    fn build_uncached(
+        variant: VariantKind,
+        regions: Option<&[u8; 81]>,
+        cages: &[Cage],
+    ) -> Self {
+        let mut houses = [[0usize; 9]; MAX_HOUSES];
+        let mut house_count = 0usize;
 
         // 1. Standard 9 rows and 9 columns shared by every variant.
         for r in 0..9 {
-            houses.push((0..9).map(|c| r * 9 + c).collect());
+            for c in 0..9 {
+                houses[house_count][c] = r * 9 + c;
+            }
+            house_count += 1;
         }
 
         for c in 0..9 {
-            houses.push((0..9).map(|r| r * 9 + c).collect());
+            for r in 0..9 {
+                houses[house_count][r] = r * 9 + c;
+            }
+            house_count += 1;
         }
 
         // 2. Nine region houses: irregular connected partitions for Jigsaw, 3×3 boxes otherwise.
         if variant == VariantKind::Jigsaw {
             let region_map = regions.expect("Jigsaw variant requires a 9-region partition map");
-            let mut region_groups: [Vec<usize>; 9] = std::array::from_fn(|_| Vec::with_capacity(9));
+            let mut region_groups = [[0usize; 9]; 9];
+            let mut region_lens = [0usize; 9];
 
             for (cell, &rid) in region_map.iter().enumerate() {
                 assert!(rid < 9, "region id must be in 0..9, got {rid}");
-                region_groups[rid as usize].push(cell);
+                let idx = rid as usize;
+                assert!(
+                    region_lens[idx] < 9,
+                    "each Jigsaw region must contain at most 9 cells"
+                );
+                region_groups[idx][region_lens[idx]] = cell;
+                region_lens[idx] += 1;
             }
 
-            for group in region_groups {
-                assert_eq!(group.len(), 9, "each Jigsaw region must contain 9 cells");
-                houses.push(group);
+            for idx in 0..9 {
+                assert_eq!(
+                    region_lens[idx], 9,
+                    "each Jigsaw region must contain exactly 9 cells"
+                );
+                houses[house_count] = region_groups[idx];
+                house_count += 1;
             }
         } else {
             for br in 0..3 {
                 for bc in 0..3 {
-                    let mut box_cells = Vec::with_capacity(9);
+                    let mut pos = 0usize;
                     for dr in 0..3 {
                         for dc in 0..3 {
-                            box_cells.push((br * 3 + dr) * 9 + (bc * 3 + dc));
+                            houses[house_count][pos] = (br * 3 + dr) * 9 + (bc * 3 + dc);
+                            pos += 1;
                         }
                     }
-                    houses.push(box_cells);
+                    house_count += 1;
                 }
             }
         }
 
         // 3. Diagonal Sudoku adds both 9-cell main diagonals as full uniqueness houses.
         if variant == VariantKind::Diagonal {
-            houses.push((0..9).map(|i| i * 9 + i).collect());
-            houses.push((0..9).map(|i| i * 9 + (8 - i)).collect());
+            for i in 0..9 {
+                houses[house_count][i] = i * 9 + i;
+                houses[house_count + 1][i] = i * 9 + (8 - i);
+            }
+            house_count += 2;
         }
 
         // 4. Populate reverse cell->houses indices and union all house peers into `[u128; 81]`.
-        let mut cell_houses: [Vec<usize>; 81] = std::array::from_fn(|_| Vec::with_capacity(5));
+        let mut cell_houses = [[0usize; MAX_CELL_HOUSES]; 81];
+        let mut cell_house_lens = [0u8; 81];
         let mut peers = [0u128; 81];
 
-        for (house_idx, house) in houses.iter().enumerate() {
+        for (house_idx, house) in houses[..house_count].iter().enumerate() {
             let mut house_mask = 0u128;
             for &cell in house {
                 house_mask |= 1u128 << cell;
-                cell_houses[cell].push(house_idx);
+                let len = cell_house_lens[cell] as usize;
+                cell_houses[cell][len] = house_idx;
+                cell_house_lens[cell] += 1;
             }
 
             for &cell in house {
@@ -179,7 +249,9 @@ impl ConstraintSet {
         Self {
             variant,
             houses,
+            house_count,
             cell_houses,
+            cell_house_lens,
             peers,
             cages: owned_cages,
             cell_cage,
@@ -187,13 +259,15 @@ impl ConstraintSet {
     }
 
     /// Returns all 9-cell uniqueness houses (rows, columns, boxes/regions, and optional diagonals).
-    pub fn houses(&self) -> &[Vec<usize>] {
-        &self.houses
+    #[inline]
+    pub fn houses(&self) -> &[[usize; 9]] {
+        &self.houses[..self.house_count]
     }
 
     /// Returns the house indices containing `cell`.
+    #[inline]
     pub fn houses_of(&self, cell: usize) -> &[usize] {
-        &self.cell_houses[cell]
+        &self.cell_houses[cell][..self.cell_house_lens[cell] as usize]
     }
 
     /// Returns the direct-exclusion peer bitset for `cell` (excluding `cell` itself).
@@ -209,6 +283,7 @@ impl ConstraintSet {
     }
 
     /// Returns all Killer arithmetic cages (empty for non-Killer variants).
+    #[inline]
     pub fn cages(&self) -> &[Cage] {
         &self.cages
     }
@@ -241,12 +316,14 @@ mod tests {
         assert_eq!(classic.houses().len(), 27);
         for cell in 0..81 {
             assert_eq!(classic.peers(cell).count_ones(), 20);
+            assert_eq!(classic.houses_of(cell).len(), 3);
         }
 
         let diagonal = ConstraintSet::from_variant(VariantKind::Diagonal, None, &[]);
         assert_eq!(diagonal.houses().len(), 29);
         // Center cell (4,4)=40 lies on both diagonals: 20 standard peers + 12 extra diagonal peers = 32.
         assert_eq!(diagonal.peers(40).count_ones(), 32);
+        assert_eq!(diagonal.houses_of(40).len(), 5);
 
         let anti_knight = ConstraintSet::from_variant(VariantKind::AntiKnight, None, &[]);
         assert_eq!(anti_knight.houses().len(), 27);

@@ -5,8 +5,8 @@
 
 use serde::{Deserialize, Serialize};
 use sudoku_core::{
-    Cage, ConstraintSet, Difficulty, DifficultyReport, Hint, Puzzle, VariantKind, count_solutions,
-    generate_puzzle, get_hint, grade_puzzle, serde_board, serde_opt_board, solve_with_stats,
+    Cage, ConstraintSet, Difficulty, DifficultyReport, Hint, Puzzle, VariantKind, find_solutions,
+    generate_puzzle, get_hint, grade_puzzle, serde_board, serde_opt_board,
 };
 
 #[derive(Debug, Deserialize)]
@@ -76,14 +76,35 @@ fn validate_variant_constraints(
     }
 
     if variant == VariantKind::Killer {
+        let mut seen_cells = [false; 81];
+
         for (idx, cage) in cages.iter().enumerate() {
             if cage.cells.is_empty() {
                 return Err(format!("Killer cage {idx} must not be empty"));
             }
+            if cage.cells.len() > 9 {
+                return Err(format!(
+                    "Killer cage {idx} has {} cells (maximum is 9)",
+                    cage.cells.len()
+                ));
+            }
+            if cage.sum == 0 || cage.sum > 45 {
+                return Err(format!(
+                    "Killer cage {idx} has impossible sum {}",
+                    cage.sum
+                ));
+            }
+
             for &cell in &cage.cells {
                 if cell >= 81 {
                     return Err(format!("Killer cage {idx} has out-of-range cell {cell}"));
                 }
+                if seen_cells[cell] {
+                    return Err(format!(
+                        "Killer cage {idx} overlaps or duplicates cell {cell}"
+                    ));
+                }
+                seen_cells[cell] = true;
             }
         }
     }
@@ -121,13 +142,16 @@ pub fn dispatch_hint(req: HintRequest) -> Result<Hint, String> {
 pub fn dispatch_solve(req: SolveRequest) -> Result<SolveResponse, String> {
     validate_variant_constraints(req.variant, req.regions.as_ref(), &req.cages)?;
 
-    let cs = ConstraintSet::from_variant(req.variant, req.regions.as_ref(), &req.cages);
-    let solution_count = count_solutions(&req.board, &cs, 2);
-    let solution = if solution_count > 0 {
-        solve_with_stats(&req.board, &cs).map(|(sol, _)| sol.to_vec())
+    // Single search pass collects up to 2 solutions, avoiding separate count + solve traversals.
+    let sols = if let Some(cached) = ConstraintSet::cached_static(req.variant) {
+        find_solutions(&req.board, cached, 2)
     } else {
-        None
+        let cs = ConstraintSet::from_variant(req.variant, req.regions.as_ref(), &req.cages);
+        find_solutions(&req.board, &cs, 2)
     };
+
+    let solution_count = sols.len();
+    let solution = sols.into_iter().next().map(|sol| sol.to_vec());
 
     Ok(SolveResponse {
         solution,
@@ -214,6 +238,52 @@ mod tests {
                 cages: vec![Cage {
                     cells: vec![0, 99],
                     sum: 10,
+                }],
+            })
+            .is_err()
+        );
+
+        // Overlapping cells across cages and duplicate cells inside a single cage must fail cleanly.
+        assert!(
+            dispatch_solve(SolveRequest {
+                variant: VariantKind::Killer,
+                board: empty,
+                regions: None,
+                cages: vec![
+                    Cage {
+                        cells: vec![0, 1],
+                        sum: 9,
+                    },
+                    Cage {
+                        cells: vec![1, 2],
+                        sum: 11,
+                    },
+                ],
+            })
+            .is_err()
+        );
+
+        assert!(
+            dispatch_solve(SolveRequest {
+                variant: VariantKind::Killer,
+                board: empty,
+                regions: None,
+                cages: vec![Cage {
+                    cells: vec![3, 3],
+                    sum: 8,
+                }],
+            })
+            .is_err()
+        );
+
+        assert!(
+            dispatch_solve(SolveRequest {
+                variant: VariantKind::Killer,
+                board: empty,
+                regions: None,
+                cages: vec![Cage {
+                    cells: vec![0, 1],
+                    sum: 46,
                 }],
             })
             .is_err()

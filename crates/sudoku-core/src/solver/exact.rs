@@ -434,7 +434,7 @@ pub(crate) fn solve_randomized_with_budget(
 }
 
 /// Finds up to `limit` distinct valid solutions (used by Killer ambiguity splitting).
-pub(crate) fn find_solutions(
+pub fn find_solutions(
     board: &[u8; 81],
     constraints: &ConstraintSet,
     limit: usize,

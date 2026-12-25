@@ -134,7 +134,7 @@ fn find_hidden_single(
                     return Some(LogicStep {
                         technique: TechniqueId::HiddenSingle,
                         tier: 1,
-                        focus_cells: house.clone(),
+                        focus_cells: house.to_vec(),
                         placement: Some((cell, digit)),
                         eliminations: Vec::new(),
                     });
@@ -356,7 +356,7 @@ fn find_killer_rule_of_45(
                     return Some(LogicStep {
                         technique: TechniqueId::KillerRuleOf45,
                         tier: 2,
-                        focus_cells: house.clone(),
+                        focus_cells: house.to_vec(),
                         placement: Some((cell, digit)),
                         eliminations: Vec::new(),
                     });
@@ -393,7 +393,7 @@ fn find_killer_rule_of_45(
                     return Some(LogicStep {
                         technique: TechniqueId::KillerRuleOf45,
                         tier: 2,
-                        focus_cells: house.clone(),
+                        focus_cells: house.to_vec(),
                         placement: Some((cell, digit)),
                         eliminations: Vec::new(),
                     });

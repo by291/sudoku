@@ -12,7 +12,7 @@ pub mod model;
 pub mod solver;
 
 // Curated top-level facade for downstream FFI and application crates.
-pub use analysis::{get_hint, grade_puzzle};
+pub use analysis::{get_hint, grade_puzzle, grade_puzzle_with_constraints};
 pub use generator::{
     apply_isomorphism, generate_jigsaw_regions, generate_killer_cages, generate_puzzle,
 };
@@ -22,5 +22,5 @@ pub use model::{
 };
 pub use solver::{
     LogicStep, SolveStats, compute_candidates, count_solutions, find_next_logic_step,
-    solve_with_stats,
+    find_solutions, solve_with_stats,
 };

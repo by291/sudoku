@@ -29,17 +29,16 @@ fn apply_placement(
     }
 }
 
-/// Grades a puzzle using the hybrid logic-tier + search-effort engine.
-pub fn grade_puzzle(
-    variant: VariantKind,
+/// Grades a puzzle using an already-built `ConstraintSet` to avoid redundant topology construction
+/// inside iterative clue-digging and rollback loops.
+pub fn grade_puzzle_with_constraints(
+    constraints: &ConstraintSet,
     givens: &[u8; 81],
-    regions: Option<&[u8; 81]>,
-    cages: &[Cage],
 ) -> DifficultyReport {
-    let constraints = ConstraintSet::from_variant(variant, regions, cages);
+    let variant = constraints.variant();
     let mut board = *givens;
 
-    let Some(mut candidates) = compute_candidates(&board, &constraints) else {
+    let Some(mut candidates) = compute_candidates(&board, constraints) else {
         return DifficultyReport {
             tier: Difficulty::Expert,
             score: 9999,
@@ -57,7 +56,7 @@ pub fn grade_puzzle(
 
     // 1. Staged human-logic pass.
     while board.contains(&0) {
-        let Some(step) = find_next_logic_step(&board, &candidates, &constraints) else {
+        let Some(step) = find_next_logic_step(&board, &candidates, constraints) else {
             break;
         };
 
@@ -72,7 +71,7 @@ pub fn grade_puzzle(
         }
 
         if let Some((cell, digit)) = step.placement {
-            apply_placement(&mut board, &mut candidates, cell, digit, &constraints);
+            apply_placement(&mut board, &mut candidates, cell, digit, constraints);
         } else {
             for (cell, digit) in step.eliminations {
                 candidates[cell] &= !digit_bit(digit);
@@ -88,7 +87,7 @@ pub fn grade_puzzle(
 
     if remaining_empty > 0 {
         requires_search = true;
-        if let Some((_, stats)) = solve_with_stats(&board, &constraints) {
+        if let Some((_, stats)) = solve_with_stats(&board, constraints) {
             backtracks = stats.backtracks;
             search_nodes = stats.search_nodes;
         }
@@ -122,6 +121,21 @@ pub fn grade_puzzle(
         backtracks,
         search_nodes,
     }
+}
+
+/// Grades a puzzle using the hybrid logic-tier + search-effort engine.
+pub fn grade_puzzle(
+    variant: VariantKind,
+    givens: &[u8; 81],
+    regions: Option<&[u8; 81]>,
+    cages: &[Cage],
+) -> DifficultyReport {
+    if let Some(cached) = ConstraintSet::cached_static(variant) {
+        return grade_puzzle_with_constraints(cached, givens);
+    }
+
+    let constraints = ConstraintSet::from_variant(variant, regions, cages);
+    grade_puzzle_with_constraints(&constraints, givens)
 }
 
 /// Maps hybrid logic and search metrics into one of the four calibrated tiers.
