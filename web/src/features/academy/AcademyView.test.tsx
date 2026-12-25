@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { APP_STORE_KEY, useAppStore } from '@/app/store';
 import { AcademyHubView } from './AcademyHubView';
 import { LessonDetailView } from './LessonDetailView';
 import { ACADEMY_LESSONS } from './data';
@@ -7,6 +8,7 @@ import { ACADEMY_LESSONS } from './data';
 describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered study)', () => {
   beforeEach(() => {
     localStorage.clear();
+    useAppStore.setState({ theme: 'light', completedLessons: [] });
   });
 
   it('renders all 14 lessons across 4 tiers in the Hub and triggers lesson navigation', () => {
@@ -33,7 +35,7 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     expect(onSelectLesson).toHaveBeenCalledWith('xy-chain');
   });
 
-  it('steps through lesson playback, evaluates practice drills, and supports prev/next navigation', () => {
+  it('steps through lesson playback, evaluates practice drills, and supports prev/next navigation', async () => {
     const onNavigateLesson = vi.fn();
     const pointingLesson = ACADEMY_LESSONS[3];
 
@@ -54,13 +56,15 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     expect(screen.getByText(pointingLesson.steps[0].explanation)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: /练习/ }));
-    fireEvent.click(screen.getByTestId('cand-0-1'));
+    const wrongCand = await screen.findByTestId('cand-0-1');
+    fireEvent.click(wrongCand);
     expect(screen.getByText(/不是可删项/)).toBeInTheDocument();
 
     const target = pointingLesson.drill.targets[0];
     fireEvent.click(screen.getByTestId(`cand-${target.cell}-${target.digit}`));
     expect(screen.getByText(pointingLesson.drill.successExplanation)).toBeInTheDocument();
-    expect(localStorage.getItem('moge_sudoku_academy_done')).toContain(pointingLesson.id);
+    expect(useAppStore.getState().completedLessons).toContain(pointingLesson.id);
+    expect(localStorage.getItem(APP_STORE_KEY)).toContain(pointingLesson.id);
 
     fireEvent.click(screen.getByRole('button', { name: ACADEMY_LESSONS[4].name }));
     expect(onNavigateLesson).toHaveBeenCalledWith(ACADEMY_LESSONS[4].id);

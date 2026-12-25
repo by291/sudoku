@@ -1,8 +1,11 @@
 /**
  * Interactive step-by-step lesson walkthrough player (`LessonPlayer`).
+ *
+ * Uses `@ark-ui/react/collapsible` for the reference notes drawer inside the step column.
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import { Collapsible } from '@ark-ui/react/collapsible';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { SudokuBoard, type BoardOverlaySpec } from '@/shared/components/SudokuBoard';
 import {
@@ -10,6 +13,7 @@ import {
   parseBoardString,
   type TechniqueLesson,
 } from '../data/types';
+import styles from '../AcademyView.module.css';
 
 interface LessonPlayerProps {
   lesson: TechniqueLesson;
@@ -47,7 +51,6 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
     [step],
   );
 
-  // Keep beginner demos uncluttered by showing only step-focused candidates; show full candidates from Tier 2+.
   const showAllCandidates = lesson.tier !== 'beginner';
   const displayNotes = useMemo(() => {
     if (showAllCandidates) {
@@ -66,7 +69,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
   const hasLinks = Boolean(step.links && step.links.length > 0);
 
   return (
-    <div className="lesson-workspace">
+    <div className={styles.workspace}>
       <SudokuBoard
         variant="Classic"
         givens={baseBoard}
@@ -76,31 +79,31 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
         overlay={overlay}
       />
 
-      <div className="lesson-step-panel">
-        <div className="lesson-step-meta">
-          <div className="lesson-step-dots">
+      <div className={styles.stepPanel}>
+        <div className={styles.stepMeta}>
+          <div className={styles.stepDots}>
             {lesson.steps.map((_, idx) => (
               <button
                 key={idx}
                 type="button"
-                className={`lesson-step-dot ${idx === stepIdx ? 'is-active' : ''}`}
+                className={`${styles.stepDot} ${idx === stepIdx ? styles.stepDotActive : ''}`}
                 aria-label={`第 ${idx + 1} 步`}
                 onClick={() => setStepIdx(idx)}
               />
             ))}
-            <span className="lesson-step-counter">
+            <span className={styles.stepCounter}>
               {stepIdx + 1} / {lesson.steps.length}
             </span>
           </div>
 
-          {hasLinks && <span className="lesson-legend">── 强链 · - - 弱链</span>}
+          {hasLinks && <span className={styles.legend}>── 强链 · - - 弱链</span>}
         </div>
 
-        <h3 className="lesson-step-title">{step.title}</h3>
+        <h3 className={styles.stepTitle}>{step.title}</h3>
 
-        <div className="step-caption">{step.explanation}</div>
+        <div className={styles.stepCaption}>{step.explanation}</div>
 
-        <div className="stepper-controls">
+        <div className={styles.stepperControls}>
           <button
             type="button"
             className="secondary-btn"
@@ -132,9 +135,12 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
           </button>
         </div>
 
-        <details className="lesson-notes-inline">
-          <summary className="lesson-notes-summary">要点与口诀</summary>
-          <div className="lesson-notes-body">
+        <Collapsible.Root className={styles.notesCollapsible}>
+          <Collapsible.Trigger className={styles.notesTrigger}>
+            <ChevronRight size={13} className={styles.notesChevron} />
+            要点与口诀
+          </Collapsible.Trigger>
+          <Collapsible.Content className={styles.notesBody}>
             <div>
               <strong>核心：</strong>
               {lesson.coreIdea}
@@ -147,8 +153,8 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
               <strong>口诀：</strong>
               {lesson.mnemonic}
             </div>
-          </div>
-        </details>
+          </Collapsible.Content>
+        </Collapsible.Root>
       </div>
     </div>
   );

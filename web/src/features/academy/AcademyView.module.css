@@ -1,15 +1,15 @@
 /**
- * Co-located stylesheet for the two-page Techniques Academy (`AcademyHubView` and `LessonDetailView`).
+ * Scoped CSS Module for the two-page Techniques Academy (`AcademyHubView` and `LessonDetailView`).
  */
 
-.academy-progress-inline {
+.progressInline {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
 }
 
-.academy-progress-count {
+.progressCount {
   font-family: var(--font-mono);
   font-size: 12.5px;
   font-weight: 700;
@@ -18,21 +18,21 @@
   flex-shrink: 0;
 }
 
-.progress-track.academy-progress-bar {
+.progressBar {
   width: 72px;
   min-width: 72px;
   height: 5px;
   flex-shrink: 0;
 }
 
-.tier-filter-row {
+.filterList {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
 }
 
-.tier-filter-pill {
+.filterTrigger {
   padding: 6px 13px;
   border-radius: 999px;
   border: 1px solid var(--border-subtle);
@@ -43,32 +43,32 @@
   transition: all 0.14s ease;
 }
 
-.tier-filter-pill.is-active {
+.filterTrigger[data-selected] {
   background: var(--ink-primary);
   color: var(--bg-board);
   border-color: var(--ink-primary);
 }
 
-.tier-section {
+.tierSection {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.tier-section-title {
+.tierTitle {
   margin: 0;
   font-size: 14.5px;
   font-weight: 700;
   color: var(--ink-secondary);
 }
 
-.lesson-card-grid {
+.lessonGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 14px;
 }
 
-.lesson-card {
+.lessonCard {
   text-align: left;
   display: flex;
   align-items: center;
@@ -81,18 +81,13 @@
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.lesson-card:hover {
+.lessonCard:hover {
   transform: translateY(-2px);
   border-color: var(--ink-primary);
   box-shadow: var(--shadow-board);
 }
 
-.lesson-motif-svg {
-  flex-shrink: 0;
-  display: block;
-}
-
-.lesson-card-content {
+.lessonCardContent {
   min-width: 0;
   flex: 1;
   display: flex;
@@ -100,25 +95,25 @@
   gap: 2px;
 }
 
-.lesson-card-top {
+.lessonCardTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.lesson-order-badge {
+.orderBadge {
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 700;
   color: var(--ink-muted);
 }
 
-.lesson-done-icon {
+.doneIcon {
   color: var(--accent-jade);
 }
 
-.lesson-card-title {
+.cardTitle {
   font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
@@ -126,7 +121,7 @@
   text-overflow: ellipsis;
 }
 
-.lesson-card-en {
+.cardEn {
   font-size: 12px;
   color: var(--ink-muted);
   white-space: nowrap;
@@ -136,36 +131,65 @@
 
 /* Centered Focused Lesson Detail Page */
 
-.lesson-heading {
+.lessonHeading {
   margin: 0;
   font-family: var(--font-serif);
   font-size: 22px;
 }
 
-.lesson-english-name {
+.lessonEnglish {
   font-size: 13px;
   color: var(--ink-muted);
 }
 
-.lesson-stage-card {
+.modeTabsList {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  gap: 3px;
+}
+
+.modeTabTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  transition: all 0.16s ease;
+}
+
+.modeTabTrigger[data-selected] {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.stageCard {
   padding: clamp(20px, 2.8vw, 32px);
 }
 
-.lesson-workspace {
+.workspace {
   display: grid;
   grid-template-columns: minmax(0, 440px) minmax(260px, 1fr);
   gap: clamp(24px, 3.6vw, 40px);
   align-items: center;
 }
 
-.lesson-step-panel {
+.stepPanel {
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 16px;
 }
 
-.lesson-step-meta {
+.stepMeta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -173,13 +197,13 @@
   flex-wrap: wrap;
 }
 
-.lesson-step-dots {
+.stepDots {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.lesson-step-dot {
+.stepDot {
   width: 8px;
   height: 8px;
   padding: 0;
@@ -189,38 +213,38 @@
   transition: width 0.18s ease, background 0.18s ease;
 }
 
-.lesson-step-dot.is-active {
+.stepDotActive {
   width: 24px;
   background: var(--ink-primary);
 }
 
-.lesson-step-counter {
+.stepCounter {
   margin-left: 6px;
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--ink-muted);
 }
 
-.lesson-legend {
+.legend {
   font-size: 12px;
   color: var(--ink-muted);
 }
 
-.lesson-step-title {
+.stepTitle {
   margin: 0;
   font-family: var(--font-serif);
   font-size: 19px;
   line-height: 1.35;
 }
 
-.stepper-controls {
+.stepperControls {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
 
-.step-caption {
+.stepCaption {
   padding: 15px 16px;
   border-radius: var(--radius-md);
   background: var(--bg-surface-alt);
@@ -229,40 +253,39 @@
   line-height: 1.65;
 }
 
-/* Inline collapsible reference notes inside right column */
+/* Ark UI Collapsible notes drawer */
 
-.lesson-notes-inline {
+.notesCollapsible {
   margin-top: 4px;
   padding-top: 12px;
   border-top: 1px solid var(--border-subtle);
 }
 
-.lesson-notes-summary {
-  cursor: pointer;
+.notesTrigger {
+  border: none;
+  background: transparent;
+  padding: 0;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ink-muted);
-  list-style: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.lesson-notes-summary::-webkit-details-marker {
-  display: none;
+.notesTrigger:hover {
+  color: var(--ink-primary);
 }
 
-.lesson-notes-summary::before {
-  content: '▸';
-  font-size: 11px;
-  transition: transform 0.15s ease;
+.notesChevron {
+  transition: transform 0.16s ease;
 }
 
-.lesson-notes-inline[open] .lesson-notes-summary::before {
+.notesTrigger[data-state='open'] .notesChevron {
   transform: rotate(90deg);
 }
 
-.lesson-notes-body {
+.notesBody {
   margin-top: 10px;
   display: flex;
   flex-direction: column;
@@ -272,11 +295,11 @@
   color: var(--ink-secondary);
 }
 
-.lesson-notes-body strong {
+.notesBody strong {
   color: var(--accent-primary);
 }
 
-.lesson-footer-nav {
+.footerNav {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -284,14 +307,14 @@
   flex-wrap: wrap;
 }
 
-.drill-status-row {
+.drillStatusRow {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
 
-.drill-mastered-badge {
+.drillMastered {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -300,13 +323,13 @@
   color: var(--accent-jade);
 }
 
-.drill-numpad-grid {
+.drillNumpadGrid {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
   gap: 6px;
 }
 
-.drill-num-btn {
+.drillNumBtn {
   padding: 10px 4px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
@@ -315,34 +338,34 @@
   font-weight: 700;
 }
 
-.drill-num-btn:hover:not(:disabled) {
+.drillNumBtn:hover:not(:disabled) {
   background: var(--accent-primary-soft);
 }
 
-.drill-num-btn:disabled {
+.drillNumBtn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.drill-feedback {
+.drillFeedback {
   padding: 11px 14px;
   border-radius: var(--radius-sm);
   font-size: 13.5px;
   line-height: 1.5;
 }
 
-.drill-feedback.is-success {
+.drillSuccess {
   background: var(--accent-jade-soft);
   border: 1px solid var(--accent-jade);
 }
 
-.drill-feedback.is-error {
+.drillError {
   background: var(--accent-crimson-soft);
   border: 1px solid var(--accent-crimson);
 }
 
 @media (max-width: 900px) {
-  .lesson-workspace {
+  .workspace {
     grid-template-columns: 1fr;
   }
 }

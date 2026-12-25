@@ -10,6 +10,7 @@ import {
   parseBoardString,
   type TechniqueLesson,
 } from '../data/types';
+import styles from '../AcademyView.module.css';
 
 interface PracticeDrillProps {
   lesson: TechniqueLesson;
@@ -92,7 +93,7 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
   };
 
   return (
-    <div className="lesson-workspace">
+    <div className={styles.workspace}>
       <SudokuBoard
         variant="Classic"
         givens={baseBoard}
@@ -105,28 +106,28 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
         onCandidateClick={(cell, digit) => checkAttempt(cell, digit)}
       />
 
-      <div className="lesson-step-panel">
-        <div className="drill-status-row">
+      <div className={styles.stepPanel}>
+        <div className={styles.drillStatusRow}>
           <span className="status-pill">
             {drill.mode === 'eliminate' ? '划掉候选数' : '填入唯一解'}
           </span>
           {completed && (
-            <span className="drill-mastered-badge">
+            <span className={styles.drillMastered}>
               <CheckCircle2 size={14} />
               已掌握
             </span>
           )}
         </div>
 
-        <div className="step-caption">{drill.prompt}</div>
+        <div className={styles.stepCaption}>{drill.prompt}</div>
 
         {drill.mode === 'place' && !solved && (
-          <div className="drill-numpad-grid">
+          <div className={styles.drillNumpadGrid}>
             {DIGITS.map((d) => (
               <button
                 key={d}
                 type="button"
-                className="drill-num-btn"
+                className={styles.drillNumBtn}
                 disabled={selectedCell === null}
                 onClick={() => {
                   if (selectedCell !== null) {
@@ -141,7 +142,11 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
         )}
 
         {feedback && (
-          <div className={`drill-feedback ${feedback.kind === 'success' ? 'is-success' : 'is-error'}`}>
+          <div
+            className={`${styles.drillFeedback} ${
+              feedback.kind === 'success' ? styles.drillSuccess : styles.drillError
+            }`}
+          >
             {feedback.text}
           </div>
         )}

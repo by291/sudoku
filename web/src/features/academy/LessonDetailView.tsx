@@ -1,19 +1,20 @@
 /**
  * Focused single-lesson study page (`#/academy/:lessonId`).
  *
- * Centers the interactive 9×9 board and step walkthrough cleanly inside the viewport and tucks
- * concise reference notes into a quiet drawer inside the right-hand step column.
+ * Uses `@ark-ui/react/tabs` for Demo / Practice switching and Zustand (`useAppStore`) for
+ * persisting mastered drills.
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import { Tabs } from '@ark-ui/react/tabs';
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Target } from 'lucide-react';
+import { useAppStore } from '@/app/store';
 import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeToggleButton';
 import { LessonPlayer } from './components/LessonPlayer';
 import { PracticeDrill } from './components/PracticeDrill';
 import { ACADEMY_LESSONS } from './data';
 import { LESSON_TIER_META } from './data/types';
-import { loadCompletedLessons, saveCompletedLessons } from './model/progressStorage';
-import './AcademyView.css';
+import styles from './AcademyView.module.css';
 
 interface LessonDetailViewProps {
   lessonId: string;
@@ -31,7 +32,8 @@ export function LessonDetailView({
   onNavigateLesson,
 }: LessonDetailViewProps) {
   const [modeTab, setModeTab] = useState<'demo' | 'drill'>('demo');
-  const [completedIds, setCompletedIds] = useState<Set<string>>(() => loadCompletedLessons());
+  const completedLessons = useAppStore((s) => s.completedLessons);
+  const markLessonCompleted = useAppStore((s) => s.markLessonCompleted);
 
   useEffect(() => {
     setModeTab('demo');
@@ -45,18 +47,7 @@ export function LessonDetailView({
   const activeLesson = ACADEMY_LESSONS[lessonIdx];
   const prevLesson = lessonIdx > 0 ? ACADEMY_LESSONS[lessonIdx - 1] : null;
   const nextLesson = lessonIdx < ACADEMY_LESSONS.length - 1 ? ACADEMY_LESSONS[lessonIdx + 1] : null;
-
-  const handleMarkCompleted = (id: string) => {
-    setCompletedIds((prev) => {
-      if (prev.has(id)) {
-        return prev;
-      }
-      const next = new Set(prev);
-      next.add(id);
-      saveCompletedLessons(next);
-      return next;
-    });
-  };
+  const isCompleted = completedLessons.includes(activeLesson.id);
 
   return (
     <div className="subpage-shell">
@@ -68,52 +59,46 @@ export function LessonDetailView({
           </button>
 
           <span className="status-pill">{LESSON_TIER_META[activeLesson.tier].shortLabel}</span>
-          <h1 className="lesson-heading">{activeLesson.name}</h1>
-          <span className="lesson-english-name">{activeLesson.englishName}</span>
+          <h1 className={styles.lessonHeading}>{activeLesson.name}</h1>
+          <span className={styles.lessonEnglish}>{activeLesson.englishName}</span>
         </div>
 
         <div className="subpage-header-right">
-          <div className="nav-tabs" role="tablist" aria-label="学习模式切换">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={modeTab === 'demo'}
-              className={`nav-tab ${modeTab === 'demo' ? 'is-active' : ''}`}
-              onClick={() => setModeTab('demo')}
-            >
-              <BookOpen size={15} />
-              图解
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={modeTab === 'drill'}
-              className={`nav-tab ${modeTab === 'drill' ? 'is-active' : ''}`}
-              onClick={() => setModeTab('drill')}
-            >
-              <Target size={15} />
-              练习
-            </button>
-          </div>
+          <Tabs.Root
+            value={modeTab}
+            activationMode="manual"
+            onValueChange={(details) => setModeTab(details.value as 'demo' | 'drill')}
+          >
+            <Tabs.List className={styles.modeTabsList} aria-label="学习模式切换">
+              <Tabs.Trigger value="demo" className={styles.modeTabTrigger}>
+                <BookOpen size={15} />
+                图解
+              </Tabs.Trigger>
+              <Tabs.Trigger value="drill" className={styles.modeTabTrigger}>
+                <Target size={15} />
+                练习
+              </Tabs.Trigger>
+            </Tabs.List>
+          </Tabs.Root>
 
           <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
         </div>
       </header>
 
       <main className="subpage-main subpage-main--narrow subpage-main--centered">
-        <div className="panel-card lesson-stage-card">
+        <div className={`panel-card ${styles.stageCard}`}>
           {modeTab === 'demo' ? (
             <LessonPlayer lesson={activeLesson} />
           ) : (
             <PracticeDrill
               lesson={activeLesson}
-              completed={completedIds.has(activeLesson.id)}
-              onComplete={handleMarkCompleted}
+              completed={isCompleted}
+              onComplete={markLessonCompleted}
             />
           )}
         </div>
 
-        <div className="lesson-footer-nav">
+        <div className={styles.footerNav}>
           {prevLesson ? (
             <button
               type="button"

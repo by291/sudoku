@@ -1,18 +1,19 @@
 /**
  * Techniques Academy Curriculum Hub (`#/academy`).
  *
- * Displays an illustrated, scannable map of all 14 solver-verified techniques grouped across
- * four progression tiers with bespoke geometric motif icons.
+ * Uses `@ark-ui/react/tabs` for accessible tier filtering and Zustand (`useAppStore`) for
+ * reactive mastery progress across all 14 solver-verified techniques.
  */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Tabs } from '@ark-ui/react/tabs';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { useAppStore } from '@/app/store';
 import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeToggleButton';
 import { TechniqueMotifIcon } from './components/TechniqueMotifIcon';
 import { ACADEMY_LESSONS } from './data';
 import { LESSON_TIER_META, LESSON_TIER_ORDER, type LessonTier } from './data/types';
-import { loadCompletedLessons } from './model/progressStorage';
-import './AcademyView.css';
+import styles from './AcademyView.module.css';
 
 interface AcademyHubViewProps {
   theme: ThemeMode;
@@ -28,11 +29,12 @@ export function AcademyHubView({
   onSelectLesson,
 }: AcademyHubViewProps) {
   const [filterTier, setFilterTier] = useState<LessonTier | 'all'>('all');
-  const [completedIds] = useState<Set<string>>(() => loadCompletedLessons());
+  const completedLessons = useAppStore((s) => s.completedLessons);
+  const completedSet = useMemo(() => new Set(completedLessons), [completedLessons]);
 
   const visibleTiers =
     filterTier === 'all' ? LESSON_TIER_ORDER : LESSON_TIER_ORDER.filter((t) => t === filterTier);
-  const progressPct = Math.round((completedIds.size / ACADEMY_LESSONS.length) * 100);
+  const progressPct = Math.round((completedSet.size / ACADEMY_LESSONS.length) * 100);
 
   return (
     <div className="subpage-shell">
@@ -46,13 +48,13 @@ export function AcademyHubView({
           <h1 className="subpage-title">技巧学院</h1>
 
           <div
-            className="academy-progress-inline"
-            aria-label={`已完成 ${completedIds.size} / ${ACADEMY_LESSONS.length}`}
+            className={styles.progressInline}
+            aria-label={`已完成 ${completedSet.size} / ${ACADEMY_LESSONS.length}`}
           >
-            <span className="academy-progress-count">
-              {completedIds.size} / {ACADEMY_LESSONS.length}
+            <span className={styles.progressCount}>
+              {completedSet.size} / {ACADEMY_LESSONS.length}
             </span>
-            <div className="progress-track academy-progress-bar">
+            <div className={`progress-track ${styles.progressBar}`}>
               <div
                 className="progress-fill progress-fill--jade"
                 style={{ width: `${progressPct}%` }}
@@ -62,30 +64,22 @@ export function AcademyHubView({
         </div>
 
         <div className="subpage-header-right">
-          <div className="tier-filter-row" role="tablist" aria-label="按阶段筛选">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={filterTier === 'all'}
-              className={`tier-filter-pill ${filterTier === 'all' ? 'is-active' : ''}`}
-              onClick={() => setFilterTier('all')}
-            >
-              全部
-            </button>
-
-            {LESSON_TIER_ORDER.map((tier) => (
-              <button
-                key={tier}
-                type="button"
-                role="tab"
-                aria-selected={filterTier === tier}
-                className={`tier-filter-pill ${filterTier === tier ? 'is-active' : ''}`}
-                onClick={() => setFilterTier(tier)}
-              >
-                {LESSON_TIER_META[tier].shortLabel}
-              </button>
-            ))}
-          </div>
+          <Tabs.Root
+            value={filterTier}
+            activationMode="manual"
+            onValueChange={(details) => setFilterTier(details.value as LessonTier | 'all')}
+          >
+            <Tabs.List className={styles.filterList} aria-label="按阶段筛选">
+              <Tabs.Trigger value="all" className={styles.filterTrigger}>
+                全部
+              </Tabs.Trigger>
+              {LESSON_TIER_ORDER.map((tier) => (
+                <Tabs.Trigger key={tier} value={tier} className={styles.filterTrigger}>
+                  {LESSON_TIER_META[tier].shortLabel}
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
+          </Tabs.Root>
 
           <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
         </div>
@@ -95,37 +89,37 @@ export function AcademyHubView({
         {visibleTiers.map((tier) => {
           const lessons = ACADEMY_LESSONS.filter((l) => l.tier === tier);
           return (
-            <section key={tier} className="tier-section">
-              <h2 className="tier-section-title">{LESSON_TIER_META[tier].label}</h2>
+            <section key={tier} className={styles.tierSection}>
+              <h2 className={styles.tierTitle}>{LESSON_TIER_META[tier].label}</h2>
 
-              <div className="lesson-card-grid">
+              <div className={styles.lessonGrid}>
                 {lessons.map((lesson) => {
-                  const isDone = completedIds.has(lesson.id);
+                  const isDone = completedSet.has(lesson.id);
                   return (
                     <button
                       key={lesson.id}
                       type="button"
-                      className={`lesson-card ${isDone ? 'is-done' : ''}`}
+                      className={styles.lessonCard}
                       onClick={() => onSelectLesson(lesson.id)}
                     >
                       <TechniqueMotifIcon lessonId={lesson.id} />
 
-                      <div className="lesson-card-content">
-                        <div className="lesson-card-top">
-                          <span className="lesson-order-badge">
+                      <div className={styles.lessonCardContent}>
+                        <div className={styles.lessonCardTop}>
+                          <span className={styles.orderBadge}>
                             {String(lesson.order).padStart(2, '0')}
                           </span>
                           {isDone && (
                             <CheckCircle2
                               size={15}
-                              className="lesson-done-icon"
+                              className={styles.doneIcon}
                               aria-label="已掌握"
                             />
                           )}
                         </div>
 
-                        <div className="lesson-card-title">{lesson.name}</div>
-                        <div className="lesson-card-en">{lesson.englishName}</div>
+                        <div className={styles.cardTitle}>{lesson.name}</div>
+                        <div className={styles.cardEn}>{lesson.englishName}</div>
                       </div>
                     </button>
                   );
