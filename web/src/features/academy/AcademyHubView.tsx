@@ -5,7 +5,7 @@
  * reactive mastery progress across all 14 solver-verified techniques.
  */
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Tabs } from '@ark-ui/react/tabs';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useAppStore } from '@/app/store';
@@ -30,7 +30,7 @@ export function AcademyHubView({
 }: AcademyHubViewProps) {
   const [filterTier, setFilterTier] = useState<LessonTier | 'all'>('all');
   const completedLessons = useAppStore((s) => s.completedLessons);
-  const completedSet = useMemo(() => new Set(completedLessons), [completedLessons]);
+  const completedSet = new Set(completedLessons);
 
   const visibleTiers =
     filterTier === 'all' ? LESSON_TIER_ORDER : LESSON_TIER_ORDER.filter((t) => t === filterTier);

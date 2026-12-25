@@ -6,7 +6,6 @@
  * and clickable candidate drills).
  */
 
-import { useMemo } from 'react';
 import { getKnightPeers, getPeerCells } from '@/shared/rules/conflicts';
 import type { Cage, VariantKind } from '@/shared/types/sudoku';
 import { BoardSvgOverlay } from './BoardSvgOverlay';
@@ -68,28 +67,22 @@ export function SudokuBoard({
   onCandidateClick,
 }: SudokuBoardProps) {
   // Compute direct exclusion peers and Anti-Knight visual peer markers for the active selection.
-  const { peerSet, knightPeerSet } = useMemo(() => {
-    if (selectedCell === null) {
-      return { peerSet: new Set<number>(), knightPeerSet: new Set<number>() };
-    }
-
-    const peers = new Set(getPeerCells({ variant, regions, cages }, selectedCell));
-    const knights =
-      variant === 'AntiKnight' ? new Set(getKnightPeers(selectedCell)) : new Set<number>();
-
-    return { peerSet: peers, knightPeerSet: knights };
-  }, [variant, regions, cages, selectedCell]);
+  const peerSet =
+    selectedCell === null
+      ? new Set<number>()
+      : new Set(getPeerCells({ variant, regions, cages }, selectedCell));
+  const knightPeerSet =
+    selectedCell !== null && variant === 'AntiKnight'
+      ? new Set(getKnightPeers(selectedCell))
+      : new Set<number>();
 
   // Index `(cell, digit) -> tone` for O(1) lookup while rendering 81×9 candidate slots.
-  const candidateToneMap = useMemo(() => {
-    const map = new Map<string, CandidateHighlight['tone']>();
-    if (overlay?.highlightCandidates) {
-      for (const item of overlay.highlightCandidates) {
-        map.set(`${item.cell}:${item.digit}`, item.tone);
-      }
+  const candidateToneMap = new Map<string, CandidateHighlight['tone']>();
+  if (overlay?.highlightCandidates) {
+    for (const item of overlay.highlightCandidates) {
+      candidateToneMap.set(`${item.cell}:${item.digit}`, item.tone);
     }
-    return map;
-  }, [overlay]);
+  }
 
   const selectedValue = selectedCell !== null ? values[selectedCell] : 0;
 

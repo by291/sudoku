@@ -2,7 +2,7 @@
  * Interactive single-step practice drill (`PracticeDrill`) paired with each Academy lesson.
  */
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { SudokuBoard, type BoardOverlaySpec } from '@/shared/components/SudokuBoard';
 import {
@@ -28,40 +28,32 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
     null,
   );
 
-  const baseBoard = useMemo(() => parseBoardString(drill.board), [drill.board]);
-  const baseNotes = useMemo(
-    () => computeStandardCandidateMasks(baseBoard, drill.candidateOverrides),
-    [baseBoard, drill.candidateOverrides],
-  );
+  const baseBoard = parseBoardString(drill.board);
+  const baseNotes = computeStandardCandidateMasks(baseBoard, drill.candidateOverrides);
 
-  const displayValues = useMemo(() => {
-    const next = [...baseBoard];
-    if (solved && drill.mode === 'place') {
-      for (const t of drill.targets) {
-        next[t.cell] = t.digit;
-      }
+  const displayValues = [...baseBoard];
+  if (solved && drill.mode === 'place') {
+    for (const t of drill.targets) {
+      displayValues[t.cell] = t.digit;
     }
-    return next;
-  }, [baseBoard, solved, drill]);
+  }
 
-  const overlay: BoardOverlaySpec = useMemo(() => {
-    const cands = [...(drill.highlightCandidates ?? [])];
-    if (solved) {
-      for (const t of drill.targets) {
-        cands.push({
-          cell: t.cell,
-          digit: t.digit,
-          tone: drill.mode === 'place' ? 'answer' : 'eliminate',
-        });
-      }
+  const cands = [...(drill.highlightCandidates ?? [])];
+  if (solved) {
+    for (const t of drill.targets) {
+      cands.push({
+        cell: t.cell,
+        digit: t.digit,
+        tone: drill.mode === 'place' ? 'answer' : 'eliminate',
+      });
     }
+  }
 
-    return {
-      highlightCells: drill.highlightCells,
-      highlightCandidates: cands,
-      links: drill.links,
-    };
-  }, [drill, solved]);
+  const overlay: BoardOverlaySpec = {
+    highlightCells: drill.highlightCells,
+    highlightCandidates: cands,
+    links: drill.links,
+  };
 
   const checkAttempt = (cell: number, digit: number) => {
     if (solved) {

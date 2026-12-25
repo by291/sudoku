@@ -4,7 +4,7 @@
  * Uses `@ark-ui/react/collapsible` for the reference notes drawer inside the step column.
  */
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Collapsible } from '@ark-ui/react/collapsible';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { SudokuBoard, type BoardOverlaySpec } from '@/shared/components/SudokuBoard';
@@ -22,33 +22,24 @@ interface LessonPlayerProps {
 export function LessonPlayer({ lesson }: LessonPlayerProps) {
   const [stepIdx, setStepIdx] = useState(0);
 
-  const baseBoard = useMemo(() => parseBoardString(lesson.demoBoard), [lesson.demoBoard]);
-  const baseNotes = useMemo(
-    () => computeStandardCandidateMasks(baseBoard, lesson.demoCandidateOverrides),
-    [baseBoard, lesson.demoCandidateOverrides],
-  );
+  const baseBoard = parseBoardString(lesson.demoBoard);
+  const baseNotes = computeStandardCandidateMasks(baseBoard, lesson.demoCandidateOverrides);
 
   const step = lesson.steps[stepIdx] ?? lesson.steps[0];
 
-  const displayValues = useMemo(() => {
-    const next = [...baseBoard];
-    if (step.placement) {
-      next[step.placement.cell] = step.placement.digit;
-    }
-    return next;
-  }, [baseBoard, step]);
+  const displayValues = [...baseBoard];
+  if (step.placement) {
+    displayValues[step.placement.cell] = step.placement.digit;
+  }
 
-  const overlay: BoardOverlaySpec = useMemo(
-    () => ({
-      highlightCells: step.highlightCells,
-      highlightCandidates: step.highlightCandidates,
-      links: step.links,
-    }),
-    [step],
-  );
+  const overlay: BoardOverlaySpec = {
+    highlightCells: step.highlightCells,
+    highlightCandidates: step.highlightCandidates,
+    links: step.links,
+  };
 
   const showAllCandidates = lesson.tier !== 'beginner';
-  const displayNotes = useMemo(() => {
+  const displayNotes = (() => {
     if (showAllCandidates) {
       return baseNotes;
     }
@@ -60,7 +51,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
       }
     }
     return empty;
-  }, [showAllCandidates, baseNotes, step]);
+  })();
 
   const hasLinks = Boolean(step.links && step.links.length > 0);
 

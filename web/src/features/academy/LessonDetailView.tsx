@@ -5,7 +5,7 @@
  * persisting mastered drills.
  */
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Tabs } from '@ark-ui/react/tabs';
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Target } from 'lucide-react';
 import { useAppStore } from '@/app/store';
@@ -35,10 +35,8 @@ export function LessonDetailView({
   const completedLessons = useAppStore((s) => s.completedLessons);
   const markLessonCompleted = useAppStore((s) => s.markLessonCompleted);
 
-  const lessonIdx = useMemo(() => {
-    const idx = ACADEMY_LESSONS.findIndex((l) => l.id === lessonId);
-    return idx >= 0 ? idx : 0;
-  }, [lessonId]);
+  const foundIdx = ACADEMY_LESSONS.findIndex((l) => l.id === lessonId);
+  const lessonIdx = foundIdx >= 0 ? foundIdx : 0;
 
   const activeLesson = ACADEMY_LESSONS[lessonIdx];
   const prevLesson = lessonIdx > 0 ? ACADEMY_LESSONS[lessonIdx - 1] : null;

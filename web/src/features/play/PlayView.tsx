@@ -5,7 +5,7 @@
  * (via `ModalDialog`) for accessible Game Menu, Rules, and Victory dialogs.
  */
 
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { ArrowLeft, HelpCircle, MoreHorizontal, Pause, Play, Trophy } from 'lucide-react';
 import type { PlayLaunchIntent } from '@/features/home';
@@ -60,114 +60,118 @@ export function PlayView({
   const recordedWinSeedRef = useRef<string | null>(null);
   const lastLaunchNonceRef = useRef(-1);
 
-  const clearPrefetchTimer = useCallback(() => {
+  const clearPrefetchTimer = () => {
     if (prefetchTimerRef.current !== null) {
       window.clearTimeout(prefetchTimerRef.current);
       prefetchTimerRef.current = null;
     }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (prefetchTimerRef.current !== null) {
+        window.clearTimeout(prefetchTimerRef.current);
+        prefetchTimerRef.current = null;
+      }
+    };
   }, []);
 
-  useEffect(() => clearPrefetchTimer, [clearPrefetchTimer]);
+  const startNewGame = async (
+    targetVariant: VariantKind,
+    targetDifficulty: Difficulty,
+    opts?: { seed?: number; isDaily?: boolean },
+  ) => {
+    clearPrefetchTimer();
+    const seq = ++reqSeqRef.current;
+    hintSeqRef.current++;
+    setLoading(true);
+    setHintLoading(false);
+    setErrorMsg(null);
 
-  const startNewGame = useCallback(
-    async (
-      targetVariant: VariantKind,
-      targetDifficulty: Difficulty,
-      opts?: { seed?: number; isDaily?: boolean },
-    ) => {
-      clearPrefetchTimer();
-      const seq = ++reqSeqRef.current;
-      hintSeqRef.current++;
-      setLoading(true);
-      setHintLoading(false);
-      setErrorMsg(null);
+    try {
+      const puzzle = await engine.generatePuzzle(targetVariant, targetDifficulty, opts?.seed);
+      if (reqSeqRef.current !== seq) {
+        return;
+      }
 
-      try {
-        const puzzle = await engine.generatePuzzle(targetVariant, targetDifficulty, opts?.seed);
-        if (reqSeqRef.current !== seq) {
-          return;
-        }
+      dispatch({ type: 'LOAD_PUZZLE', puzzle, isDaily: opts?.isDaily });
+      setLoading(false);
 
-        dispatch({ type: 'LOAD_PUZZLE', puzzle, isDaily: opts?.isDaily });
+      prefetchTimerRef.current = window.setTimeout(() => {
+        prefetchTimerRef.current = null;
+        engine.prefetch(targetVariant, targetDifficulty);
+      }, 120);
+    } catch (err) {
+      if (reqSeqRef.current !== seq) {
+        return;
+      }
+      const message = err instanceof Error ? err.message : String(err);
+      if (!/cancelled/i.test(message)) {
+        setErrorMsg(`题目生成失败：${message}`);
         setLoading(false);
-
-        prefetchTimerRef.current = window.setTimeout(() => {
-          prefetchTimerRef.current = null;
-          engine.prefetch(targetVariant, targetDifficulty);
-        }, 120);
-      } catch (err) {
-        if (reqSeqRef.current !== seq) {
-          return;
-        }
-        const message = err instanceof Error ? err.message : String(err);
-        if (!/cancelled/i.test(message)) {
-          setErrorMsg(`题目生成失败：${message}`);
-          setLoading(false);
-        }
       }
-    },
-    [engine, clearPrefetchTimer],
-  );
+    }
+  };
 
-  const loadOrStartVariant = useCallback(
-    (
-      targetVariant: VariantKind,
-      targetDifficulty: Difficulty,
-      opts?: { forceNew?: boolean; seed?: number; isDaily?: boolean },
-    ) => {
-      clearPrefetchTimer();
-      setVariant(targetVariant);
-      setDifficulty(targetDifficulty);
+  const loadOrStartVariant = (
+    targetVariant: VariantKind,
+    targetDifficulty: Difficulty,
+    opts?: { forceNew?: boolean; seed?: number; isDaily?: boolean },
+  ) => {
+    clearPrefetchTimer();
+    setVariant(targetVariant);
+    setDifficulty(targetDifficulty);
 
-      if (!opts?.forceNew && opts?.seed === undefined) {
-        const saved = loadSavedGame(targetVariant);
-        if (saved && saved.puzzle.difficulty === targetDifficulty) {
-          reqSeqRef.current++;
-          hintSeqRef.current++;
-          engine.cancelPendingGeneration();
+    if (!opts?.forceNew && opts?.seed === undefined) {
+      const saved = loadSavedGame(targetVariant);
+      if (saved && saved.puzzle.difficulty === targetDifficulty) {
+        reqSeqRef.current++;
+        hintSeqRef.current++;
+        engine.cancelPendingGeneration();
 
-          dispatch({
-            type: 'RESTORE_SESSION',
-            puzzle: saved.puzzle,
-            values: saved.values,
-            notes: saved.notes,
-            elapsedSeconds: saved.elapsedSeconds,
-            mistakes: saved.mistakes,
-            hintsUsed: saved.hintsUsed,
-            isDaily: saved.isDaily,
-          });
-          setLoading(false);
-          setHintLoading(false);
-          setErrorMsg(null);
-          engine.prefetch(targetVariant, targetDifficulty);
-          return;
-        }
+        dispatch({
+          type: 'RESTORE_SESSION',
+          puzzle: saved.puzzle,
+          values: saved.values,
+          notes: saved.notes,
+          elapsedSeconds: saved.elapsedSeconds,
+          mistakes: saved.mistakes,
+          hintsUsed: saved.hintsUsed,
+          isDaily: saved.isDaily,
+        });
+        setLoading(false);
+        setHintLoading(false);
+        setErrorMsg(null);
+        engine.prefetch(targetVariant, targetDifficulty);
+        return;
       }
+    }
 
-      void startNewGame(targetVariant, targetDifficulty, {
-        seed: opts?.seed,
-        isDaily: opts?.isDaily,
-      });
-    },
-    [engine, startNewGame, clearPrefetchTimer],
-  );
+    void startNewGame(targetVariant, targetDifficulty, {
+      seed: opts?.seed,
+      isDaily: opts?.isDaily,
+    });
+  };
+
+  const handleLaunchIntent = useEffectEvent((intent: PlayLaunchIntent | null) => {
+    const targetVariant = intent?.variant ?? 'Classic';
+    const targetDifficulty = intent?.difficulty ?? 'Easy';
+    const forceNew = intent ? !intent.resumeSaved : false;
+
+    loadOrStartVariant(targetVariant, targetDifficulty, {
+      forceNew,
+      seed: intent?.seed,
+      isDaily: intent?.isDaily,
+    });
+  });
 
   useEffect(() => {
     if (lastLaunchNonceRef.current === launchNonce) {
       return;
     }
     lastLaunchNonceRef.current = launchNonce;
-
-    const targetVariant = launchIntent?.variant ?? 'Classic';
-    const targetDifficulty = launchIntent?.difficulty ?? 'Easy';
-    const forceNew = launchIntent ? !launchIntent.resumeSaved : false;
-
-    loadOrStartVariant(targetVariant, targetDifficulty, {
-      forceNew,
-      seed: launchIntent?.seed,
-      isDaily: launchIntent?.isDaily,
-    });
-  }, [launchIntent, launchNonce, loadOrStartVariant]);
+    handleLaunchIntent(launchIntent);
+  }, [launchIntent, launchNonce]);
 
   useEffect(() => {
     if (
@@ -232,7 +236,7 @@ export function PlayView({
     valuesKeyRef.current = state.values.join('');
   }, [state.values]);
 
-  const handleRequestHint = useCallback(async () => {
+  const handleRequestHint = async () => {
     if (!state.puzzle || state.status !== 'playing' || loading || state.paused || hintLoading) {
       return;
     }
@@ -259,22 +263,19 @@ export function PlayView({
         setHintLoading(false);
       }
     }
-  }, [engine, state.puzzle, state.status, state.values, loading, state.paused, hintLoading]);
+  };
 
   // Declarative keyboard shortcuts via `react-hotkeys-hook` (automatically disabled inside inputs & modals).
   const hotkeysEnabled =
     isActive && !loading && !state.paused && state.status === 'playing' && !menuOpen && !rulesOpen;
   const hotkeyOpts = { enabled: hotkeysEnabled, preventDefault: true, enableOnFormTags: false };
 
-  const moveSelection = useCallback(
-    (dr: number, dc: number) => {
-      const cur = state.selectedCell ?? 0;
-      const r = (Math.floor(cur / 9) + dr + 9) % 9;
-      const c = ((cur % 9) + dc + 9) % 9;
-      dispatch({ type: 'SELECT_CELL', cell: r * 9 + c });
-    },
-    [state.selectedCell],
-  );
+  const moveSelection = (dr: number, dc: number) => {
+    const cur = state.selectedCell ?? 0;
+    const r = (Math.floor(cur / 9) + dr + 9) % 9;
+    const c = ((cur % 9) + dc + 9) % 9;
+    dispatch({ type: 'SELECT_CELL', cell: r * 9 + c });
+  };
 
   useHotkeys('mod+z', () => dispatch({ type: 'UNDO' }), hotkeyOpts);
   useHotkeys('mod+shift+z', () => dispatch({ type: 'REDO' }), hotkeyOpts);
@@ -306,7 +307,7 @@ export function PlayView({
   useHotkeys('left,a', () => moveSelection(0, -1), hotkeyOpts, [moveSelection]);
   useHotkeys('right,d', () => moveSelection(0, 1), hotkeyOpts, [moveSelection]);
 
-  const conflicts = useMemo(() => {
+  const conflicts = (() => {
     if (!state.puzzle) {
       return new Set<number>();
     }
@@ -318,24 +319,20 @@ export function PlayView({
       }
     }
     return base;
-  }, [state.puzzle, state.values, state.activeHint]);
+  })();
 
-  const { hintFocusCells, hintTargetCell } = useMemo(() => {
-    const focus = new Set<number>();
-    let target: number | null = null;
-    const detail = state.activeHint?.detail;
+  const hintFocusCells = new Set<number>();
+  let hintTargetCell: number | null = null;
+  const hintDetail = state.activeHint?.detail;
 
-    if (detail?.kind === 'LogicalPlacement') {
-      for (const c of detail.focus_cells) {
-        focus.add(c);
-      }
-      target = detail.target_cell;
-    } else if (detail?.kind === 'RevealCell') {
-      target = detail.target_cell;
+  if (hintDetail?.kind === 'LogicalPlacement') {
+    for (const c of hintDetail.focus_cells) {
+      hintFocusCells.add(c);
     }
-
-    return { hintFocusCells: focus, hintTargetCell: target };
-  }, [state.activeHint]);
+    hintTargetCell = hintDetail.target_cell;
+  } else if (hintDetail?.kind === 'RevealCell') {
+    hintTargetCell = hintDetail.target_cell;
+  }
 
   const displayedVariant = state.puzzle?.variant ?? variant;
   const displayedDifficulty = state.puzzle?.difficulty ?? difficulty;

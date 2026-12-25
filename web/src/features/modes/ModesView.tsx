@@ -5,7 +5,7 @@
  * the 5-variant menu, live 9×9 board preview, and optional custom-seed form.
  */
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { RadioGroup } from '@ark-ui/react/radio-group';
 import { ArrowLeft, ArrowRight, Hash } from 'lucide-react';
 import type { PlayLaunchIntent } from '@/features/home';
@@ -30,8 +30,8 @@ export function ModesView({ theme, onToggleTheme, onBackHome, onLaunchPlay }: Mo
   const [showSeedForm, setShowSeedForm] = useState(false);
   const [seedText, setSeedText] = useState('');
 
-  const stats = useMemo(() => loadStats(), []);
-  const savedByVariant = useMemo(() => loadAllSavedGames(), []);
+  const [stats] = useState(() => loadStats());
+  const [savedByVariant] = useState(() => loadAllSavedGames());
 
   const activeVariantMeta = VARIANT_LIST.find((v) => v.kind === selectedVariant) ?? VARIANT_LIST[0];
   const savedForVariant = savedByVariant.get(selectedVariant) ?? null;
