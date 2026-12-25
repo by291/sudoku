@@ -1,8 +1,8 @@
 /**
- * Co-located stylesheet for the reusable 9×9 SudokuBoard component.
+ * Co-located CSS Module for the reusable 9×9 SudokuBoard component.
  */
 
-.board-frame {
+.boardFrame {
   position: relative;
   width: 100%;
   max-width: 540px;
@@ -15,7 +15,7 @@
   user-select: none;
 }
 
-.board-grid {
+.boardGrid {
   position: relative;
   z-index: 1;
   display: grid;
@@ -25,7 +25,11 @@
   height: 100%;
 }
 
-.board-svg-overlay {
+.boardGridJigsaw {
+  /* Suppresses standard 3×3 box borders when Jigsaw SVG draws custom region seams */
+}
+
+.boardSvgOverlay {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -34,7 +38,7 @@
   pointer-events: none;
 }
 
-.sudoku-cell {
+.sudokuCell {
   position: relative;
   display: flex;
   align-items: center;
@@ -47,90 +51,108 @@
   transition: background-color 0.12s ease;
 }
 
-.sudoku-cell[data-col='8'] {
+.sudokuCell[data-col='8'] {
   border-right: none;
 }
 
-.sudoku-cell[data-row='8'] {
+.sudokuCell[data-row='8'] {
   border-bottom: none;
 }
 
 /* Standard 3×3 box dividers (suppressed in Jigsaw mode where SVG draws custom borders) */
-.board-grid:not(.board-grid--jigsaw) .sudoku-cell[data-col='2'],
-.board-grid:not(.board-grid--jigsaw) .sudoku-cell[data-col='5'] {
+.boardGrid:not(.boardGridJigsaw) .sudokuCell[data-col='2'],
+.boardGrid:not(.boardGridJigsaw) .sudokuCell[data-col='5'] {
   border-right: 2px solid var(--grid-thick);
 }
 
-.board-grid:not(.board-grid--jigsaw) .sudoku-cell[data-row='2'],
-.board-grid:not(.board-grid--jigsaw) .sudoku-cell[data-row='5'] {
+.boardGrid:not(.boardGridJigsaw) .sudokuCell[data-row='2'],
+.boardGrid:not(.boardGridJigsaw) .sudokuCell[data-row='5'] {
   border-bottom: 2px solid var(--grid-thick);
 }
 
 /* Variant & interactive highlight layering (ordered from lowest to highest visual priority) */
 
-.sudoku-cell[data-jigsaw-region='0'] { background-color: var(--jigsaw-0); }
-.sudoku-cell[data-jigsaw-region='1'] { background-color: var(--jigsaw-1); }
-.sudoku-cell[data-jigsaw-region='2'] { background-color: var(--jigsaw-2); }
-.sudoku-cell[data-jigsaw-region='3'] { background-color: var(--jigsaw-3); }
-.sudoku-cell[data-jigsaw-region='4'] { background-color: var(--jigsaw-4); }
-.sudoku-cell[data-jigsaw-region='5'] { background-color: var(--jigsaw-5); }
-.sudoku-cell[data-jigsaw-region='6'] { background-color: var(--jigsaw-6); }
-.sudoku-cell[data-jigsaw-region='7'] { background-color: var(--jigsaw-7); }
-.sudoku-cell[data-jigsaw-region='8'] { background-color: var(--jigsaw-8); }
+.sudokuCell[data-jigsaw-region='0'] {
+  background-color: var(--jigsaw-0);
+}
+.sudokuCell[data-jigsaw-region='1'] {
+  background-color: var(--jigsaw-1);
+}
+.sudokuCell[data-jigsaw-region='2'] {
+  background-color: var(--jigsaw-2);
+}
+.sudokuCell[data-jigsaw-region='3'] {
+  background-color: var(--jigsaw-3);
+}
+.sudokuCell[data-jigsaw-region='4'] {
+  background-color: var(--jigsaw-4);
+}
+.sudokuCell[data-jigsaw-region='5'] {
+  background-color: var(--jigsaw-5);
+}
+.sudokuCell[data-jigsaw-region='6'] {
+  background-color: var(--jigsaw-6);
+}
+.sudokuCell[data-jigsaw-region='7'] {
+  background-color: var(--jigsaw-7);
+}
+.sudokuCell[data-jigsaw-region='8'] {
+  background-color: var(--jigsaw-8);
+}
 
-.sudoku-cell[data-diagonal='true'] {
+.sudokuCell[data-diagonal='true'] {
   background-color: var(--cell-diagonal-bg);
 }
 
-.sudoku-cell[data-peer='true'] {
+.sudokuCell[data-peer='true'] {
   background-color: var(--cell-peer);
 }
 
-.sudoku-cell[data-knight-peer='true'] {
+.sudokuCell[data-knight-peer='true'] {
   background-color: var(--cell-knight-peer);
 }
 
-.sudoku-cell[data-same-digit='true'] {
+.sudokuCell[data-same-digit='true'] {
   background-color: var(--cell-same-digit);
 }
 
-.sudoku-cell[data-hint-focus='true'] {
+.sudokuCell[data-hint-focus='true'] {
   background-color: var(--accent-jade-soft);
 }
 
-.sudoku-cell[data-overlay-tone='primary'] {
+.sudokuCell[data-overlay-tone='primary'] {
   background-color: var(--accent-primary-soft);
 }
 
-.sudoku-cell[data-overlay-tone='secondary'] {
+.sudokuCell[data-overlay-tone='secondary'] {
   background-color: var(--accent-gold-soft);
 }
 
-.sudoku-cell[data-overlay-tone='target'] {
+.sudokuCell[data-overlay-tone='target'] {
   background-color: var(--accent-jade-soft);
 }
 
-.sudoku-cell[data-overlay-tone='focus'] {
+.sudokuCell[data-overlay-tone='focus'] {
   background-color: var(--accent-violet-soft);
 }
 
-.sudoku-cell[data-selected='true'] {
+.sudokuCell[data-selected='true'] {
   background-color: var(--cell-selected);
   box-shadow: inset 0 0 0 2px var(--accent-primary);
   z-index: 2;
 }
 
-.sudoku-cell[data-hint-target='true'] {
+.sudokuCell[data-hint-target='true'] {
   box-shadow: inset 0 0 0 2.5px var(--accent-jade);
   z-index: 2;
 }
 
-.sudoku-cell[data-conflict='true'] {
+.sudokuCell[data-conflict='true'] {
   background-color: var(--accent-crimson-soft);
 }
 
 /* Corner diamond marker making Anti-Knight peers visually self-explanatory */
-.knight-dot {
+.knightDot {
   position: absolute;
   right: 4px;
   top: 4px;
@@ -143,26 +165,26 @@
   pointer-events: none;
 }
 
-.cell-value {
+.cellValue {
   font-size: clamp(19px, 3.6vw, 29px);
   line-height: 1;
   font-weight: 500;
   color: var(--ink-user);
 }
 
-.cell-value--given {
+.cellValueGiven {
   font-weight: 700;
   color: var(--ink-primary);
 }
 
-.cell-value--conflict {
+.cellValueConflict {
   color: var(--accent-crimson);
   font-weight: 700;
 }
 
 /* 3×3 candidate pencil-mark subgrid */
 
-.cell-notes {
+.cellNotes {
   width: 100%;
   height: 100%;
   display: grid;
@@ -174,11 +196,11 @@
 }
 
 /* Dedicated top offset in Killer mode so candidate `1` never collides with top-left sum badges */
-.cell-notes--killer {
+.cellNotesKiller {
   padding: 23% 10% 8% 10%;
 }
 
-.cell-note-digit {
+.cellNoteDigit {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -196,32 +218,32 @@
   pointer-events: none;
 }
 
-.cell-note-digit.is-interactive {
+.cellNoteDigitInteractive {
   pointer-events: auto;
   cursor: pointer;
 }
 
-.cell-note-digit.is-interactive:hover {
+.cellNoteDigitInteractive:hover {
   background: var(--accent-primary-soft);
   color: var(--accent-primary);
 }
 
-.cell-note-digit[data-tone='focus'] {
+.cellNoteDigit[data-tone='focus'] {
   background: var(--accent-primary);
   color: #ffffff;
 }
 
-.cell-note-digit[data-tone='strong'] {
+.cellNoteDigit[data-tone='strong'] {
   background: var(--accent-gold);
   color: #ffffff;
 }
 
-.cell-note-digit[data-tone='answer'] {
+.cellNoteDigit[data-tone='answer'] {
   background: var(--accent-jade);
   color: #ffffff;
 }
 
-.cell-note-digit[data-tone='eliminate'] {
+.cellNoteDigit[data-tone='eliminate'] {
   background: var(--accent-crimson-soft);
   color: var(--accent-crimson);
   text-decoration: line-through;

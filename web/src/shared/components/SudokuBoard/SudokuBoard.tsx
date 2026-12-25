@@ -10,7 +10,7 @@ import { useMemo } from 'react';
 import { getKnightPeers, getPeerCells } from '@/shared/rules/conflicts';
 import type { Cage, VariantKind } from '@/shared/types/sudoku';
 import { BoardSvgOverlay } from './BoardSvgOverlay';
-import './SudokuBoard.css';
+import styles from './SudokuBoard.module.css';
 
 export interface CandidateHighlight {
   cell: number;
@@ -94,8 +94,8 @@ export function SudokuBoard({
   const selectedValue = selectedCell !== null ? values[selectedCell] : 0;
 
   return (
-    <div className="board-frame" role="grid" aria-label="9×9 数独棋盘">
-      <div className={`board-grid ${variant === 'Jigsaw' ? 'board-grid--jigsaw' : ''}`}>
+    <div className={styles.boardFrame} role="grid" aria-label="9×9 数独棋盘">
+      <div className={`${styles.boardGrid} ${variant === 'Jigsaw' ? styles.boardGridJigsaw : ''}`}>
         {Array.from({ length: 81 }, (_, cell) => {
           const row = Math.floor(cell / 9);
           const col = cell % 9;
@@ -120,6 +120,7 @@ export function SudokuBoard({
           return (
             <div
               key={cell}
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- CSS Grid 9x9 board uses ARIA gridcell semantics
               role="gridcell"
               tabIndex={isSelected ? 0 : -1}
               data-testid={`cell-${cell}`}
@@ -135,15 +136,21 @@ export function SudokuBoard({
               data-hint-focus={String(isHintFocus)}
               data-hint-target={String(isHintTarget)}
               data-overlay-tone={overlayTone}
-              className="sudoku-cell"
+              className={styles.sudokuCell}
               onClick={() => onSelectCell?.(cell)}
+              onKeyDown={(ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                  ev.preventDefault();
+                  onSelectCell?.(cell);
+                }
+              }}
             >
-              {isKnightPeer && <span className="knight-dot" aria-hidden="true" />}
+              {isKnightPeer && <span className={styles.knightDot} aria-hidden="true" />}
 
               {val !== 0 ? (
                 <span
-                  className={`cell-value ${isGiven ? 'cell-value--given' : ''} ${
-                    isConflict ? 'cell-value--conflict' : ''
+                  className={`${styles.cellValue} ${isGiven ? styles.cellValueGiven : ''} ${
+                    isConflict ? styles.cellValueConflict : ''
                   }`}
                 >
                   {val}
@@ -151,7 +158,10 @@ export function SudokuBoard({
               ) : (
                 <div
                   data-testid={`cell-notes-${cell}`}
-                  className={`cell-notes ${variant === 'Killer' ? 'cell-notes--killer' : ''}`}
+                  data-killer-notes={variant === 'Killer' ? 'true' : undefined}
+                  className={`${styles.cellNotes} ${
+                    variant === 'Killer' ? styles.cellNotesKiller : ''
+                  }`}
                 >
                   {DIGITS.map((d) => {
                     const active = (noteMask & (1 << (d - 1))) !== 0;
@@ -167,7 +177,9 @@ export function SudokuBoard({
                         type="button"
                         data-testid={`cand-${cell}-${d}`}
                         data-tone={tone}
-                        className={`cell-note-digit ${interactiveCandidates ? 'is-interactive' : ''}`}
+                        className={`${styles.cellNoteDigit} ${
+                          interactiveCandidates ? styles.cellNoteDigitInteractive : ''
+                        }`}
                         onClick={(ev) => {
                           if (!interactiveCandidates) {
                             return;
@@ -187,12 +199,7 @@ export function SudokuBoard({
         })}
       </div>
 
-      <BoardSvgOverlay
-        variant={variant}
-        regions={regions}
-        cages={cages}
-        links={overlay?.links}
-      />
+      <BoardSvgOverlay variant={variant} regions={regions} cages={cages} links={overlay?.links} />
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { SudokuBoard } from './SudokuBoard';
 
 function empty81(): number[] {
-  return new Array(81).fill(0);
+  return Array.from({ length: 81 }, () => 0);
 }
 
 describe('SudokuBoard (DOM + SVG variant & academy overlays)', () => {
@@ -28,7 +28,7 @@ describe('SudokuBoard (DOM + SVG variant & academy overlays)', () => {
     expect(screen.getByTestId('killer-cage-0')).toBeInTheDocument();
     expect(screen.getByTestId('killer-sum-0')).toHaveTextContent('14');
     expect(screen.getByTestId('killer-sum-1')).toHaveTextContent('11');
-    expect(screen.getByTestId('cell-notes-0')).toHaveClass('cell-notes--killer');
+    expect(screen.getByTestId('cell-notes-0')).toHaveAttribute('data-killer-notes', 'true');
   });
 
   it('renders Jigsaw custom region borders and Diagonal axes overlay', () => {

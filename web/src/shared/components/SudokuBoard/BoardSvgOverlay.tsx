@@ -10,6 +10,7 @@
 
 import type { Cage, VariantKind } from '@/shared/types/sudoku';
 import type { ChainLink } from './SudokuBoard';
+import styles from './SudokuBoard.module.css';
 
 interface BoardSvgOverlayProps {
   variant: VariantKind;
@@ -121,7 +122,7 @@ function anchorPoint(cell: number, digit?: number): { x: number; y: number } {
 
 export function BoardSvgOverlay({ variant, regions, cages, links }: BoardSvgOverlayProps) {
   return (
-    <svg className="board-svg-overlay" viewBox="0 0 900 900" aria-hidden="true">
+    <svg className={styles.boardSvgOverlay} viewBox="0 0 900 900" aria-hidden="true">
       {variant === 'Diagonal' && (
         <g data-testid="diagonal-axes" opacity={0.42}>
           <line
