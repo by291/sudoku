@@ -1,0 +1,384 @@
+/**
+ * Co-located stylesheet for the NineGrid Home Lobby and Difficulty Picker Modal.
+ */
+
+.home-container {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding-top: 8px;
+}
+
+/* Hero split: Featured Daily Challenge + Resume / Quick Stats */
+
+.home-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.daily-hero-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px 30px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-surface-alt) 100%);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.daily-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+}
+
+.daily-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.daily-hero-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(24px, 3vw, 30px);
+  line-height: 1.2;
+}
+
+.daily-hero-desc {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-secondary);
+  line-height: 1.6;
+}
+
+.daily-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.daily-hero-art {
+  width: 124px;
+  height: 124px;
+  flex-shrink: 0;
+}
+
+.resume-hero-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 26px;
+  border-radius: 22px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.resume-card-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.resume-card-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.resume-card-meta {
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg-surface-alt);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-primary);
+  transition: width 0.25s ease;
+}
+
+.progress-fill--jade {
+  background: var(--accent-jade);
+}
+
+/* 5-variant gallery */
+
+.home-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.home-section-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.home-section-sub {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.gallery-card {
+  position: relative;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.gallery-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-board);
+}
+
+.gallery-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.variant-artwork {
+  width: 68px;
+  height: 68px;
+  display: block;
+}
+
+.gallery-saved-dot {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
+.gallery-card-name {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.gallery-card-rule {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+/* Academy editorial banner */
+
+.academy-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 24px 28px;
+  border-radius: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.academy-banner-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+  flex: 1;
+}
+
+.academy-banner-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.academy-banner-desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+
+/* Difficulty picker modal */
+
+.modal-variant-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.modal-artwork-mini .variant-artwork {
+  width: 52px;
+  height: 52px;
+}
+
+.modal-resume-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--accent-primary);
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+  text-align: left;
+}
+
+.modal-resume-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.modal-resume-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.modal-resume-meta {
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.modal-diff-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal-diff-row {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.modal-diff-row:hover {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+}
+
+.modal-diff-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.modal-diff-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+}
+
+.modal-diff-stats {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.modal-seed-footer {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.text-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  padding: 4px 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.text-link-btn:hover {
+  color: var(--accent-primary);
+}
+
+.modal-seed-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.seed-select {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-board);
+  font-size: 13px;
+}
+
+@media (max-width: 820px) {
+  .home-hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .daily-hero-card {
+    padding: 22px 20px;
+  }
+
+  .daily-hero-art {
+    width: 88px;
+    height: 88px;
+  }
+}
