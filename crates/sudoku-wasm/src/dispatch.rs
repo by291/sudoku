@@ -1,97 +1,59 @@
-//! Pure-Rust JSON request/response dispatchers bridging the Web Worker to `sudoku-core`.
+//! Pure-Rust typed request/response dispatchers bridging `sudoku-wasm` to `sudoku-core`.
 //!
-//! Contains zero `unsafe` code so all request validation and serialization round-trips can be
-//! verified natively with `cargo test -p sudoku-wasm`.
+//! Contains zero `unsafe` code and zero JS runtime dependencies so every constraint guard
+//! and serialization round-trip runs natively via `cargo test -p sudoku-wasm`.
 
 use serde::{Deserialize, Serialize};
 use sudoku_core::{
-    Cage, ConstraintSet, Difficulty, Puzzle, VariantKind, count_solutions, generate_puzzle,
-    get_hint, grade_puzzle, serde_board, serde_opt_board, solve_with_stats,
+    Cage, ConstraintSet, Difficulty, DifficultyReport, Hint, Puzzle, VariantKind, count_solutions,
+    generate_puzzle, get_hint, grade_puzzle, serde_board, serde_opt_board, solve_with_stats,
 };
 
-/// Uniform JSON response envelope consumed by the TypeScript WASM bridge.
-#[derive(Serialize)]
-struct ApiResponse<T: Serialize> {
-    ok: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    data: Option<T>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    error: Option<String>,
+#[derive(Debug, Deserialize)]
+pub struct GenerateRequest {
+    pub variant: VariantKind,
+    pub difficulty: Difficulty,
+    pub seed: u64,
 }
 
-#[derive(Deserialize)]
-struct GenerateRequest {
-    variant: VariantKind,
-    difficulty: Difficulty,
-    seed: u64,
-}
-
-#[derive(Deserialize)]
-struct GradeRequest {
-    variant: VariantKind,
+#[derive(Debug, Deserialize)]
+pub struct GradeRequest {
+    pub variant: VariantKind,
     #[serde(with = "serde_board")]
-    givens: [u8; 81],
+    pub givens: [u8; 81],
     #[serde(default, with = "serde_opt_board")]
-    regions: Option<[u8; 81]>,
+    pub regions: Option<[u8; 81]>,
     #[serde(default)]
-    cages: Vec<Cage>,
+    pub cages: Vec<Cage>,
 }
 
-#[derive(Deserialize)]
-struct HintRequest {
-    puzzle: Puzzle,
+#[derive(Debug, Deserialize)]
+pub struct HintRequest {
+    pub puzzle: Puzzle,
     #[serde(with = "serde_board")]
-    current_board: [u8; 81],
+    pub current_board: [u8; 81],
 }
 
-#[derive(Deserialize)]
-struct SolveRequest {
-    variant: VariantKind,
+#[derive(Debug, Deserialize)]
+pub struct SolveRequest {
+    pub variant: VariantKind,
     #[serde(with = "serde_board")]
-    board: [u8; 81],
+    pub board: [u8; 81],
     #[serde(default, with = "serde_opt_board")]
-    regions: Option<[u8; 81]>,
+    pub regions: Option<[u8; 81]>,
     #[serde(default)]
-    cages: Vec<Cage>,
+    pub cages: Vec<Cage>,
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct SolveResponse {
-    solution: Option<Vec<u8>>,
-    solution_count: usize,
-}
-
-fn ok_json<T: Serialize>(data: T) -> String {
-    serde_json::to_string(&ApiResponse {
-        ok: true,
-        data: Some(data),
-        error: None,
-    })
-    .unwrap_or_else(|e| err_json(format!("serialization error: {e}")))
-}
-
-pub(crate) fn err_json(msg: impl Into<String>) -> String {
-    serde_json::to_string(&ApiResponse::<()> {
-        ok: false,
-        data: None,
-        error: Some(msg.into()),
-    })
-    .unwrap_or_else(|_| r#"{"ok":false,"error":"fatal json error"}"#.to_string())
-}
-
-/// Dispatches a JSON puzzle generation request.
-pub fn handle_generate_json(input: &str) -> String {
-    let req: GenerateRequest = match serde_json::from_str(input) {
-        Ok(r) => r,
-        Err(e) => return err_json(format!("invalid generate request: {e}")),
-    };
-
-    ok_json(generate_puzzle(req.variant, req.difficulty, req.seed))
+pub struct SolveResponse {
+    pub solution: Option<Vec<u8>>,
+    pub solution_count: usize,
 }
 
 /// Validates variant-specific constraint payloads before constructing `ConstraintSet`,
-/// returning a clean JSON error instead of panicking inside WASM.
+/// returning a clean error string instead of panicking inside WASM.
 fn validate_variant_constraints(
     variant: VariantKind,
     regions: Option<&[u8; 81]>,
@@ -129,18 +91,15 @@ fn validate_variant_constraints(
     Ok(())
 }
 
-/// Dispatches a JSON difficulty grading request.
-pub fn handle_grade_json(input: &str) -> String {
-    let req: GradeRequest = match serde_json::from_str(input) {
-        Ok(r) => r,
-        Err(e) => return err_json(format!("invalid grade request: {e}")),
-    };
+/// Dispatches a typed puzzle generation request.
+pub fn dispatch_generate(req: GenerateRequest) -> Puzzle {
+    generate_puzzle(req.variant, req.difficulty, req.seed)
+}
 
-    if let Err(msg) = validate_variant_constraints(req.variant, req.regions.as_ref(), &req.cages) {
-        return err_json(msg);
-    }
-
-    ok_json(grade_puzzle(
+/// Dispatches a validated difficulty grading request.
+pub fn dispatch_grade(req: GradeRequest) -> Result<DifficultyReport, String> {
+    validate_variant_constraints(req.variant, req.regions.as_ref(), &req.cages)?;
+    Ok(grade_puzzle(
         req.variant,
         &req.givens,
         req.regions.as_ref(),
@@ -148,34 +107,19 @@ pub fn handle_grade_json(input: &str) -> String {
     ))
 }
 
-/// Dispatches a JSON stateless hint request.
-pub fn handle_hint_json(input: &str) -> String {
-    let req: HintRequest = match serde_json::from_str(input) {
-        Ok(r) => r,
-        Err(e) => return err_json(format!("invalid hint request: {e}")),
-    };
-
-    if let Err(msg) = validate_variant_constraints(
+/// Dispatches a validated stateless hint request.
+pub fn dispatch_hint(req: HintRequest) -> Result<Hint, String> {
+    validate_variant_constraints(
         req.puzzle.variant,
         req.puzzle.regions.as_ref(),
         &req.puzzle.cages,
-    ) {
-        return err_json(msg);
-    }
-
-    ok_json(get_hint(&req.puzzle, &req.current_board))
+    )?;
+    Ok(get_hint(&req.puzzle, &req.current_board))
 }
 
-/// Dispatches a JSON exact solve & uniqueness check request (`solutionCount` in `{0, 1, 2}`).
-pub fn handle_solve_json(input: &str) -> String {
-    let req: SolveRequest = match serde_json::from_str(input) {
-        Ok(r) => r,
-        Err(e) => return err_json(format!("invalid solve request: {e}")),
-    };
-
-    if let Err(msg) = validate_variant_constraints(req.variant, req.regions.as_ref(), &req.cages) {
-        return err_json(msg);
-    }
+/// Dispatches a validated exact solve & uniqueness check request (`solutionCount` in `{0, 1, 2}`).
+pub fn dispatch_solve(req: SolveRequest) -> Result<SolveResponse, String> {
+    validate_variant_constraints(req.variant, req.regions.as_ref(), &req.cages)?;
 
     let cs = ConstraintSet::from_variant(req.variant, req.regions.as_ref(), &req.cages);
     let solution_count = count_solutions(&req.board, &cs, 2);
@@ -185,7 +129,7 @@ pub fn handle_solve_json(input: &str) -> String {
         None
     };
 
-    ok_json(SolveResponse {
+    Ok(SolveResponse {
         solution,
         solution_count,
     })
@@ -193,88 +137,86 @@ pub fn handle_solve_json(input: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{handle_generate_json, handle_grade_json, handle_hint_json, handle_solve_json};
-    use serde_json::Value;
+    use super::{
+        GenerateRequest, GradeRequest, HintRequest, SolveRequest, dispatch_generate,
+        dispatch_grade, dispatch_hint, dispatch_solve,
+    };
+    use sudoku_core::{Cage, Difficulty, VariantKind};
 
     #[test]
-    fn test_json_abi_round_trip_and_errors() {
-        let gen_out = handle_generate_json(
-            r#"{"variant":"Killer","difficulty":"Medium","seed":20261225}"#,
-        );
-        let gen_val: Value = serde_json::from_str(&gen_out).expect("valid json");
-        assert_eq!(gen_val["ok"], true);
-        assert_eq!(gen_val["data"]["variant"], "Killer");
-        assert_eq!(gen_val["data"]["difficulty"], "Medium");
-        assert_eq!(gen_val["data"]["report"]["tier"], "Medium");
-
-        let hint_req = serde_json::json!({
-            "puzzle": gen_val["data"],
-            "current_board": gen_val["data"]["givens"]
+    fn test_dispatch_round_trip_killer() {
+        let puzzle = dispatch_generate(GenerateRequest {
+            variant: VariantKind::Killer,
+            difficulty: Difficulty::Medium,
+            seed: 20261225,
         });
-        let hint_out = handle_hint_json(&hint_req.to_string());
-        let hint_val: Value = serde_json::from_str(&hint_out).expect("valid json");
-        assert_eq!(hint_val["ok"], true);
-        assert!(hint_val["data"]["detail"]["kind"].is_string());
+        assert_eq!(puzzle.variant, VariantKind::Killer);
+        assert_eq!(puzzle.difficulty, Difficulty::Medium);
+        assert_eq!(puzzle.report.tier, Difficulty::Medium);
 
-        let solve_req = serde_json::json!({
-            "variant": "Killer",
-            "board": gen_val["data"]["givens"],
-            "cages": gen_val["data"]["cages"]
-        });
-        let solve_out = handle_solve_json(&solve_req.to_string());
-        let solve_val: Value = serde_json::from_str(&solve_out).expect("valid json");
-        assert_eq!(solve_val["ok"], true);
-        assert_eq!(solve_val["data"]["solutionCount"], 1);
-        assert_eq!(solve_val["data"]["solution"], gen_val["data"]["solution"]);
+        let hint = dispatch_hint(HintRequest {
+            current_board: puzzle.givens,
+            puzzle: puzzle.clone(),
+        })
+        .expect("hint succeeds");
+        let hint_json = serde_json::to_value(&hint).expect("serializable hint");
+        assert!(hint_json["detail"]["kind"].is_string());
 
-        let grade_req = serde_json::json!({
-            "variant": "Killer",
-            "givens": gen_val["data"]["givens"],
-            "cages": gen_val["data"]["cages"]
-        });
-        let grade_out = handle_grade_json(&grade_req.to_string());
-        let grade_val: Value = serde_json::from_str(&grade_out).expect("valid json");
-        assert_eq!(grade_val["ok"], true);
-        assert_eq!(grade_val["data"]["tier"], "Medium");
+        let solved = dispatch_solve(SolveRequest {
+            variant: VariantKind::Killer,
+            board: puzzle.givens,
+            regions: None,
+            cages: puzzle.cages.clone(),
+        })
+        .expect("solve succeeds");
+        assert_eq!(solved.solution_count, 1);
+        assert_eq!(solved.solution, Some(puzzle.solution.to_vec()));
 
-        let bad_out = handle_generate_json("{broken");
-        let bad_val: Value = serde_json::from_str(&bad_out).expect("valid error json");
-        assert_eq!(bad_val["ok"], false);
-        assert!(bad_val["error"].is_string());
+        let report = dispatch_grade(GradeRequest {
+            variant: VariantKind::Killer,
+            givens: puzzle.givens,
+            regions: None,
+            cages: puzzle.cages,
+        })
+        .expect("grade succeeds");
+        assert_eq!(report.tier, Difficulty::Medium);
     }
 
     #[test]
-    fn test_invalid_variant_payloads_return_json_error_without_panicking() {
-        let empty = vec![0u8; 81];
+    fn test_invalid_variant_payloads_return_clean_errors() {
+        let empty = [0u8; 81];
 
-        // 1. Jigsaw missing `regions` must return JSON error instead of panicking.
-        let jigsaw_missing = serde_json::json!({
-            "variant": "Jigsaw",
-            "board": empty,
-            "regions": null,
-            "cages": []
-        });
-        let res1: Value = serde_json::from_str(&handle_solve_json(&jigsaw_missing.to_string())).unwrap();
-        assert_eq!(res1["ok"], false);
+        assert!(
+            dispatch_solve(SolveRequest {
+                variant: VariantKind::Jigsaw,
+                board: empty,
+                regions: None,
+                cages: vec![],
+            })
+            .is_err()
+        );
 
-        // 2. Jigsaw with out-of-range region id (9) must return JSON error.
-        let bad_regions = vec![9u8; 81];
-        let jigsaw_bad_id = serde_json::json!({
-            "variant": "Jigsaw",
-            "givens": empty,
-            "regions": bad_regions,
-            "cages": []
-        });
-        let res2: Value = serde_json::from_str(&handle_grade_json(&jigsaw_bad_id.to_string())).unwrap();
-        assert_eq!(res2["ok"], false);
+        assert!(
+            dispatch_grade(GradeRequest {
+                variant: VariantKind::Jigsaw,
+                givens: empty,
+                regions: Some([9u8; 81]),
+                cages: vec![],
+            })
+            .is_err()
+        );
 
-        // 3. Killer with out-of-bounds cage cell index (99) must return JSON error.
-        let killer_bad_cell = serde_json::json!({
-            "variant": "Killer",
-            "board": empty,
-            "cages": [{ "cells": [0, 99], "sum": 10 }]
-        });
-        let res3: Value = serde_json::from_str(&handle_solve_json(&killer_bad_cell.to_string())).unwrap();
-        assert_eq!(res3["ok"], false);
+        assert!(
+            dispatch_solve(SolveRequest {
+                variant: VariantKind::Killer,
+                board: empty,
+                regions: None,
+                cages: vec![Cage {
+                    cells: vec![0, 99],
+                    sum: 10,
+                }],
+            })
+            .is_err()
+        );
     }
 }
