@@ -12,13 +12,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { initSync, solve_puzzle } from '@/services/engine/pkg/sudoku_wasm';
+import { ACADEMY_LESSON_COUNT } from '@/shared/constants/academy';
 import type { SolveResult } from '@/shared/types/sudoku';
 import { ACADEMY_LESSONS } from './index';
 import { computeStandardCandidateMasks, parseBoardString } from './types';
 
 describe('Techniques Academy mathematical validation (real wasm-bindgen Rust solver)', () => {
   it('validates all 14 lessons, 4 tier counts, and all 28 demo/drill boards against sudoku_wasm_bg.wasm', () => {
-    expect(ACADEMY_LESSONS.length).toBe(14);
+    expect(ACADEMY_LESSONS.length).toBe(ACADEMY_LESSON_COUNT);
 
     const tierCounts = {
       beginner: ACADEMY_LESSONS.filter((l) => l.tier === 'beginner').length,

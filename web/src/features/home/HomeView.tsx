@@ -6,9 +6,8 @@
  * - Right: 2D-rotated tactile 9×9 Sudoku board with live peer & same-digit hover highlighting.
  */
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { ACADEMY_LESSONS } from '@/features/academy/data';
 import {
   computeDailySeed,
   formatClock,
@@ -18,6 +17,7 @@ import {
 } from '@/features/play/model/dailySeed';
 import { loadPrimarySavedGame } from '@/features/play/model/storage';
 import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeToggleButton';
+import { ACADEMY_LESSON_COUNT } from '@/shared/constants/academy';
 import { DIFFICULTY_META, VARIANT_LIST } from '@/shared/constants/variants';
 import type { Difficulty, VariantKind } from '@/shared/types/sudoku';
 import styles from './HomeView.module.css';
@@ -37,6 +37,10 @@ interface HomeViewProps {
   onOpenModes: () => void;
   onOpenAcademy: () => void;
   onOpenRecords: () => void;
+  onPrefetchModes?: () => void;
+  onPrefetchPlay?: () => void;
+  onPrefetchAcademy?: () => void;
+  onPrefetchRecords?: () => void;
 }
 
 const HERO_BOARD: readonly number[] = [
@@ -54,12 +58,16 @@ export function HomeView({
   onOpenModes,
   onOpenAcademy,
   onOpenRecords,
+  onPrefetchModes,
+  onPrefetchPlay,
+  onPrefetchAcademy,
+  onPrefetchRecords,
 }: HomeViewProps) {
   const [activeCell, setActiveCell] = useState<number>(40);
 
-  const today = useMemo(() => todayDateString(), []);
-  const dailyFeature = useMemo(() => getDailyFeaturedVariant(today), [today]);
-  const primarySaved = useMemo(() => loadPrimarySavedGame(), []);
+  const [today] = useState(() => todayDateString());
+  const [primarySaved] = useState(() => loadPrimarySavedGame());
+  const dailyFeature = getDailyFeaturedVariant(today);
 
   const savedVariantName = primarySaved
     ? (VARIANT_LIST.find((v) => v.kind === primarySaved.puzzle.variant)?.name ?? '')
@@ -108,7 +116,13 @@ export function HomeView({
           <div className={styles.ctaStack}>
             {primarySaved ? (
               <>
-                <button type="button" className={styles.btnPrimary} onClick={handleResume}>
+                <button
+                  type="button"
+                  className={styles.btnPrimary}
+                  onPointerEnter={onPrefetchPlay}
+                  onFocus={onPrefetchPlay}
+                  onClick={handleResume}
+                >
                   <span className={styles.btnCopy}>
                     <span className={styles.btnMain}>继续游戏</span>
                     <span className={styles.btnSub}>
@@ -119,13 +133,25 @@ export function HomeView({
                   <ArrowRight size={17} />
                 </button>
 
-                <button type="button" className={styles.btnSecondary} onClick={onOpenModes}>
+                <button
+                  type="button"
+                  className={styles.btnSecondary}
+                  onPointerEnter={onPrefetchModes}
+                  onFocus={onPrefetchModes}
+                  onClick={onOpenModes}
+                >
                   <span>新游戏</span>
                   <ArrowRight size={16} className={styles.arrowMuted} />
                 </button>
               </>
             ) : (
-              <button type="button" className={styles.btnPrimary} onClick={onOpenModes}>
+              <button
+                type="button"
+                className={styles.btnPrimary}
+                onPointerEnter={onPrefetchModes}
+                onFocus={onPrefetchModes}
+                onClick={onOpenModes}
+              >
                 <span className={styles.btnMain}>开始游戏</span>
                 <ArrowRight size={17} />
               </button>
@@ -133,7 +159,13 @@ export function HomeView({
           </div>
 
           <nav className={styles.linkList} aria-label="主菜单">
-            <button type="button" className={styles.linkRow} onClick={handleStartDaily}>
+            <button
+              type="button"
+              className={styles.linkRow}
+              onPointerEnter={onPrefetchPlay}
+              onFocus={onPrefetchPlay}
+              onClick={handleStartDaily}
+            >
               <span className={styles.linkLabel}>
                 今日挑战
                 <span className={styles.dailyDot} aria-hidden="true" />
@@ -143,12 +175,24 @@ export function HomeView({
               </span>
             </button>
 
-            <button type="button" className={styles.linkRow} onClick={onOpenAcademy}>
+            <button
+              type="button"
+              className={styles.linkRow}
+              onPointerEnter={onPrefetchAcademy}
+              onFocus={onPrefetchAcademy}
+              onClick={onOpenAcademy}
+            >
               <span>技巧学院</span>
-              <span className={styles.linkMeta}>{ACADEMY_LESSONS.length} 课</span>
+              <span className={styles.linkMeta}>{ACADEMY_LESSON_COUNT} 课</span>
             </button>
 
-            <button type="button" className={styles.linkRow} onClick={onOpenRecords}>
+            <button
+              type="button"
+              className={styles.linkRow}
+              onPointerEnter={onPrefetchRecords}
+              onFocus={onPrefetchRecords}
+              onClick={onOpenRecords}
+            >
               <span>我的纪录</span>
               <ArrowRight size={15} className={styles.arrowMuted} />
             </button>

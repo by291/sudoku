@@ -1,16 +1,15 @@
 /**
  * Root NineGrid application powered by `react-router` (`HashRouter`) and Zustand (`useAppStore`).
  *
- * Routes:
- * - `/`                  -> Full-bleed Home Main Menu
- * - `/modes`             -> Dedicated 5-Variant & Difficulty Selector
- * - `/play`              -> Distraction-free Zen Play Screen (kept mounted once entered)
- * - `/academy`           -> Illustrated Techniques Academy Hub
- * - `/academy/:lessonId` -> Centered Single-Lesson Walkthrough & Drill
- * - `/records`           -> Visual Personal Records & Mastery Ledger
+ * Route-level code splitting strategy (zero-flicker):
+ * - `HomeView` is bundled eagerly so initial landing on `#/` renders immediately with zero suspense.
+ * - Secondary screens (`Modes`, `Play`, `AcademyHub`, `LessonDetail`, `Records`) are lazy-loaded
+ *   and warmed on menu hover/focus.
+ * - Route transitions run inside React 19 `startTransition`, keeping the current screen painted
+ *   until the destination chunk resolves so users never see a blank flash or loading flicker.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, startTransition, Suspense, useEffect, useState } from 'react';
 import {
   HashRouter,
   Navigate,
@@ -20,13 +19,25 @@ import {
   useNavigate,
   useParams,
 } from 'react-router';
-import { AcademyHubView, LessonDetailView } from '@/features/academy';
 import { HomeView, type PlayLaunchIntent } from '@/features/home';
-import { ModesView } from '@/features/modes';
-import { PlayView } from '@/features/play';
-import { RecordsView } from '@/features/records';
 import type { EngineClient } from '@/services/engine';
 import { useAppStore } from './store';
+
+const preloadModesView = () => import('@/features/modes/ModesView');
+const preloadPlayView = () => import('@/features/play/PlayView');
+const preloadAcademyHubView = () => import('@/features/academy/AcademyHubView');
+const preloadLessonDetailView = () => import('@/features/academy/LessonDetailView');
+const preloadRecordsView = () => import('@/features/records/RecordsView');
+
+const ModesView = lazy(() => preloadModesView().then((m) => ({ default: m.ModesView })));
+const PlayView = lazy(() => preloadPlayView().then((m) => ({ default: m.PlayView })));
+const AcademyHubView = lazy(() =>
+  preloadAcademyHubView().then((m) => ({ default: m.AcademyHubView })),
+);
+const LessonDetailView = lazy(() =>
+  preloadLessonDetailView().then((m) => ({ default: m.LessonDetailView })),
+);
+const RecordsView = lazy(() => preloadRecordsView().then((m) => ({ default: m.RecordsView })));
 
 export interface AppProps {
   engine?: EngineClient;
@@ -38,14 +49,20 @@ function LessonRouteWrapper() {
   const theme = useAppStore((s) => s.theme);
   const toggleTheme = useAppStore((s) => s.toggleTheme);
 
+  const navigateSmooth = (to: string) => {
+    startTransition(() => {
+      void navigate(to);
+    });
+  };
+
   return (
     <LessonDetailView
       key={lessonId}
       lessonId={lessonId}
       theme={theme}
       onToggleTheme={toggleTheme}
-      onBackToHub={() => navigate('/academy')}
-      onNavigateLesson={(id) => navigate(`/academy/${encodeURIComponent(id)}`)}
+      onBackToHub={() => navigateSmooth('/academy')}
+      onNavigateLesson={(id) => navigateSmooth(`/academy/${encodeURIComponent(id)}`)}
     />
   );
 }
@@ -76,90 +93,107 @@ function AppShell({ engine }: AppProps) {
     }
   }, [location.pathname]);
 
-  const handleLaunchPlay = useCallback(
-    (intent: PlayLaunchIntent) => {
+  const navigateSmooth = (to: string) => {
+    startTransition(() => {
+      void navigate(to);
+    });
+  };
+
+  const handleLaunchPlay = (intent: PlayLaunchIntent) => {
+    void preloadPlayView();
+    startTransition(() => {
       setLaunchIntent(intent);
       setLaunchNonce((n) => n + 1);
       setPlayMounted(true);
-      navigate('/play');
-    },
-    [navigate],
-  );
+      void navigate('/play');
+    });
+  };
 
   return (
     <div className="app-shell">
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <HomeView
-              theme={theme}
-              onToggleTheme={toggleTheme}
-              onLaunchPlay={handleLaunchPlay}
-              onOpenModes={() => navigate('/modes')}
-              onOpenAcademy={() => navigate('/academy')}
-              onOpenRecords={() => navigate('/records')}
-            />
-          }
-        />
-
-        <Route
-          path="/modes"
-          element={
-            <ModesView
-              theme={theme}
-              onToggleTheme={toggleTheme}
-              onBackHome={() => navigate('/')}
-              onLaunchPlay={handleLaunchPlay}
-            />
-          }
-        />
-
-        <Route path="/play" element={null} />
-
-        <Route
-          path="/academy"
-          element={
-            <AcademyHubView
-              theme={theme}
-              onToggleTheme={toggleTheme}
-              onBackHome={() => navigate('/')}
-              onSelectLesson={(lessonId) => navigate(`/academy/${encodeURIComponent(lessonId)}`)}
-            />
-          }
-        />
-
-        <Route path="/academy/:lessonId" element={<LessonRouteWrapper />} />
-
-        <Route
-          path="/records"
-          element={
-            <RecordsView
-              theme={theme}
-              onToggleTheme={toggleTheme}
-              onBackHome={() => navigate('/')}
-              onOpenAcademy={() => navigate('/academy')}
-            />
-          }
-        />
-
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-
-      {/* Keep PlayView mounted once entered so bouncing to Home/Academy preserves live edits & pauses timer */}
-      {playMounted && (
-        <div className={`tab-panel ${isPlayRoute ? '' : 'is-hidden'}`} hidden={!isPlayRoute}>
-          <PlayView
-            launchIntent={launchIntent}
-            launchNonce={launchNonce}
-            isActive={isPlayRoute}
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onBackHome={() => navigate('/')}
-            engine={engine}
+      <Suspense fallback={null}>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <HomeView
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onLaunchPlay={handleLaunchPlay}
+                onOpenModes={() => navigateSmooth('/modes')}
+                onOpenAcademy={() => navigateSmooth('/academy')}
+                onOpenRecords={() => navigateSmooth('/records')}
+                onPrefetchModes={() => void preloadModesView()}
+                onPrefetchPlay={() => void preloadPlayView()}
+                onPrefetchAcademy={() => {
+                  void preloadAcademyHubView();
+                  void preloadLessonDetailView();
+                }}
+                onPrefetchRecords={() => void preloadRecordsView()}
+              />
+            }
           />
-        </div>
-      )}
+
+          <Route
+            path="/modes"
+            element={
+              <ModesView
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onBackHome={() => navigateSmooth('/')}
+                onLaunchPlay={handleLaunchPlay}
+              />
+            }
+          />
+
+          <Route path="/play" element={null} />
+
+          <Route
+            path="/academy"
+            element={
+              <AcademyHubView
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onBackHome={() => navigateSmooth('/')}
+                onSelectLesson={(lessonId) =>
+                  navigateSmooth(`/academy/${encodeURIComponent(lessonId)}`)
+                }
+              />
+            }
+          />
+
+          <Route path="/academy/:lessonId" element={<LessonRouteWrapper />} />
+
+          <Route
+            path="/records"
+            element={
+              <RecordsView
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onBackHome={() => navigateSmooth('/')}
+                onOpenAcademy={() => navigateSmooth('/academy')}
+              />
+            }
+          />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+
+        {/* Keep PlayView mounted once entered so bouncing to Home/Academy preserves live edits & pauses timer */}
+        {playMounted && (
+          <div className={`tab-panel ${isPlayRoute ? '' : 'is-hidden'}`} hidden={!isPlayRoute}>
+            <PlayView
+              launchIntent={launchIntent}
+              launchNonce={launchNonce}
+              isActive={isPlayRoute}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onBackHome={() => navigateSmooth('/')}
+              engine={engine}
+            />
+          </div>
+        )}
+      </Suspense>
     </div>
   );
 }

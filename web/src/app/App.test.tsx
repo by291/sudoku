@@ -59,7 +59,7 @@ describe('NineGrid App 6-screen product flow', () => {
 
     // 2. Open Mode Selector, pick Easy, launch Play, and enter a digit.
     fireEvent.click(screen.getByRole('button', { name: /开始游戏/ }));
-    expect(screen.getByRole('heading', { name: '新游戏' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '新游戏' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('入门'));
     const startEasyBtn = await screen.findByRole('button', { name: /开始 · 入门/ });
@@ -72,22 +72,23 @@ describe('NineGrid App 6-screen product flow', () => {
 
     // 3. Return to Home and verify Resume Game + New Game appear.
     fireEvent.click(screen.getByRole('button', { name: /首页/ }));
-    expect(screen.getByRole('button', { name: /继续游戏/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /继续游戏/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /新游戏/ })).toBeInTheDocument();
 
     // 4. Open Academy Hub -> enter Lesson 14 (XY-Chain) -> return to Home.
     fireEvent.click(screen.getByRole('button', { name: /技巧学院/ }));
-    expect(screen.getByRole('heading', { name: '技巧学院' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '技巧学院' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /XY-Chain/ }));
-    expect(screen.getByRole('heading', { name: /XY-Chain/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /XY-Chain/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /目录/ }));
+    expect(await screen.findByRole('heading', { name: '技巧学院' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /首页/ }));
 
     // 5. Open Personal Records and verify theme toggle persists.
-    fireEvent.click(screen.getByRole('button', { name: /我的纪录/ }));
-    expect(screen.getByRole('heading', { name: '我的纪录' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /我的纪录/ }));
+    expect(await screen.findByRole('heading', { name: '我的纪录' })).toBeInTheDocument();
 
     const themeButtons = screen.getAllByRole('button', { name: /切换.*主题/ });
     fireEvent.click(themeButtons[themeButtons.length - 1]);

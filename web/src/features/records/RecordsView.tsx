@@ -5,10 +5,9 @@
  * conquest tiles, and recent match pace bars backed by Zod-validated storage & Zustand.
  */
 
-import { useMemo } from 'react';
+import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useAppStore } from '@/app/store';
-import { ACADEMY_LESSONS } from '@/features/academy/data';
 import { VariantArtwork } from '@/features/home/components/VariantArtwork';
 import {
   formatClock,
@@ -23,6 +22,7 @@ import {
   statKey,
 } from '@/features/play/model/storage';
 import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeToggleButton';
+import { ACADEMY_LESSON_COUNT } from '@/shared/constants/academy';
 import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST } from '@/shared/constants/variants';
 import type { VariantKind } from '@/shared/types/sudoku';
 import styles from './RecordsView.module.css';
@@ -67,55 +67,49 @@ function ProgressRing({ ratio, color }: { ratio: number; color: string }) {
 
 export function RecordsView({ theme, onToggleTheme, onBackHome, onOpenAcademy }: RecordsViewProps) {
   const masteredLessons = useAppStore((s) => s.completedLessons.length);
-  const stats = useMemo(() => loadStats(), []);
-  const recentMatches = useMemo(() => loadRecentMatches(), []);
-  const dailyDates = useMemo(() => loadDailyCompletedDates(), []);
-  const today = useMemo(() => todayDateString(), []);
-  const last28Days = useMemo(() => recentDateStrings(28), []);
+  const [stats] = useState(() => loadStats());
+  const [recentMatches] = useState(() => loadRecentMatches());
+  const [dailyDates] = useState(() => loadDailyCompletedDates());
+  const [today] = useState(() => todayDateString());
+  const [last28Days] = useState(() => recentDateStrings(28));
 
-  const summary = useMemo(() => {
-    let totalSolved = 0;
-    let conqueredSlots = 0;
-    let fastestSeconds: number | null = null;
-    let fastestVariant: VariantKind | null = null;
+  let totalSolved = 0;
+  let conqueredSlots = 0;
+  let fastestSeconds: number | null = null;
+  let fastestVariant: VariantKind | null = null;
 
-    for (const v of VARIANT_LIST) {
-      for (const d of DIFFICULTY_LIST) {
-        const bucket = stats[statKey(v.kind, d)];
-        if (!bucket || bucket.completedCount === 0) continue;
+  for (const v of VARIANT_LIST) {
+    for (const d of DIFFICULTY_LIST) {
+      const bucket = stats[statKey(v.kind, d)];
+      if (!bucket || bucket.completedCount === 0) continue;
 
-        totalSolved += bucket.completedCount;
-        conqueredSlots += 1;
+      totalSolved += bucket.completedCount;
+      conqueredSlots += 1;
 
-        if (
-          bucket.bestSeconds !== null &&
-          (fastestSeconds === null || bucket.bestSeconds < fastestSeconds)
-        ) {
-          fastestSeconds = bucket.bestSeconds;
-          fastestVariant = v.kind;
-        }
+      if (
+        bucket.bestSeconds !== null &&
+        (fastestSeconds === null || bucket.bestSeconds < fastestSeconds)
+      ) {
+        fastestSeconds = bucket.bestSeconds;
+        fastestVariant = v.kind;
       }
     }
+  }
 
-    const dailyInWindow = last28Days.filter((date) => dailyDates.has(date)).length;
-    return {
-      totalSolved,
-      conqueredSlots,
-      fastestSeconds,
-      fastestVariantName: fastestVariant
-        ? (VARIANT_LIST.find((v) => v.kind === fastestVariant)?.name ?? null)
-        : null,
-      dailyInWindow,
-    };
-  }, [stats, dailyDates, last28Days]);
+  const summary = {
+    totalSolved,
+    conqueredSlots,
+    fastestSeconds,
+    fastestVariantName: fastestVariant
+      ? (VARIANT_LIST.find((v) => v.kind === fastestVariant)?.name ?? null)
+      : null,
+    dailyInWindow: last28Days.filter((date) => dailyDates.has(date)).length,
+  };
 
-  const maxRecentSeconds = useMemo(() => {
-    let maxVal = 300;
-    for (const m of recentMatches) {
-      if (m.seconds > maxVal) maxVal = m.seconds;
-    }
-    return maxVal;
-  }, [recentMatches]);
+  let maxRecentSeconds = 300;
+  for (const m of recentMatches) {
+    if (m.seconds > maxRecentSeconds) maxRecentSeconds = m.seconds;
+  }
 
   return (
     <div className="subpage-shell">
@@ -151,13 +145,13 @@ export function RecordsView({ theme, onToggleTheme, onBackHome, onOpenAcademy }:
               onClick={onOpenAcademy}
             >
               <ProgressRing
-                ratio={masteredLessons / ACADEMY_LESSONS.length}
+                ratio={masteredLessons / ACADEMY_LESSON_COUNT}
                 color="var(--accent-jade)"
               />
               <div>
                 <div className={styles.ringValue}>
                   {masteredLessons}
-                  <span className={styles.ringDenom}> / {ACADEMY_LESSONS.length}</span>
+                  <span className={styles.ringDenom}> / {ACADEMY_LESSON_COUNT}</span>
                 </div>
                 <div className={styles.cardLabel}>技巧掌握</div>
               </div>
