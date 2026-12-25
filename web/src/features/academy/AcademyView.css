@@ -51,6 +51,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .academy-progress-count {
@@ -58,11 +59,15 @@
   font-size: 12.5px;
   font-weight: 700;
   color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.academy-progress-bar {
+.progress-track.academy-progress-bar {
   width: 72px;
+  min-width: 72px;
   height: 5px;
+  flex-shrink: 0;
 }
 
 .tier-filter-row {
