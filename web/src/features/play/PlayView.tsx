@@ -24,7 +24,7 @@ import { computeConflicts } from '@/shared/rules/conflicts';
 import type { Difficulty, VariantKind } from '@/shared/types/sudoku';
 import { ControlPanel } from './components/ControlPanel';
 import { GameMenuModal } from './components/GameMenuModal';
-import { formatClock } from './model/dailySeed';
+import { formatClock, todayDateString } from './model/dailySeed';
 import { createInitialGameState, gameReducer } from './model/gameState';
 import {
   clearSavedGame,
@@ -211,7 +211,11 @@ export function PlayView({
       if (recordedWinSeedRef.current !== winKey) {
         recordedWinSeedRef.current = winKey;
         clearSavedGame(state.puzzle.variant);
-        recordCompletion(state.puzzle.variant, state.puzzle.difficulty, state.elapsedSeconds);
+        recordCompletion(state.puzzle.variant, state.puzzle.difficulty, state.elapsedSeconds, {
+          mistakes: state.mistakes,
+          isDaily: state.isDaily,
+          dateStr: todayDateString(),
+        });
       }
     }
   }, [

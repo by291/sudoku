@@ -1,24 +1,37 @@
 /**
  * Minimal hash-based router for NineGrid's multi-screen product flow.
  *
- * Uses hash URLs (`#/`, `#/play`, `#/academy`, `#/academy/:lessonId`) so deep links and
- * browser Back/Forward navigation work reliably on any static host without server rewrites.
+ * Routes:
+ * - `#/`                  -> Full-screen Brand Home Main Menu
+ * - `#/modes`             -> Dedicated 5-Variant & Difficulty Selector
+ * - `#/play`              -> Distraction-free Zen Play Screen
+ * - `#/academy`           -> Techniques Academy Curriculum Hub
+ * - `#/academy/:lessonId` -> Vertically Centered Lesson Walkthrough & Drill
+ * - `#/records`           -> Visual Personal Records & Mastery Ledger
  */
 
 import { useCallback, useEffect, useState } from 'react';
 
 export type AppRoute =
   | { page: 'home' }
+  | { page: 'modes' }
   | { page: 'play' }
   | { page: 'academy' }
-  | { page: 'lesson'; lessonId: string };
+  | { page: 'lesson'; lessonId: string }
+  | { page: 'records' };
 
 /** Parses `window.location.hash` into a typed `AppRoute`. */
 export function parseHashRoute(hash: string): AppRoute {
   const cleaned = hash.replace(/^#/, '') || '/';
 
+  if (cleaned === '/modes' || cleaned.startsWith('/modes?')) {
+    return { page: 'modes' };
+  }
   if (cleaned === '/play' || cleaned.startsWith('/play?')) {
     return { page: 'play' };
+  }
+  if (cleaned === '/records' || cleaned.startsWith('/records?')) {
+    return { page: 'records' };
   }
   if (cleaned === '/academy') {
     return { page: 'academy' };
@@ -39,8 +52,12 @@ export function formatHashRoute(route: AppRoute): string {
   switch (route.page) {
     case 'home':
       return '#/';
+    case 'modes':
+      return '#/modes';
     case 'play':
       return '#/play';
+    case 'records':
+      return '#/records';
     case 'academy':
       return '#/academy';
     case 'lesson':
