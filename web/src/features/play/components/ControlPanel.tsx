@@ -5,6 +5,7 @@
 
 import { Eraser, Lightbulb, Pencil, Redo2, Undo2 } from 'lucide-react';
 import type { ActiveHint } from '../model/gameState';
+import { formatCellCoord, formatLogicalHintSummary } from '../model/hintFormatter';
 import styles from '../PlayView.module.css';
 
 interface ControlPanelProps {
@@ -122,7 +123,7 @@ export function ControlPanel({
 
           {activeHint.detail.kind === 'LogicalPlacement' && (
             <>
-              <div>{activeHint.detail.summary}</div>
+              <div>{formatLogicalHintSummary(activeHint.detail)}</div>
               <div className={styles.ctaRow}>
                 <button type="button" className="primary-btn" onClick={onRevealHint}>
                   填入答案
@@ -136,10 +137,7 @@ export function ControlPanel({
 
           {activeHint.detail.kind === 'RevealCell' && (
             <>
-              <div>
-                第 {Math.floor(activeHint.detail.target_cell / 9) + 1} 行第{' '}
-                {(activeHint.detail.target_cell % 9) + 1} 列可突破
-              </div>
+              <div>{formatCellCoord(activeHint.detail.target_cell)}可突破</div>
               <div className={styles.ctaRow}>
                 <button type="button" className="primary-btn" onClick={onRevealHint}>
                   填入答案

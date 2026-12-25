@@ -21,6 +21,7 @@ import { ControlPanel } from './components/ControlPanel';
 import { GameMenuModal } from './components/GameMenuModal';
 import { formatClock, todayDateString } from './model/dailySeed';
 import { createInitialGameState, gameReducer } from './model/gameState';
+import { buildHintOverlay } from './model/hintFormatter';
 import { clearSavedGame, loadSavedGame, recordCompletion, saveGameSession } from './model/storage';
 import styles from './PlayView.module.css';
 
@@ -334,6 +335,7 @@ export function PlayView({
     hintTargetCell = hintDetail.target_cell;
   }
 
+  const hintOverlay = buildHintOverlay(hintDetail);
   const displayedVariant = state.puzzle?.variant ?? variant;
   const displayedDifficulty = state.puzzle?.difficulty ?? difficulty;
   const activeVariantMeta =
@@ -409,6 +411,7 @@ export function PlayView({
               conflicts={state.paused ? new Set() : conflicts}
               hintFocusCells={state.paused ? new Set() : hintFocusCells}
               hintTargetCell={state.paused ? null : hintTargetCell}
+              overlay={state.paused ? undefined : hintOverlay}
               onSelectCell={(cell) => dispatch({ type: 'SELECT_CELL', cell })}
             />
 

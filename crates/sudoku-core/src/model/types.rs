@@ -169,13 +169,19 @@ pub enum HintKind {
     /// Board is already completely and validly solved.
     AlreadySolved,
     /// L1–L3 logical deduction (optionally chaining prerequisite eliminations) unlocked a placement.
+    ///
+    /// Kept strictly language-neutral so Web and future Android clients can localize hint prose
+    /// and render visual elimination / chain overlays from structured fields.
     LogicalPlacement {
         primary_technique: TechniqueId,
         prerequisite_techniques: Vec<TechniqueId>,
-        summary: String,
         focus_cells: Vec<usize>,
         target_cell: usize,
         value: u8,
+        /// Key candidate eliminations from the prerequisite step that unlocked this placement.
+        eliminations: Vec<HintElimination>,
+        /// Visual strong/weak inference links from the unlocking fish, wing, or chain step.
+        links: Vec<HintLink>,
     },
     /// Board requires logic beyond L3; reveals the most constrained empty cell directly.
     RevealCell { target_cell: usize, value: u8 },

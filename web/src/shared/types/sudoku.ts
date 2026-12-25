@@ -58,9 +58,28 @@ export type TechniqueId =
   | 'NakedTriple'
   | 'HiddenTriple'
   | 'XWing'
-  | 'XYWing';
+  | 'XYWing'
+  | 'Swordfish'
+  | 'Skyscraper'
+  | 'UniqueRectangle'
+  | 'XYChain';
 
-/** Stateless, placement-oriented hint payload for two-stage UI display. */
+/** Single candidate elimination `(cell, digit)` emitted by a prerequisite logical deduction. */
+export interface HintElimination {
+  cell: number;
+  digit: number;
+}
+
+/** Visual strong/weak inference link emitted by fish, wing, or chain deductions. */
+export interface HintLink {
+  from_cell: number;
+  from_digit: number | null;
+  to_cell: number;
+  to_digit: number | null;
+  strong: boolean;
+}
+
+/** Stateless, language-neutral placement hint payload for two-stage UI display. */
 export type HintKind =
   | { kind: 'MistakeFound'; wrong_cells: number[] }
   | { kind: 'AlreadySolved' }
@@ -68,10 +87,11 @@ export type HintKind =
       kind: 'LogicalPlacement';
       primary_technique: TechniqueId;
       prerequisite_techniques: TechniqueId[];
-      summary: string;
       focus_cells: number[];
       target_cell: number;
       value: number;
+      eliminations: HintElimination[];
+      links: HintLink[];
     }
   | { kind: 'RevealCell'; target_cell: number; value: number };
 

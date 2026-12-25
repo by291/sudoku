@@ -92,10 +92,11 @@ describe('Play workspace state, daily seed, and storage', () => {
         kind: 'LogicalPlacement',
         primary_technique: 'HiddenSingle',
         prerequisite_techniques: [],
-        summary: '观察第 1 行，可确定第 1 行第 3 列。',
         focus_cells: [0, 1, 2],
         target_cell: 2,
         value: 4,
+        eliminations: [],
+        links: [],
       },
     });
 

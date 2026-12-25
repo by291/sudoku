@@ -151,20 +151,64 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
           kind: 'LogicalPlacement',
           primary_technique: 'NakedSingle',
           prerequisite_techniques: [],
-          summary: '过期提示',
           focus_cells: [1],
           target_cell: 1,
           value: 5,
+          eliminations: [],
+          links: [],
         },
       });
     });
 
-    expect(screen.queryByText(/过期提示/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/唯一余数法/)).not.toBeInTheDocument();
 
     // Secondary actions (auto-fill candidates, seed input) live cleanly inside the `···` modal.
     expect(screen.queryByPlaceholderText(/输入种子码/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '打开对局菜单' }));
     expect(await screen.findByRole('dialog', { name: '对局菜单' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/输入种子码/)).toBeInTheDocument();
+  });
+
+  it('formats structured logical hints in Chinese and renders elimination & chain overlays on the board', async () => {
+    const classicPuzzle = makePuzzle('Classic', 404, 5);
+    const engine = {
+      generatePuzzle: vi.fn().mockResolvedValue(classicPuzzle),
+      getHint: vi.fn().mockResolvedValue({
+        detail: {
+          kind: 'LogicalPlacement',
+          primary_technique: 'NakedSingle',
+          prerequisite_techniques: ['XYWing'],
+          focus_cells: [10, 12, 28, 30],
+          target_cell: 30,
+          value: 5,
+          eliminations: [{ cell: 20, digit: 3 }],
+          links: [{ from_cell: 10, from_digit: 2, to_cell: 12, to_digit: 2, strong: false }],
+        },
+      } satisfies Hint),
+      solvePuzzle: vi.fn(),
+      prefetch: vi.fn(),
+      cancelPendingGeneration: vi.fn(),
+      dispose: vi.fn(),
+    } as unknown as EngineClient;
+
+    render(
+      <PlayView
+        launchIntent={{ variant: 'Classic', difficulty: 'Hard' }}
+        launchNonce={1}
+        isActive
+        onBackHome={vi.fn()}
+        engine={engine}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
+
+    fireEvent.click(screen.getByRole('button', { name: /提示/ }));
+
+    expect(
+      await screen.findByText(/先结合「XY-Wing 翼型排除」删去 1 处候选数/),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('cand-20-3')).toHaveAttribute('data-tone', 'eliminate');
+    expect(screen.getByTestId('academy-link-0')).toBeInTheDocument();
   });
 });
