@@ -1,34 +1,95 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { saveGameSession } from '@/features/play/model/storage';
 import { HomeView } from './HomeView';
 
-describe('HomeView (minimal NineGrid lobby & difficulty picker modal)', () => {
+describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('renders compact Daily Challenge strip, 5 variant cards, and opens DifficultyModal on click', () => {
+  it('shows Start Game on fresh launch and routes cleanly to Modes, Daily, Academy, and Records', () => {
     const onLaunchPlay = vi.fn();
+    const onOpenModes = vi.fn();
+    const onOpenAcademy = vi.fn();
+    const onOpenRecords = vi.fn();
 
-    render(<HomeView onLaunchPlay={onLaunchPlay} />);
+    render(
+      <HomeView
+        theme="light"
+        onToggleTheme={vi.fn()}
+        onLaunchPlay={onLaunchPlay}
+        onOpenModes={onOpenModes}
+        onOpenAcademy={onOpenAcademy}
+        onOpenRecords={onOpenRecords}
+      />,
+    );
 
-    expect(screen.getByText(/今日挑战/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '经典数独' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '对角线数独' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '杀手数独' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '锯齿数独' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '无马步数独' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'NineGrid' })).toBeInTheDocument();
 
-    // Clicking Killer card opens the Difficulty Picker modal; picking Hard launches Killer Hard.
-    fireEvent.click(screen.getByRole('button', { name: '杀手数独' }));
-    expect(screen.getByRole('dialog', { name: /选择杀手数独难度/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /开始游戏/ }));
+    expect(onOpenModes).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: /困难/ }));
+    fireEvent.click(screen.getByRole('button', { name: /今日挑战/ }));
+    expect(onLaunchPlay).toHaveBeenCalledWith(expect.objectContaining({ isDaily: true }));
+
+    fireEvent.click(screen.getByRole('button', { name: /技巧学院/ }));
+    expect(onOpenAcademy).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /我的纪录/ }));
+    expect(onOpenRecords).toHaveBeenCalledTimes(1);
+  });
+
+  it('surfaces Resume Game + New Game when an unfinished saved session exists', () => {
+    const onLaunchPlay = vi.fn();
+    const onOpenModes = vi.fn();
+
+    saveGameSession({
+      version: 1,
+      puzzle: {
+        variant: 'Killer',
+        difficulty: 'Medium',
+        seed: 77,
+        givens: new Array(81).fill(0),
+        solution: new Array(81).fill(1),
+        regions: null,
+        cages: [{ cells: [0], sum: 1 }],
+        report: {
+          tier: 'Medium',
+          score: 50,
+          max_logic_tier: 2,
+          requires_search: false,
+          backtracks: 0,
+          search_nodes: 0,
+        },
+      },
+      values: new Array(81).fill(0),
+      notes: new Array(81).fill(0),
+      elapsedSeconds: 258,
+      mistakes: 0,
+      hintsUsed: 0,
+      isDaily: false,
+    });
+
+    render(
+      <HomeView
+        theme="light"
+        onToggleTheme={vi.fn()}
+        onLaunchPlay={onLaunchPlay}
+        onOpenModes={onOpenModes}
+        onOpenAcademy={vi.fn()}
+        onOpenRecords={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /继续游戏/ }));
     expect(onLaunchPlay).toHaveBeenCalledWith({
       variant: 'Killer',
-      difficulty: 'Hard',
-      seed: undefined,
-      resumeSaved: false,
+      difficulty: 'Medium',
+      resumeSaved: true,
     });
+
+    fireEvent.click(screen.getByRole('button', { name: /新游戏/ }));
+    expect(onOpenModes).toHaveBeenCalledTimes(1);
   });
 });
