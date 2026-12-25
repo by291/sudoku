@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { EngineClient } from '@/services/engine';
 import type { Puzzle } from '@/shared/types/sudoku';
 import { App } from './App';
+import { APP_STORE_KEY, useAppStore } from './store';
 
 const SAMPLE_PUZZLE: Puzzle = {
   variant: 'Classic',
@@ -56,6 +57,7 @@ function makeStubEngine(): EngineClient {
 describe('NineGrid App 6-screen product flow', () => {
   beforeEach(() => {
     localStorage.clear();
+    useAppStore.setState({ theme: 'light', completedLessons: [] });
     window.location.hash = '#/';
     delete document.documentElement.dataset.theme;
   });
@@ -71,8 +73,9 @@ describe('NineGrid App 6-screen product flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /开始游戏/ }));
     expect(screen.getByRole('heading', { name: '新游戏' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('radio', { name: /入门/ }));
-    fireEvent.click(screen.getByRole('button', { name: /开始 · 入门/ }));
+    fireEvent.click(screen.getByText('入门'));
+    const startEasyBtn = await screen.findByRole('button', { name: /开始 · 入门/ });
+    fireEvent.click(startEasyBtn);
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
 
     fireEvent.click(screen.getByTestId('cell-2'));
@@ -101,6 +104,6 @@ describe('NineGrid App 6-screen product flow', () => {
     const themeButtons = screen.getAllByRole('button', { name: /切换.*主题/ });
     fireEvent.click(themeButtons[themeButtons.length - 1]);
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(localStorage.getItem('ninegrid_theme')).toBe('dark');
+    expect(localStorage.getItem(APP_STORE_KEY)).toContain('"theme":"dark"');
   });
 });

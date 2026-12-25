@@ -132,18 +132,18 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
 
     // Enter digit 3, pause, and verify Cmd+Z does not undo underneath the pause veil.
     fireEvent.click(screen.getByTestId('cell-1'));
-    fireEvent.keyDown(window, { key: '3' });
+    fireEvent.keyDown(document, { key: '3', code: 'Digit3' });
     expect(screen.getByTestId('cell-1')).toHaveTextContent('3');
 
     fireEvent.click(screen.getByRole('button', { name: '暂停计时' }));
-    fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    fireEvent.keyDown(document, { key: 'z', code: 'KeyZ', metaKey: true });
     fireEvent.click(screen.getByRole('button', { name: '继续做题' }));
     expect(screen.getByTestId('cell-1')).toHaveTextContent('3');
 
     // Request a hint, edit board before reply arrives, then resolve stale hint.
     fireEvent.click(screen.getByRole('button', { name: /提示/ }));
     fireEvent.click(screen.getByTestId('cell-2'));
-    fireEvent.keyDown(window, { key: '6' });
+    fireEvent.keyDown(document, { key: '6', code: 'Digit6' });
 
     resolveHint({
       detail: {
@@ -164,7 +164,7 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     // Secondary actions (auto-fill candidates, seed input) live cleanly inside the `···` modal.
     expect(screen.queryByPlaceholderText(/输入种子码/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '打开对局菜单' }));
-    expect(screen.getByRole('dialog', { name: '对局菜单与设置' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: '对局菜单' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/输入种子码/)).toBeInTheDocument();
   });
 });

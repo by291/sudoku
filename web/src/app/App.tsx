@@ -1,144 +1,166 @@
 /**
- * Root NineGrid application coordinating the 6-screen Paper & Ink product flow:
- * - `#/`                  -> Full-bleed Home Main Menu (Left Menu + Right 2D-Rotated Board)
- * - `#/modes`             -> Dedicated 5-Variant & Difficulty Selector
- * - `#/play`              -> Distraction-free Zen Play Screen
- * - `#/academy`           -> Illustrated Techniques Academy Hub
- * - `#/academy/:lessonId` -> Centered Single-Lesson Walkthrough & Drill
- * - `#/records`           -> Visual Personal Records & Mastery Ledger
+ * Root NineGrid application powered by `react-router` (`HashRouter`) and Zustand (`useAppStore`).
+ *
+ * Routes:
+ * - `/`                  -> Full-bleed Home Main Menu
+ * - `/modes`             -> Dedicated 5-Variant & Difficulty Selector
+ * - `/play`              -> Distraction-free Zen Play Screen (kept mounted once entered)
+ * - `/academy`           -> Illustrated Techniques Academy Hub
+ * - `/academy/:lessonId` -> Centered Single-Lesson Walkthrough & Drill
+ * - `/records`           -> Visual Personal Records & Mastery Ledger
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import { AcademyHubView, LessonDetailView } from '@/features/academy';
 import { HomeView, type PlayLaunchIntent } from '@/features/home';
 import { ModesView } from '@/features/modes';
 import { PlayView } from '@/features/play';
 import { RecordsView } from '@/features/records';
 import type { EngineClient } from '@/services/engine';
-import type { ThemeMode } from '@/shared/components/ThemeToggleButton';
-import { useHashRoute } from './router';
-
-const THEME_STORAGE_KEY = 'ninegrid_theme';
-
-function loadInitialTheme(): ThemeMode {
-  try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'dark' || saved === 'light') {
-      return saved;
-    }
-  } catch {
-    // Ignore storage access errors in restricted environments.
-  }
-  return 'light';
-}
+import { useAppStore } from './store';
 
 export interface AppProps {
   engine?: EngineClient;
 }
 
-export function App({ engine }: AppProps) {
-  const { route, navigate } = useHashRoute();
-  const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
-  const [playMounted, setPlayMounted] = useState(route.page === 'play');
+function LessonRouteWrapper() {
+  const { lessonId = '' } = useParams();
+  const navigate = useNavigate();
+  const theme = useAppStore((s) => s.theme);
+  const toggleTheme = useAppStore((s) => s.toggleTheme);
+
+  return (
+    <LessonDetailView
+      lessonId={lessonId}
+      theme={theme}
+      onToggleTheme={toggleTheme}
+      onBackToHub={() => navigate('/academy')}
+      onNavigateLesson={(id) => navigate(`/academy/${encodeURIComponent(id)}`)}
+    />
+  );
+}
+
+function AppShell({ engine }: AppProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const theme = useAppStore((s) => s.theme);
+  const toggleTheme = useAppStore((s) => s.toggleTheme);
+
+  const isPlayRoute = location.pathname === '/play';
+  const [playMounted, setPlayMounted] = useState(isPlayRoute);
   const [launchIntent, setLaunchIntent] = useState<PlayLaunchIntent | null>(null);
   const [launchNonce, setLaunchNonce] = useState(0);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // Ignore storage write errors.
-    }
   }, [theme]);
 
   useEffect(() => {
-    if (route.page === 'play' && !playMounted) {
+    window.scrollTo?.(0, 0);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (isPlayRoute && !playMounted) {
       setPlayMounted(true);
     }
-  }, [route.page, playMounted]);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
-  }, []);
+  }, [isPlayRoute, playMounted]);
 
   const handleLaunchPlay = useCallback(
     (intent: PlayLaunchIntent) => {
       setLaunchIntent(intent);
       setLaunchNonce((n) => n + 1);
       setPlayMounted(true);
-      navigate({ page: 'play' });
+      navigate('/play');
     },
     [navigate],
   );
 
   return (
     <div className="app-shell">
-      {route.page === 'home' && (
-        <HomeView
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onLaunchPlay={handleLaunchPlay}
-          onOpenModes={() => navigate({ page: 'modes' })}
-          onOpenAcademy={() => navigate({ page: 'academy' })}
-          onOpenRecords={() => navigate({ page: 'records' })}
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <HomeView
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onLaunchPlay={handleLaunchPlay}
+              onOpenModes={() => navigate('/modes')}
+              onOpenAcademy={() => navigate('/academy')}
+              onOpenRecords={() => navigate('/records')}
+            />
+          }
         />
-      )}
 
-      {route.page === 'modes' && (
-        <ModesView
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onBackHome={() => navigate({ page: 'home' })}
-          onLaunchPlay={handleLaunchPlay}
+        <Route
+          path="/modes"
+          element={
+            <ModesView
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onBackHome={() => navigate('/')}
+              onLaunchPlay={handleLaunchPlay}
+            />
+          }
         />
-      )}
+
+        <Route path="/play" element={null} />
+
+        <Route
+          path="/academy"
+          element={
+            <AcademyHubView
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onBackHome={() => navigate('/')}
+              onSelectLesson={(lessonId) => navigate(`/academy/${encodeURIComponent(lessonId)}`)}
+            />
+          }
+        />
+
+        <Route path="/academy/:lessonId" element={<LessonRouteWrapper />} />
+
+        <Route
+          path="/records"
+          element={
+            <RecordsView
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onBackHome={() => navigate('/')}
+              onOpenAcademy={() => navigate('/academy')}
+            />
+          }
+        />
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
 
       {/* Keep PlayView mounted once entered so bouncing to Home/Academy preserves live edits & pauses timer */}
       {playMounted && (
         <div
-          className={`tab-panel ${route.page === 'play' ? '' : 'is-hidden'}`}
-          hidden={route.page !== 'play'}
+          className={`tab-panel ${isPlayRoute ? '' : 'is-hidden'}`}
+          hidden={!isPlayRoute}
         >
           <PlayView
             launchIntent={launchIntent}
             launchNonce={launchNonce}
-            isActive={route.page === 'play'}
+            isActive={isPlayRoute}
             theme={theme}
             onToggleTheme={toggleTheme}
-            onBackHome={() => navigate({ page: 'home' })}
+            onBackHome={() => navigate('/')}
             engine={engine}
           />
         </div>
       )}
-
-      {route.page === 'academy' && (
-        <AcademyHubView
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onBackHome={() => navigate({ page: 'home' })}
-          onSelectLesson={(lessonId) => navigate({ page: 'lesson', lessonId })}
-        />
-      )}
-
-      {route.page === 'lesson' && (
-        <LessonDetailView
-          lessonId={route.lessonId}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onBackToHub={() => navigate({ page: 'academy' })}
-          onNavigateLesson={(lessonId) => navigate({ page: 'lesson', lessonId })}
-        />
-      )}
-
-      {route.page === 'records' && (
-        <RecordsView
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onBackHome={() => navigate({ page: 'home' })}
-          onOpenAcademy={() => navigate({ page: 'academy' })}
-        />
-      )}
     </div>
+  );
+}
+
+export function App({ engine }: AppProps) {
+  return (
+    <HashRouter>
+      <AppShell engine={engine} />
+    </HashRouter>
   );
 }

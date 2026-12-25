@@ -1,50 +1,13 @@
 /**
- * Co-located stylesheet for the distraction-free Zen Play screen and its modals.
+ * Scoped CSS Module for the distraction-free Zen Play screen and its dialogs.
  */
 
-.play-zen-page {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-}
-
-/* Slim contextual bar directly above the play stage */
-
-.play-topbar {
-  width: 100%;
-  max-width: 860px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.play-topbar-left,
-.play-topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.play-compact-round {
+.compactRound {
   width: 34px;
   height: 34px;
 }
 
-.modal-variant-title {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.modal-artwork-mini .variant-artwork {
-  width: 48px;
-  height: 48px;
-}
-
-.play-mode-title {
+.modeTitle {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -52,7 +15,7 @@
   font-weight: 700;
 }
 
-.play-diff-badge {
+.diffBadge {
   font-size: 12px;
   font-weight: 600;
   padding: 3px 9px;
@@ -61,7 +24,7 @@
   color: var(--ink-secondary);
 }
 
-.play-daily-badge {
+.dailyBadge {
   font-size: 11.5px;
   font-weight: 700;
   padding: 3px 9px;
@@ -70,7 +33,7 @@
   color: var(--accent-gold);
 }
 
-.play-metrics {
+.metrics {
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -81,18 +44,18 @@
   font-size: 13px;
 }
 
-.play-mistakes {
+.mistakes {
   color: var(--ink-secondary);
 }
 
-.play-clock {
+.clock {
   font-family: var(--font-mono);
   font-weight: 700;
 }
 
-/* Generous centered stage: Hero Board + Slim 3×3 Control Column */
+/* Centered Zen stage */
 
-.play-zen-stage {
+.zenStage {
   width: 100%;
   max-width: 860px;
   display: grid;
@@ -102,13 +65,13 @@
   justify-content: center;
 }
 
-.board-stage {
+.boardStage {
   position: relative;
   width: 100%;
   max-width: 540px;
 }
 
-.board-loading-veil {
+.loadingVeil {
   position: absolute;
   inset: 0;
   z-index: 10;
@@ -124,25 +87,25 @@
   color: var(--ink-primary);
 }
 
-[data-theme='dark'] .board-loading-veil {
+:global([data-theme='dark']) .loadingVeil {
   background: rgba(20, 22, 26, 0.82);
 }
 
-/* Zen controls */
+/* Tactile controls */
 
-.zen-controls {
+.zenControls {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.zen-tool-row {
+.toolRow {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
 }
 
-.zen-tool-btn {
+.toolBtn {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -159,29 +122,29 @@
   transition: all 0.14s ease;
 }
 
-.zen-tool-btn:hover:not(:disabled) {
+.toolBtn:hover:not(:disabled) {
   border-color: var(--accent-primary);
   background: var(--accent-primary-soft);
 }
 
-.zen-tool-btn.is-active {
+.toolBtnActive {
   background: var(--accent-primary);
   color: #ffffff;
   border-color: var(--accent-primary);
 }
 
-.zen-tool-btn:disabled {
+.toolBtn:disabled {
   opacity: 0.42;
   cursor: not-allowed;
 }
 
-.zen-numpad {
+.numpad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
 
-.zen-num-btn {
+.numBtn {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -195,39 +158,39 @@
   transition: transform 0.08s ease, background 0.14s ease, border-color 0.14s ease;
 }
 
-.zen-num-btn:hover:not(:disabled) {
+.numBtn:hover:not(:disabled) {
   background: var(--accent-primary-soft);
   border-color: var(--accent-primary);
 }
 
-.zen-num-btn:active:not(:disabled) {
+.numBtn:active:not(:disabled) {
   transform: scale(0.95);
 }
 
-.zen-num-btn.is-done {
+.numBtnDone {
   opacity: 0.34;
 }
 
-.zen-num-digit {
+.numDigit {
   font-size: 26px;
   font-weight: 700;
   line-height: 1;
 }
 
-.zen-num-left {
+.numLeft {
   font-size: 11px;
   font-weight: 600;
   color: var(--ink-muted);
   margin-top: 4px;
 }
 
-.zen-redo-btn {
+.redoBtn {
   width: 100%;
 }
 
-/* Contextual hint banner & menus */
+/* Contextual hint banner & dialogs */
 
-.hint-banner {
+.hintBanner {
   padding: 13px 15px;
   border-radius: 14px;
   border: 1px solid var(--accent-jade);
@@ -239,41 +202,41 @@
   gap: 10px;
 }
 
-.hint-banner.is-mistake {
+.hintMistake {
   border-color: var(--accent-crimson);
   background: var(--accent-crimson-soft);
 }
 
-.play-cta-row {
+.ctaRow {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
 }
 
-.play-banner-width {
+.bannerWidth {
   width: 100%;
   max-width: 860px;
 }
 
-.menu-section {
+.menuSection {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.menu-action-grid {
+.menuActionGrid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 
-.difficulty-row {
+.difficultyRow {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
 }
 
-.diff-btn {
+.diffBtn {
   padding: 9px 6px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
@@ -282,13 +245,13 @@
   font-weight: 600;
 }
 
-.diff-btn.is-active {
+.diffBtnActive {
   background: var(--ink-primary);
   color: var(--bg-board);
   border-color: var(--ink-primary);
 }
 
-.play-checkbox-row {
+.checkboxRow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -297,29 +260,29 @@
   cursor: pointer;
 }
 
-.seed-copy-bar {
+.seedCopyBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.seed-row {
+.seedRow {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.seed-label {
+.seedLabel {
   font-size: 12.5px;
   color: var(--ink-secondary);
 }
 
-.seed-code {
+.seedCode {
   font-family: var(--font-mono);
 }
 
-.seed-input {
+.seedInput {
   flex: 1;
   min-width: 120px;
   padding: 8px 10px;
@@ -330,7 +293,12 @@
   font-size: 12.5px;
 }
 
-.rules-shortcuts {
+.artworkMini :global(.variant-artwork) {
+  width: 48px;
+  height: 48px;
+}
+
+.rulesShortcuts {
   padding: 12px 14px;
   border-radius: var(--radius-md);
   background: var(--bg-surface-alt);
@@ -339,51 +307,49 @@
   line-height: 1.65;
 }
 
-/* Victory modal */
-
-.win-modal-stats {
+.winStats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
 
-.win-stat-tile {
+.winStatTile {
   padding: 12px 8px;
   border-radius: 12px;
   background: var(--bg-surface-alt);
   text-align: center;
 }
 
-.win-stat-value {
+.winStatValue {
   font-family: var(--font-mono);
   font-size: 18px;
   font-weight: 700;
 }
 
-.win-stat-label {
+.winStatLabel {
   margin-top: 3px;
   font-size: 11.5px;
   color: var(--ink-muted);
 }
 
 @media (max-width: 860px) {
-  .play-zen-stage {
+  .zenStage {
     grid-template-columns: minmax(0, 520px);
     gap: 18px;
   }
 
-  .zen-numpad {
+  .numpad {
     grid-template-columns: repeat(9, 1fr);
     gap: 5px;
   }
 
-  .zen-num-btn {
+  .numBtn {
     aspect-ratio: auto;
     padding: 10px 2px;
     border-radius: 10px;
   }
 
-  .zen-num-digit {
+  .numDigit {
     font-size: 20px;
   }
 }

@@ -1,23 +1,17 @@
 /**
  * Distraction-free Zen Play screen (`PlayView`).
  *
- * Keeps the 9×9 board and tactile 3×3 keypad front and center while tucking secondary tools
- * (difficulty switching, auto-fill candidates, settings, and seed sharing) into clean modals.
+ * Uses `react-hotkeys-hook` for declarative keyboard shortcuts and `@ark-ui/react/dialog`
+ * (via `ModalDialog`) for accessible Game Menu, Rules, and Victory dialogs.
  */
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  HelpCircle,
-  MoreHorizontal,
-  Pause,
-  Play,
-  Trophy,
-  X,
-} from 'lucide-react';
+import { useHotkeys } from 'react-hotkeys-hook';
+import { ArrowLeft, HelpCircle, MoreHorizontal, Pause, Play, Trophy } from 'lucide-react';
 import type { PlayLaunchIntent } from '@/features/home';
 import { VariantArtwork } from '@/features/home/components/VariantArtwork';
 import { sharedEngineClient, type EngineClient } from '@/services/engine';
+import { ModalDialog } from '@/shared/components/ModalDialog';
 import { SudokuBoard } from '@/shared/components/SudokuBoard';
 import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeToggleButton';
 import { DIFFICULTY_META, VARIANT_LIST } from '@/shared/constants/variants';
@@ -33,14 +27,11 @@ import {
   recordCompletion,
   saveGameSession,
 } from './model/storage';
-import './PlayView.css';
+import styles from './PlayView.module.css';
 
 interface PlayViewProps {
-  /** Launch intent passed from the Home Lobby (or defaults to Classic Easy on direct URL open). */
   launchIntent: PlayLaunchIntent | null;
-  /** Monotonic token incremented whenever the user explicitly launches a new game from Home. */
   launchNonce: number;
-  /** Whether the Play screen is currently active (auto-pauses timer when navigating away). */
   isActive: boolean;
   theme?: ThemeMode;
   onToggleTheme?: () => void;
@@ -164,7 +155,6 @@ export function PlayView({
     [engine, startNewGame, clearPrefetchTimer],
   );
 
-  // Trigger initial load or react to a new launch intent dispatched from the Home Lobby.
   useEffect(() => {
     if (lastLaunchNonceRef.current === launchNonce) {
       return;
@@ -182,7 +172,6 @@ export function PlayView({
     });
   }, [launchIntent, launchNonce, loadOrStartVariant]);
 
-  // Timer ticks only when the Play screen is active, playing, unpaused, and no modal is open.
   useEffect(() => {
     if (!isActive || state.status !== 'playing' || state.paused || loading || menuOpen || rulesOpen) {
       return;
@@ -194,7 +183,6 @@ export function PlayView({
     return () => window.clearInterval(timer);
   }, [isActive, state.status, state.paused, loading, menuOpen, rulesOpen]);
 
-  // Auto-save active sessions and record stats once upon victory.
   useEffect(() => {
     if (!state.puzzle) {
       return;
@@ -266,79 +254,50 @@ export function PlayView({
     }
   }, [engine, state.puzzle, state.status, state.values, loading, state.paused, hintLoading]);
 
-  // Keyboard shortcuts active only while focused on the live Play board.
-  useEffect(() => {
-    if (!isActive || loading || state.paused || state.status !== 'playing' || menuOpen || rulesOpen) {
-      return;
-    }
+  // Declarative keyboard shortcuts via `react-hotkeys-hook` (automatically disabled inside inputs & modals).
+  const hotkeysEnabled =
+    isActive && !loading && !state.paused && state.status === 'playing' && !menuOpen && !rulesOpen;
+  const hotkeyOpts = { enabled: hotkeysEnabled, preventDefault: true, enableOnFormTags: false };
 
-    const onKeyDown = (ev: KeyboardEvent) => {
-      const tag = (ev.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') {
-        return;
-      }
-
-      if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z') {
-        ev.preventDefault();
-        dispatch({ type: ev.shiftKey ? 'REDO' : 'UNDO' });
-        return;
-      }
-
-      if (ev.key >= '1' && ev.key <= '9') {
-        ev.preventDefault();
-        dispatch({
-          type: 'INPUT_DIGIT',
-          digit: Number(ev.key),
-          asNote: ev.shiftKey ? true : undefined,
-        });
-        return;
-      }
-
-      const lower = ev.key.toLowerCase();
-      if (lower === 'n') {
-        ev.preventDefault();
-        dispatch({ type: 'TOGGLE_NOTES_MODE' });
-        return;
-      }
-      if (lower === 'h') {
-        ev.preventDefault();
-        void handleRequestHint();
-        return;
-      }
-      if (ev.key === 'Backspace' || ev.key === 'Delete' || ev.key === '0') {
-        ev.preventDefault();
-        dispatch({ type: 'ERASE_CELL' });
-        return;
-      }
-
+  const moveSelection = useCallback(
+    (dr: number, dc: number) => {
       const cur = state.selectedCell ?? 0;
-      let r = Math.floor(cur / 9);
-      let c = cur % 9;
-      let moved = false;
+      const r = (Math.floor(cur / 9) + dr + 9) % 9;
+      const c = ((cur % 9) + dc + 9) % 9;
+      dispatch({ type: 'SELECT_CELL', cell: r * 9 + c });
+    },
+    [state.selectedCell],
+  );
 
-      if (ev.key === 'ArrowUp' || lower === 'w') {
-        r = (r + 8) % 9;
-        moved = true;
-      } else if (ev.key === 'ArrowDown' || lower === 's') {
-        r = (r + 1) % 9;
-        moved = true;
-      } else if (ev.key === 'ArrowLeft' || lower === 'a') {
-        c = (c + 8) % 9;
-        moved = true;
-      } else if (ev.key === 'ArrowRight' || lower === 'd') {
-        c = (c + 1) % 9;
-        moved = true;
+  useHotkeys('mod+z', () => dispatch({ type: 'UNDO' }), hotkeyOpts);
+  useHotkeys('mod+shift+z', () => dispatch({ type: 'REDO' }), hotkeyOpts);
+  useHotkeys(
+    '1,2,3,4,5,6,7,8,9',
+    (ev) => {
+      const digit = Number(ev.key);
+      if (digit >= 1 && digit <= 9) {
+        dispatch({ type: 'INPUT_DIGIT', digit });
       }
-
-      if (moved) {
-        ev.preventDefault();
-        dispatch({ type: 'SELECT_CELL', cell: r * 9 + c });
+    },
+    hotkeyOpts,
+  );
+  useHotkeys(
+    'shift+1,shift+2,shift+3,shift+4,shift+5,shift+6,shift+7,shift+8,shift+9',
+    (ev) => {
+      const codeDigit = Number(ev.code.replace('Digit', ''));
+      if (codeDigit >= 1 && codeDigit <= 9) {
+        dispatch({ type: 'INPUT_DIGIT', digit: codeDigit, asNote: true });
       }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isActive, loading, state.paused, state.status, menuOpen, rulesOpen, state.selectedCell, handleRequestHint]);
+    },
+    hotkeyOpts,
+  );
+  useHotkeys('n', () => dispatch({ type: 'TOGGLE_NOTES_MODE' }), hotkeyOpts);
+  useHotkeys('h', () => void handleRequestHint(), hotkeyOpts, [handleRequestHint]);
+  useHotkeys('backspace,delete,0', () => dispatch({ type: 'ERASE_CELL' }), hotkeyOpts);
+  useHotkeys('up,w', () => moveSelection(-1, 0), hotkeyOpts, [moveSelection]);
+  useHotkeys('down,s', () => moveSelection(1, 0), hotkeyOpts, [moveSelection]);
+  useHotkeys('left,a', () => moveSelection(0, -1), hotkeyOpts, [moveSelection]);
+  useHotkeys('right,d', () => moveSelection(0, 1), hotkeyOpts, [moveSelection]);
 
   const conflicts = useMemo(() => {
     if (!state.puzzle) {
@@ -378,7 +337,6 @@ export function PlayView({
 
   return (
     <div className="subpage-shell">
-      {/* Slim contextual top bar */}
       <header className="subpage-header subpage-header--play">
         <div className="subpage-header-left">
           <button type="button" className="icon-btn" onClick={onBackHome}>
@@ -386,15 +344,15 @@ export function PlayView({
             首页
           </button>
 
-          <div className="play-mode-title">
+          <div className={styles.modeTitle}>
             <span>{activeVariantMeta.name}</span>
-            <span className="play-diff-badge">{DIFFICULTY_META[displayedDifficulty].label}</span>
-            {state.isDaily && <span className="play-daily-badge">今日挑战</span>}
+            <span className={styles.diffBadge}>{DIFFICULTY_META[displayedDifficulty].label}</span>
+            {state.isDaily && <span className={styles.dailyBadge}>今日挑战</span>}
           </div>
 
           <button
             type="button"
-            className="round-icon-btn play-compact-round"
+            className={`round-icon-btn ${styles.compactRound}`}
             aria-label="查看规则说明"
             title="查看规则与快捷键"
             onClick={() => setRulesOpen(true)}
@@ -404,14 +362,14 @@ export function PlayView({
         </div>
 
         <div className="subpage-header-right">
-          <div className="play-metrics">
-            <span className="play-mistakes">失误 {state.mistakes}</span>
-            <span className="play-clock">{formatClock(state.elapsedSeconds)}</span>
+          <div className={styles.metrics}>
+            <span className={styles.mistakes}>失误 {state.mistakes}</span>
+            <span className={styles.clock}>{formatClock(state.elapsedSeconds)}</span>
           </div>
 
           <button
             type="button"
-            className="round-icon-btn play-compact-round"
+            className={`round-icon-btn ${styles.compactRound}`}
             title={state.paused ? '继续计时' : '暂停计时'}
             aria-label={state.paused ? '继续计时' : '暂停计时'}
             onClick={() => dispatch({ type: 'SET_PAUSED', paused: !state.paused })}
@@ -421,7 +379,7 @@ export function PlayView({
 
           <button
             type="button"
-            className="round-icon-btn play-compact-round"
+            className={`round-icon-btn ${styles.compactRound}`}
             title="更多操作与设置"
             aria-label="打开对局菜单"
             onClick={() => setMenuOpen(true)}
@@ -433,158 +391,149 @@ export function PlayView({
         </div>
       </header>
 
-      {/* Centered Zen Stage */}
       <main className="subpage-main subpage-main--play subpage-main--centered">
-        <div className="play-zen-stage">
-        <div className="board-stage">
-          <SudokuBoard
-            variant={state.puzzle?.variant ?? variant}
-            givens={state.puzzle?.givens ?? new Array(81).fill(0)}
-            values={state.paused ? new Array(81).fill(0) : state.values}
-            notes={state.paused ? new Array(81).fill(0) : state.notes}
-            regions={state.puzzle?.regions ?? null}
-            cages={state.puzzle?.cages ?? []}
-            selectedCell={state.paused ? null : state.selectedCell}
-            conflicts={state.paused ? new Set() : conflicts}
-            hintFocusCells={state.paused ? new Set() : hintFocusCells}
-            hintTargetCell={state.paused ? null : hintTargetCell}
-            onSelectCell={(cell) => dispatch({ type: 'SELECT_CELL', cell })}
+        <div className={styles.zenStage}>
+          <div className={styles.boardStage}>
+            <SudokuBoard
+              variant={state.puzzle?.variant ?? variant}
+              givens={state.puzzle?.givens ?? new Array(81).fill(0)}
+              values={state.paused ? new Array(81).fill(0) : state.values}
+              notes={state.paused ? new Array(81).fill(0) : state.notes}
+              regions={state.puzzle?.regions ?? null}
+              cages={state.puzzle?.cages ?? []}
+              selectedCell={state.paused ? null : state.selectedCell}
+              conflicts={state.paused ? new Set() : conflicts}
+              hintFocusCells={state.paused ? new Set() : hintFocusCells}
+              hintTargetCell={state.paused ? null : hintTargetCell}
+              onSelectCell={(cell) => dispatch({ type: 'SELECT_CELL', cell })}
+            />
+
+            {loading && (
+              <div className={styles.loadingVeil} role="status">
+                <span>生成中...</span>
+              </div>
+            )}
+
+            {!loading && state.paused && state.status === 'playing' && (
+              <div className={styles.loadingVeil}>
+                <span>已暂停</span>
+                <button
+                  type="button"
+                  className="primary-btn"
+                  onClick={() => dispatch({ type: 'SET_PAUSED', paused: false })}
+                >
+                  继续做题
+                </button>
+              </div>
+            )}
+          </div>
+
+          <ControlPanel
+            values={state.values}
+            notesMode={state.notesMode}
+            canUndo={state.history.length > 0}
+            canRedo={state.future.length > 0}
+            disabled={loading || state.paused || state.status !== 'playing'}
+            hintLoading={hintLoading}
+            activeHint={state.activeHint}
+            onInputDigit={(digit) => dispatch({ type: 'INPUT_DIGIT', digit })}
+            onErase={() => dispatch({ type: 'ERASE_CELL' })}
+            onUndo={() => dispatch({ type: 'UNDO' })}
+            onRedo={() => dispatch({ type: 'REDO' })}
+            onToggleNotes={() => dispatch({ type: 'TOGGLE_NOTES_MODE' })}
+            onRequestHint={() => void handleRequestHint()}
+            onRevealHint={() => dispatch({ type: 'REVEAL_HINT' })}
+            onClearHint={() => dispatch({ type: 'CLEAR_HINT' })}
           />
-
-          {loading && (
-            <div className="board-loading-veil" role="status">
-              <span>生成中...</span>
-            </div>
-          )}
-
-          {!loading && state.paused && state.status === 'playing' && (
-            <div className="board-loading-veil">
-              <span>已暂停</span>
-              <button
-                type="button"
-                className="primary-btn"
-                onClick={() => dispatch({ type: 'SET_PAUSED', paused: false })}
-              >
-                继续做题
-              </button>
-            </div>
-          )}
         </div>
 
-        <ControlPanel
-          values={state.values}
-          notesMode={state.notesMode}
-          canUndo={state.history.length > 0}
-          canRedo={state.future.length > 0}
-          disabled={loading || state.paused || state.status !== 'playing'}
-          hintLoading={hintLoading}
-          activeHint={state.activeHint}
-          onInputDigit={(digit) => dispatch({ type: 'INPUT_DIGIT', digit })}
-          onErase={() => dispatch({ type: 'ERASE_CELL' })}
-          onUndo={() => dispatch({ type: 'UNDO' })}
-          onRedo={() => dispatch({ type: 'REDO' })}
-          onToggleNotes={() => dispatch({ type: 'TOGGLE_NOTES_MODE' })}
-          onRequestHint={() => void handleRequestHint()}
-          onRevealHint={() => dispatch({ type: 'REVEAL_HINT' })}
-          onClearHint={() => dispatch({ type: 'CLEAR_HINT' })}
-        />
-        </div>
-
-        {errorMsg && <div className="hint-banner is-mistake play-banner-width">{errorMsg}</div>}
+        {errorMsg && (
+          <div className={`${styles.hintBanner} ${styles.hintMistake} ${styles.bannerWidth}`}>
+            {errorMsg}
+          </div>
+        )}
       </main>
 
-      {/* Secondary Game Menu Modal */}
-      {menuOpen && (
-        <GameMenuModal
-          difficulty={displayedDifficulty}
-          currentSeed={state.puzzle?.seed ?? null}
-          autoCleanNotes={state.autoCleanNotes}
-          disabled={loading || state.paused || state.status !== 'playing'}
-          onClose={() => setMenuOpen(false)}
-          onNewGame={() => void startNewGame(displayedVariant, displayedDifficulty)}
-          onSelectDifficulty={(nextDiff) =>
-            loadOrStartVariant(displayedVariant, nextDiff, { forceNew: true })
-          }
-          onAutoFillNotes={() => dispatch({ type: 'AUTO_FILL_NOTES' })}
-          onToggleAutoClean={() => dispatch({ type: 'TOGGLE_AUTO_CLEAN_NOTES' })}
-          onLoadCustomSeed={(seed) =>
-            void startNewGame(displayedVariant, displayedDifficulty, { seed })
-          }
-        />
-      )}
+      <GameMenuModal
+        open={menuOpen}
+        difficulty={displayedDifficulty}
+        currentSeed={state.puzzle?.seed ?? null}
+        autoCleanNotes={state.autoCleanNotes}
+        disabled={loading || state.paused || state.status !== 'playing'}
+        onClose={() => setMenuOpen(false)}
+        onNewGame={() => void startNewGame(displayedVariant, displayedDifficulty)}
+        onSelectDifficulty={(nextDiff) =>
+          loadOrStartVariant(displayedVariant, nextDiff, { forceNew: true })
+        }
+        onAutoFillNotes={() => dispatch({ type: 'AUTO_FILL_NOTES' })}
+        onToggleAutoClean={() => dispatch({ type: 'TOGGLE_AUTO_CLEAN_NOTES' })}
+        onLoadCustomSeed={(seed) =>
+          void startNewGame(displayedVariant, displayedDifficulty, { seed })
+        }
+      />
 
-      {/* Rules & Shortcuts Modal */}
-      {rulesOpen && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="玩法规则" onClick={() => setRulesOpen(false)}>
-          <div className="modal-card" onClick={(ev) => ev.stopPropagation()}>
-            <div className="modal-header">
-              <div className="modal-variant-title">
-                <div className="modal-artwork-mini">
-                  <VariantArtwork variant={activeVariantMeta.kind} />
-                </div>
-                <div>
-                  <h2 className="modal-title">{activeVariantMeta.name}</h2>
-                  <p className="modal-subtitle">{activeVariantMeta.fullRule}</p>
-                </div>
-              </div>
-              <button type="button" className="icon-btn modal-close-btn" aria-label="关闭" onClick={() => setRulesOpen(false)}>
-                <X size={16} />
-              </button>
-            </div>
+      <ModalDialog
+        open={rulesOpen}
+        onOpenChange={setRulesOpen}
+        title={activeVariantMeta.name}
+        subtitle={activeVariantMeta.fullRule}
+        ariaLabel="玩法规则"
+        leadingVisual={
+          <div className={styles.artworkMini}>
+            <VariantArtwork variant={activeVariantMeta.kind} />
+          </div>
+        }
+      >
+        <div className={styles.rulesShortcuts}>
+          方向键 / WASD 移动 · 1–9 填数 · N 笔记 · Backspace 擦除 · ⌘/Ctrl+Z 撤销 · H 提示
+        </div>
+      </ModalDialog>
 
-            <div className="rules-shortcuts">
-              方向键 / WASD 移动 · 1–9 填数 · N 笔记 · Backspace 擦除 · ⌘/Ctrl+Z 撤销 · H 提示
-            </div>
+      <ModalDialog
+        open={state.status === 'won' && Boolean(state.puzzle)}
+        onOpenChange={() => {}}
+        hideCloseButton
+        ariaLabel="恭喜通关"
+        title={
+          <>
+            <Trophy size={20} color="var(--accent-gold)" />
+            通关
+          </>
+        }
+        subtitle={
+          state.puzzle
+            ? `${activeVariantMeta.name} · ${DIFFICULTY_META[state.puzzle.difficulty].label}`
+            : undefined
+        }
+      >
+        <div className={styles.winStats}>
+          <div className={styles.winStatTile}>
+            <div className={styles.winStatValue}>{formatClock(state.elapsedSeconds)}</div>
+            <div className={styles.winStatLabel}>总用时</div>
+          </div>
+          <div className={styles.winStatTile}>
+            <div className={styles.winStatValue}>{state.mistakes}</div>
+            <div className={styles.winStatLabel}>失误次数</div>
+          </div>
+          <div className={styles.winStatTile}>
+            <div className={styles.winStatValue}>{state.hintsUsed}</div>
+            <div className={styles.winStatLabel}>使用提示</div>
           </div>
         </div>
-      )}
 
-      {/* Victory Celebration Modal */}
-      {state.status === 'won' && state.puzzle && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="恭喜通关">
-          <div className="modal-card">
-            <div className="modal-header">
-              <div>
-                <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Trophy size={20} color="var(--accent-gold)" />
-                  通关
-                </h2>
-                <p className="modal-subtitle">
-                  {activeVariantMeta.name} · {DIFFICULTY_META[state.puzzle.difficulty].label}
-                </p>
-              </div>
-            </div>
-
-            <div className="win-modal-stats">
-              <div className="win-stat-tile">
-                <div className="win-stat-value">{formatClock(state.elapsedSeconds)}</div>
-                <div className="win-stat-label">总用时</div>
-              </div>
-              <div className="win-stat-tile">
-                <div className="win-stat-value">{state.mistakes}</div>
-                <div className="win-stat-label">失误次数</div>
-              </div>
-              <div className="win-stat-tile">
-                <div className="win-stat-value">{state.hintsUsed}</div>
-                <div className="win-stat-label">使用提示</div>
-              </div>
-            </div>
-
-            <div className="menu-action-grid">
-              <button
-                type="button"
-                className="primary-btn"
-                onClick={() => void startNewGame(displayedVariant, displayedDifficulty)}
-              >
-                再来一局
-              </button>
-              <button type="button" className="secondary-btn" onClick={onBackHome}>
-                返回
-              </button>
-            </div>
-          </div>
+        <div className={styles.menuActionGrid}>
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={() => void startNewGame(displayedVariant, displayedDifficulty)}
+          >
+            再来一局
+          </button>
+          <button type="button" className="secondary-btn" onClick={onBackHome}>
+            返回
+          </button>
         </div>
-      )}
+      </ModalDialog>
     </div>
   );
 }
