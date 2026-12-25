@@ -1,8 +1,8 @@
 /**
- * Co-located stylesheet for the full-bleed NineGrid Home Main Menu.
+ * Scoped CSS Module for the full-bleed NineGrid Home Main Menu.
  */
 
-.home-full {
+.page {
   position: relative;
   min-height: 100vh;
   width: 100%;
@@ -11,7 +11,7 @@
   overflow-x: hidden;
 }
 
-.home-desk-grid {
+.deskGrid {
   position: fixed;
   inset: 0;
   background-image:
@@ -28,7 +28,7 @@
   pointer-events: none;
 }
 
-.home-corner-bar {
+.cornerBar {
   position: relative;
   z-index: 10;
   display: flex;
@@ -37,7 +37,7 @@
   padding: clamp(20px, 3vh, 36px) clamp(24px, 4vw, 56px) 0;
 }
 
-.home-stage {
+.stage {
   position: relative;
   z-index: 10;
   flex: 1;
@@ -51,9 +51,7 @@
   gap: clamp(40px, 6vw, 96px);
 }
 
-/* Left column: Wordmark + Main Menu */
-
-.home-menu-col {
+.menuCol {
   width: clamp(300px, 26vw, 370px);
   flex-shrink: 0;
   display: flex;
@@ -61,13 +59,13 @@
   gap: 28px;
 }
 
-.home-wordmark {
+.wordmark {
   display: inline-flex;
   align-items: baseline;
   gap: 14px;
 }
 
-.home-brand-en {
+.brandEn {
   margin: 0;
   font-size: clamp(38px, 3.6vw, 52px);
   font-weight: 800;
@@ -75,7 +73,7 @@
   line-height: 1;
 }
 
-.home-brand-cn {
+.brandCn {
   font-family: var(--font-serif);
   font-size: clamp(20px, 1.8vw, 26px);
   font-weight: 600;
@@ -83,13 +81,13 @@
   color: var(--ink-secondary);
 }
 
-.home-cta-stack {
+.ctaStack {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.home-btn-primary {
+.btnPrimary {
   width: 100%;
   display: flex;
   align-items: center;
@@ -105,30 +103,30 @@
   transition: opacity 0.15s ease, transform 0.12s ease;
 }
 
-.home-btn-primary:hover {
+.btnPrimary:hover {
   opacity: 0.9;
   transform: translateY(-1px);
 }
 
-.home-btn-copy {
+.btnCopy {
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.home-btn-main {
+.btnMain {
   font-size: 16px;
   line-height: 1.2;
 }
 
-.home-btn-sub {
+.btnSub {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 500;
   opacity: 0.68;
 }
 
-.home-btn-secondary {
+.btnSecondary {
   width: 100%;
   display: flex;
   align-items: center;
@@ -143,18 +141,18 @@
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
 }
 
-.home-btn-secondary:hover {
+.btnSecondary:hover {
   border-color: var(--ink-primary);
   background: var(--bg-board);
   transform: translateY(-1px);
 }
 
-.home-link-list {
+.linkList {
   display: flex;
   flex-direction: column;
 }
 
-.home-link-row {
+.linkRow {
   width: 100%;
   display: flex;
   align-items: center;
@@ -169,52 +167,50 @@
   transition: color 0.14s ease, padding-left 0.16s ease;
 }
 
-.home-link-row:last-child {
+.linkRow:last-child {
   border-bottom: none;
 }
 
-.home-link-row:hover {
+.linkRow:hover {
   color: var(--ink-primary);
   padding-left: 12px;
 }
 
-.home-link-label {
+.linkLabel {
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
-.home-daily-dot {
+.dailyDot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--accent-gold);
 }
 
-.home-link-meta {
+.linkMeta {
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--ink-muted);
 }
 
-.home-link-meta.is-gold {
+.linkMetaGold {
   color: var(--accent-gold);
   font-weight: 600;
 }
 
-.home-arrow-muted {
+.arrowMuted {
   color: var(--ink-muted);
 }
 
-/* Right column: 2D-rotated interactive 9×9 Sudoku board */
-
-.home-board-wrap {
+.boardWrap {
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.home-hero-board {
+.heroBoard {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
   width: clamp(320px, 31vw, 430px);
@@ -229,16 +225,16 @@
   user-select: none;
 }
 
-.home-hero-board:hover {
+.heroBoard:hover {
   transform: rotate(-1.5deg);
   box-shadow: 10px 18px 46px rgba(20, 18, 14, 0.16);
 }
 
-[data-theme='dark'] .home-hero-board {
+:global([data-theme='dark']) .heroBoard {
   box-shadow: 16px 28px 68px rgba(0, 0, 0, 0.52);
 }
 
-.home-hero-cell {
+.heroCell {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -251,42 +247,42 @@
   cursor: default;
 }
 
-.home-hero-cell.is-box-r {
+.boxR {
   border-right: 1.8px solid var(--grid-thick);
 }
 
-.home-hero-cell.is-box-b {
+.boxB {
   border-bottom: 1.8px solid var(--grid-thick);
 }
 
-.home-hero-cell.is-last-c {
+.lastC {
   border-right: none;
 }
 
-.home-hero-cell.is-last-r {
+.lastR {
   border-bottom: none;
 }
 
-.home-hero-cell.is-user {
+.userCell {
   color: var(--ink-user);
 }
 
-.home-hero-cell.is-peer {
+.peerCell {
   background: var(--accent-primary-soft);
 }
 
-.home-hero-cell.is-same {
+.sameCell {
   background: var(--accent-gold-soft);
   color: var(--accent-gold);
 }
 
-.home-hero-cell.is-active {
+.activeCell {
   background: var(--ink-primary);
   color: var(--bg-board);
 }
 
 @media (max-width: 820px) {
-  .home-stage {
+  .stage {
     flex-direction: column;
     justify-content: center;
     gap: 32px;
@@ -294,12 +290,12 @@
     padding-bottom: 48px;
   }
 
-  .home-menu-col {
+  .menuCol {
     width: 100%;
     max-width: 340px;
   }
 
-  .home-hero-board {
+  .heroBoard {
     width: min(320px, 84vw);
   }
 }

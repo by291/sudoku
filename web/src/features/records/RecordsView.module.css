@@ -1,21 +1,21 @@
 /**
- * Co-located stylesheet for the visual Personal Records page (`RecordsView`).
+ * Scoped CSS Module for the visual Personal Records page (`RecordsView`).
  */
 
-.records-hero-grid {
+.heroGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(260px, 1fr);
   gap: 18px;
   align-items: stretch;
 }
 
-.records-kpi-grid {
+.kpiGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
-.records-card {
+.card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 18px;
@@ -23,59 +23,59 @@
   box-shadow: var(--shadow-card);
 }
 
-.records-card--interactive {
+.interactiveCard {
   text-align: left;
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
-.records-card--interactive:hover {
+.interactiveCard:hover {
   transform: translateY(-2px);
   border-color: var(--ink-primary);
 }
 
-.records-ring-card {
+.ringCard {
   display: flex;
   align-items: center;
   gap: 14px;
 }
 
-.records-ring {
+.ring {
   flex-shrink: 0;
   transform: rotate(-90deg);
 }
 
-.records-ring-value {
+.ringValue {
   font-family: var(--font-mono);
   font-size: 24px;
   font-weight: 700;
   line-height: 1;
 }
 
-.records-ring-denom {
+.ringDenom {
   font-size: 13px;
   font-weight: 500;
   color: var(--ink-muted);
 }
 
-.records-card-label {
+.cardLabel {
   font-size: 12.5px;
   color: var(--ink-secondary);
   margin-top: 6px;
 }
 
-.records-card-sub {
+.cardSub {
   font-size: 12px;
   color: var(--ink-muted);
 }
 
-.records-metric-card {
+.metricCard {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
 }
 
-.records-metric-num {
+.metricNum {
   font-family: var(--font-mono);
   font-size: 28px;
   font-weight: 700;
@@ -83,24 +83,24 @@
   margin-top: 8px;
 }
 
-.records-mini-bars {
+.miniBars {
   display: flex;
   align-items: flex-end;
   gap: 4px;
   height: 30px;
 }
 
-.records-mini-bars span {
+.miniBars span {
   width: 6px;
   border-radius: 3px 3px 0 0;
   background: var(--bg-surface-alt);
 }
 
-.records-mini-bars span.is-accent {
-  background: var(--accent-primary);
+.miniBarAccent {
+  background: var(--accent-primary) !important;
 }
 
-.records-gold-pill {
+.goldPill {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
@@ -111,29 +111,27 @@
   color: var(--accent-gold);
 }
 
-/* 28-day daily challenge ink-stamp grid */
-
-.records-stamp-card {
+.stampCard {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 16px;
 }
 
-.records-stamp-head {
+.stampHead {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
 
-.records-stamp-total {
+.stampTotal {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
 }
 
-.records-stamp-count {
+.stampCount {
   font-family: var(--font-mono);
   font-size: 24px;
   font-weight: 700;
@@ -141,51 +139,49 @@
   line-height: 1;
 }
 
-.records-stamp-grid {
+.stampGrid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 7px;
 }
 
-.records-stamp-cell {
+.stampCell {
   height: 26px;
   border-radius: 6px;
   background: var(--bg-surface-alt);
   border: 1px solid transparent;
 }
 
-.records-stamp-cell.is-done {
+.stampDone {
   background: var(--accent-gold);
   border-color: var(--accent-gold);
 }
 
-.records-stamp-cell.is-today:not(.is-done) {
+.stampToday:not(.stampDone) {
   background: var(--accent-gold-soft);
   border: 2px solid var(--accent-gold);
 }
 
-/* 5-variant × 4-difficulty conquest tile matrix */
-
-.records-section-title {
+.sectionTitle {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
 }
 
-.records-matrix-card {
+.matrixCard {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.records-matrix-head {
+.matrixHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
-.records-diff-headers {
+.diffHeaders {
   width: 440px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -196,13 +192,13 @@
   color: var(--ink-muted);
 }
 
-.records-matrix-rows {
+.matrixRows {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.records-matrix-row {
+.matrixRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -211,56 +207,56 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-.records-variant-info {
+.variantInfo {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 170px;
 }
 
-.records-variant-icon .variant-artwork {
+.variantIcon :global(.variant-artwork) {
   width: 40px;
   height: 40px;
 }
 
-.records-variant-name {
+.variantName {
   font-size: 14.5px;
   font-weight: 700;
 }
 
-.records-variant-pips {
+.variantPips {
   display: flex;
   align-items: center;
   gap: 5px;
   margin-top: 4px;
 }
 
-.records-pip {
+.pip {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--bg-surface-alt);
 }
 
-.records-pip.is-done {
+.pipDone {
   background: var(--accent-jade);
 }
 
-.records-pip-count {
+.pipCount {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-muted);
   margin-left: 3px;
 }
 
-.records-tile-row {
+.tileRow {
   width: 440px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
 }
 
-.records-conquest-tile {
+.conquestTile {
   height: 48px;
   border-radius: 12px;
   display: flex;
@@ -270,57 +266,55 @@
   gap: 1px;
 }
 
-.records-conquest-tile.is-empty {
+.tileEmpty {
   border: 1px dashed var(--border-subtle);
   color: var(--ink-muted);
   font-family: var(--font-mono);
 }
 
-.records-conquest-tile.is-done {
+.tileDone {
   background: var(--accent-jade-soft);
   border: 1px solid rgba(35, 122, 87, 0.28);
 }
 
-.records-tile-time {
+.tileTime {
   font-family: var(--font-mono);
   font-size: 12.5px;
   font-weight: 700;
   color: var(--ink-primary);
 }
 
-.records-tile-count {
+.tileCount {
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--accent-jade);
 }
 
-/* Recent match pace bars */
-
-.records-recent-card {
+.recentCard {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.records-empty-note {
+.emptyNote {
   padding: 20px 0 8px;
   font-size: 13px;
   color: var(--ink-muted);
 }
 
-.records-recent-list {
+.recentList {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.records-recent-item {
+.recentItem {
   display: flex;
   align-items: center;
   gap: 14px;
 }
 
-.records-recent-body {
+.recentBody {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -328,7 +322,7 @@
   gap: 7px;
 }
 
-.records-recent-top {
+.recentTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -336,18 +330,18 @@
   flex-wrap: wrap;
 }
 
-.records-recent-tags {
+.recentTags {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.records-recent-variant {
+.recentVariant {
   font-size: 14px;
   font-weight: 700;
 }
 
-.records-diff-chip {
+.diffChip {
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--bg-surface-alt);
@@ -356,7 +350,7 @@
   font-weight: 600;
 }
 
-.records-recent-meta {
+.recentMeta {
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -365,13 +359,13 @@
   color: var(--ink-muted);
 }
 
-.records-recent-time {
+.recentTime {
   font-size: 13.5px;
   font-weight: 700;
   color: var(--ink-primary);
 }
 
-.records-pace-track {
+.paceTrack {
   width: 100%;
   height: 6px;
   border-radius: 999px;
@@ -379,31 +373,31 @@
   overflow: hidden;
 }
 
-.records-pace-fill {
+.paceFill {
   height: 100%;
   border-radius: 999px;
   background: var(--accent-primary);
 }
 
-.records-pace-fill.is-gold {
+.paceFillGold {
   background: var(--accent-gold);
 }
 
 @media (max-width: 860px) {
-  .records-hero-grid {
+  .heroGrid {
     grid-template-columns: 1fr;
   }
 
-  .records-diff-headers {
+  .diffHeaders {
     display: none;
   }
 
-  .records-matrix-row {
+  .matrixRow {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .records-tile-row {
+  .tileRow {
     width: 100%;
   }
 }

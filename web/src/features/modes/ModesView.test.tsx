@@ -7,7 +7,7 @@ describe('ModesView (dedicated 5-variant & difficulty selector)', () => {
     localStorage.clear();
   });
 
-  it('switches variants and difficulties and launches Play with the selected configuration', () => {
+  it('switches variants and difficulties and launches Play with the selected configuration', async () => {
     const onLaunchPlay = vi.fn();
     render(
       <ModesView
@@ -19,8 +19,9 @@ describe('ModesView (dedicated 5-variant & difficulty selector)', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: '杀手数独' }));
-    fireEvent.click(screen.getByRole('radio', { name: /困难/ }));
-    fireEvent.click(screen.getByRole('button', { name: /开始 · 困难/ }));
+    fireEvent.click(screen.getByText('困难'));
+    const startBtn = await screen.findByRole('button', { name: /开始 · 困难/ });
+    fireEvent.click(startBtn);
 
     expect(onLaunchPlay).toHaveBeenCalledWith({
       variant: 'Killer',

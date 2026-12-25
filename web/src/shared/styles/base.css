@@ -1,6 +1,8 @@
 /**
- * Global reset, full-bleed NineGrid layout primitives, shared subpage header, modal sheet,
- * and button utilities.
+ * Global reset and truly shared NineGrid layout & button primitives.
+ *
+ * All feature-specific and modal-specific styles are scoped inside co-located `*.module.css`
+ * files to prevent selector leakage across screens.
  */
 
 *,
@@ -31,7 +33,7 @@ button {
   cursor: pointer;
 }
 
-/* Full-bleed application root & unified subpage scaffold */
+/* Application root & unified subpage scaffold */
 
 .app-shell {
   min-height: 100vh;
@@ -116,36 +118,7 @@ button {
   justify-content: center;
 }
 
-/* Shared segmented tabs, icon buttons, and progress tracks */
-
-.nav-tabs {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 11px;
-  background: var(--bg-surface-alt);
-  border: 1px solid var(--border-subtle);
-  gap: 3px;
-}
-
-.nav-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: none;
-  background: transparent;
-  padding: 7px 14px;
-  border-radius: 8px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink-secondary);
-  transition: all 0.16s ease;
-}
-
-.nav-tab.is-active {
-  background: var(--bg-surface);
-  color: var(--ink-primary);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
+/* Shared icon, button, badge, and progress primitives */
 
 .icon-btn {
   display: inline-flex;
@@ -219,8 +192,6 @@ button {
 .text-link-btn:hover {
   color: var(--accent-primary);
 }
-
-/* Shared cards, pills, and action buttons */
 
 .panel-card {
   background: var(--bg-surface);
@@ -302,56 +273,4 @@ button {
 .secondary-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-/* Shared modal sheet */
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: rgba(18, 20, 24, 0.52);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-}
-
-.modal-card {
-  width: 100%;
-  max-width: 460px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 22px;
-  padding: 22px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.modal-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.modal-title {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 700;
-}
-
-.modal-subtitle {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--ink-secondary);
-  line-height: 1.5;
-}
-
-.modal-close-btn {
-  padding: 6px;
-  flex-shrink: 0;
 }

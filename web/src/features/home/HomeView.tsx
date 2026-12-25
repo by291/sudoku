@@ -20,7 +20,7 @@ import { loadPrimarySavedGame } from '@/features/play/model/storage';
 import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeToggleButton';
 import { DIFFICULTY_META, VARIANT_LIST } from '@/shared/constants/variants';
 import type { Difficulty, VariantKind } from '@/shared/types/sudoku';
-import './HomeView.css';
+import styles from './HomeView.module.css';
 
 export interface PlayLaunchIntent {
   variant: VariantKind;
@@ -39,7 +39,6 @@ interface HomeViewProps {
   onOpenRecords: () => void;
 }
 
-/** Valid partial 9×9 classic puzzle rendered on the decorative Home board. */
 const HERO_BOARD: readonly number[] = [
   5, 3, 4, 0, 7, 0, 0, 0, 0,
   6, 0, 2, 1, 9, 5, 0, 0, 0,
@@ -52,7 +51,6 @@ const HERO_BOARD: readonly number[] = [
   0, 0, 0, 0, 8, 0, 0, 7, 9,
 ];
 
-/** Subset of cells tinted in user-entry ink blue to evoke an active board. */
 const HERO_USER_CELLS = new Set<number>([2, 11, 40, 56]);
 
 export function HomeView({
@@ -99,28 +97,27 @@ export function HomeView({
   const activeDigit = HERO_BOARD[activeCell];
 
   return (
-    <div className="home-full">
-      <div className="home-desk-grid" aria-hidden="true" />
+    <div className={styles.page}>
+      <div className={styles.deskGrid} aria-hidden="true" />
 
-      <div className="home-corner-bar">
+      <div className={styles.cornerBar}>
         <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
       </div>
 
-      <div className="home-stage">
-        {/* Left: Brand wordmark + main menu */}
-        <div className="home-menu-col">
-          <div className="home-wordmark">
-            <h1 className="home-brand-en">NineGrid</h1>
-            <span className="home-brand-cn">九格</span>
+      <div className={styles.stage}>
+        <div className={styles.menuCol}>
+          <div className={styles.wordmark}>
+            <h1 className={styles.brandEn}>NineGrid</h1>
+            <span className={styles.brandCn}>九格</span>
           </div>
 
-          <div className="home-cta-stack">
+          <div className={styles.ctaStack}>
             {primarySaved ? (
               <>
-                <button type="button" className="home-btn-primary" onClick={handleResume}>
-                  <span className="home-btn-copy">
-                    <span className="home-btn-main">继续游戏</span>
-                    <span className="home-btn-sub">
+                <button type="button" className={styles.btnPrimary} onClick={handleResume}>
+                  <span className={styles.btnCopy}>
+                    <span className={styles.btnMain}>继续游戏</span>
+                    <span className={styles.btnSub}>
                       {savedVariantName} · {DIFFICULTY_META[primarySaved.puzzle.difficulty].label} ·{' '}
                       {formatClock(primarySaved.elapsedSeconds)}
                     </span>
@@ -128,67 +125,68 @@ export function HomeView({
                   <ArrowRight size={17} />
                 </button>
 
-                <button type="button" className="home-btn-secondary" onClick={onOpenModes}>
+                <button type="button" className={styles.btnSecondary} onClick={onOpenModes}>
                   <span>新游戏</span>
-                  <ArrowRight size={16} className="home-arrow-muted" />
+                  <ArrowRight size={16} className={styles.arrowMuted} />
                 </button>
               </>
             ) : (
-              <button type="button" className="home-btn-primary" onClick={onOpenModes}>
-                <span className="home-btn-main">开始游戏</span>
+              <button type="button" className={styles.btnPrimary} onClick={onOpenModes}>
+                <span className={styles.btnMain}>开始游戏</span>
                 <ArrowRight size={17} />
               </button>
             )}
           </div>
 
-          <nav className="home-link-list" aria-label="主菜单">
-            <button type="button" className="home-link-row" onClick={handleStartDaily}>
-              <span className="home-link-label">
+          <nav className={styles.linkList} aria-label="主菜单">
+            <button type="button" className={styles.linkRow} onClick={handleStartDaily}>
+              <span className={styles.linkLabel}>
                 今日挑战
-                <span className="home-daily-dot" aria-hidden="true" />
+                <span className={styles.dailyDot} aria-hidden="true" />
               </span>
-              <span className="home-link-meta is-gold">{formatShortDate(today)}</span>
+              <span className={`${styles.linkMeta} ${styles.linkMetaGold}`}>
+                {formatShortDate(today)}
+              </span>
             </button>
 
-            <button type="button" className="home-link-row" onClick={onOpenAcademy}>
+            <button type="button" className={styles.linkRow} onClick={onOpenAcademy}>
               <span>技巧学院</span>
-              <span className="home-link-meta">{ACADEMY_LESSONS.length} 课</span>
+              <span className={styles.linkMeta}>{ACADEMY_LESSONS.length} 课</span>
             </button>
 
-            <button type="button" className="home-link-row" onClick={onOpenRecords}>
+            <button type="button" className={styles.linkRow} onClick={onOpenRecords}>
               <span>我的纪录</span>
-              <ArrowRight size={15} className="home-arrow-muted" />
+              <ArrowRight size={15} className={styles.arrowMuted} />
             </button>
           </nav>
         </div>
 
-        {/* Right: 2D-rotated tactile 9×9 decorative Sudoku board */}
-        <div className="home-board-wrap">
-          <div className="home-hero-board" aria-hidden="true">
+        <div className={styles.boardWrap}>
+          <div className={styles.heroBoard} aria-hidden="true">
             {HERO_BOARD.map((val, idx) => {
               const r = Math.floor(idx / 9);
               const c = idx % 9;
               const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
 
-              const classes = ['home-hero-cell'];
-              if (c === 2 || c === 5) classes.push('is-box-r');
-              if (r === 2 || r === 5) classes.push('is-box-b');
-              if (c === 8) classes.push('is-last-c');
-              if (r === 8) classes.push('is-last-r');
-              if (HERO_USER_CELLS.has(idx)) classes.push('is-user');
+              const cls = [styles.heroCell];
+              if (c === 2 || c === 5) cls.push(styles.boxR);
+              if (r === 2 || r === 5) cls.push(styles.boxB);
+              if (c === 8) cls.push(styles.lastC);
+              if (r === 8) cls.push(styles.lastR);
+              if (HERO_USER_CELLS.has(idx)) cls.push(styles.userCell);
 
               if (idx === activeCell) {
-                classes.push('is-active');
+                cls.push(styles.activeCell);
               } else if (activeDigit !== 0 && val === activeDigit) {
-                classes.push('is-same');
+                cls.push(styles.sameCell);
               } else if (r === activeRow || c === activeCol || b === activeBox) {
-                classes.push('is-peer');
+                cls.push(styles.peerCell);
               }
 
               return (
                 <div
                   key={idx}
-                  className={classes.join(' ')}
+                  className={cls.join(' ')}
                   onMouseEnter={() => setActiveCell(idx)}
                 >
                   {val !== 0 ? val : ''}

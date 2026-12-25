@@ -1,12 +1,12 @@
 /**
  * Dedicated Mode & Variant Selection page (`#/modes`).
  *
- * Reached via "开始游戏" / "新游戏" from the Home Main Menu so all 5 Sudoku variants,
- * live 9×9 variant board previews, 4 calibrated difficulty tiers, and custom-seed launch
- * live cleanly in one focused workspace.
+ * Uses `@ark-ui/react/radio-group` for accessible 4-tier difficulty selection alongside
+ * the 5-variant menu, live 9×9 board preview, and optional custom-seed form.
  */
 
 import { useMemo, useState } from 'react';
+import { RadioGroup } from '@ark-ui/react/radio-group';
 import { ArrowLeft, ArrowRight, Hash } from 'lucide-react';
 import type { PlayLaunchIntent } from '@/features/home';
 import { formatClock } from '@/features/play/model/dailySeed';
@@ -15,7 +15,7 @@ import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeTogg
 import { VariantBoardPreview } from '@/shared/components/VariantBoardPreview';
 import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST } from '@/shared/constants/variants';
 import type { Difficulty, VariantKind } from '@/shared/types/sudoku';
-import './ModesView.css';
+import styles from './ModesView.module.css';
 
 interface ModesViewProps {
   theme: ThemeMode;
@@ -91,9 +91,8 @@ export function ModesView({
       </header>
 
       <main className="subpage-main subpage-main--centered">
-        <div className="modes-workspace">
-          {/* Left: 5-variant vertical menu */}
-          <nav className="modes-variant-list" aria-label="玩法选择">
+        <div className={styles.workspace}>
+          <nav className={styles.variantList} aria-label="玩法选择">
             {VARIANT_LIST.map((v) => {
               const isActive = v.kind === selectedVariant;
               const hasSaved = savedByVariant.has(v.kind);
@@ -101,67 +100,79 @@ export function ModesView({
                 <button
                   key={v.kind}
                   type="button"
-                  className={`mode-nav-item ${isActive ? 'is-active' : ''}`}
+                  className={`${styles.modeNavItem} ${isActive ? styles.modeNavItemActive : ''}`}
                   aria-current={isActive ? 'true' : undefined}
                   onClick={() => setSelectedVariant(v.kind)}
                 >
                   <span>{v.name}</span>
-                  {hasSaved && <span className="mode-saved-dot" aria-label="进行中" title="进行中" />}
+                  {hasSaved && (
+                    <span className={styles.savedDot} aria-label="进行中" title="进行中" />
+                  )}
                 </button>
               );
             })}
           </nav>
 
-          {/* Center: Live 9×9 variant board preview */}
-          <div className="modes-preview-stage">
+          <div className={styles.previewStage}>
             <VariantBoardPreview variant={selectedVariant} />
           </div>
 
-          {/* Right: Rule summary, 4 difficulties, primary launch, and seed input */}
-          <div className="modes-config-col">
-            <div className="modes-config-head">
-              <h2 className="modes-variant-heading">{activeVariantMeta.name}</h2>
-              <p className="modes-variant-rule">{activeVariantMeta.shortRule}</p>
+          <div className={styles.configCol}>
+            <div className={styles.configHead}>
+              <h2 className={styles.variantHeading}>{activeVariantMeta.name}</h2>
+              <p className={styles.variantRule}>{activeVariantMeta.shortRule}</p>
             </div>
 
-            <div className="modes-diff-grid" role="radiogroup" aria-label="难度选择">
+            <RadioGroup.Root
+              className={styles.diffGrid}
+              value={selectedDiff}
+              onValueChange={(details) => {
+                if (details.value) {
+                  setSelectedDiff(details.value as Difficulty);
+                }
+              }}
+              aria-label="难度选择"
+            >
               {DIFFICULTY_LIST.map((diff) => {
-                const isSelected = diff === selectedDiff;
                 const bucket = stats[statKey(selectedVariant, diff)];
                 return (
-                  <button
-                    key={diff}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    className={`modes-diff-btn ${isSelected ? 'is-active' : ''}`}
-                    onClick={() => setSelectedDiff(diff)}
-                  >
-                    <span className="modes-diff-label">{DIFFICULTY_META[diff].label}</span>
-                    <span className="modes-diff-meta">
+                  <RadioGroup.Item key={diff} value={diff} className={styles.diffItem}>
+                    <RadioGroup.ItemHiddenInput />
+                    <RadioGroup.ItemText className={styles.diffLabel}>
+                      {DIFFICULTY_META[diff].label}
+                    </RadioGroup.ItemText>
+                    <span className={styles.diffMeta}>
                       {bucket && bucket.completedCount > 0
                         ? `${formatClock(bucket.bestSeconds ?? 0)} · ${bucket.completedCount} 局`
                         : '—'}
                     </span>
-                  </button>
+                  </RadioGroup.Item>
                 );
               })}
-            </div>
+            </RadioGroup.Root>
 
-            <div className="modes-launch-block">
-              <button type="button" className="primary-btn modes-start-btn" onClick={handleStartSelected}>
+            <div className={styles.launchBlock}>
+              <button
+                type="button"
+                className={`primary-btn ${styles.startBtn}`}
+                onClick={handleStartSelected}
+              >
                 开始 · {DIFFICULTY_META[selectedDiff].label}
                 <ArrowRight size={16} />
               </button>
 
-              <div className="modes-footer-links">
+              <div className={styles.footerLinks}>
                 {savedForVariant ? (
-                  <button type="button" className="modes-resume-link" onClick={handleResumeVariant}>
+                  <button
+                    type="button"
+                    className={styles.resumeLink}
+                    onClick={handleResumeVariant}
+                  >
                     继续未完成对局（{DIFFICULTY_META[savedForVariant.puzzle.difficulty].label} ·{' '}
                     {formatClock(savedForVariant.elapsedSeconds)}）→
                   </button>
                 ) : (
-                  <span className="modes-footer-stat">
+                  <span className={styles.footerStat}>
                     {activeBucket && activeBucket.completedCount > 0
                       ? `最佳 ${formatClock(activeBucket.bestSeconds ?? 0)}`
                       : '尚未通关'}
@@ -179,9 +190,9 @@ export function ModesView({
               </div>
 
               {showSeedForm && (
-                <form className="modes-seed-form" onSubmit={handleSeedSubmit}>
+                <form className={styles.seedForm} onSubmit={handleSeedSubmit}>
                   <input
-                    className="seed-input"
+                    className={styles.seedInput}
                     type="text"
                     inputMode="numeric"
                     placeholder="输入正整数种子码"

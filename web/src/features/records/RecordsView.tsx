@@ -1,18 +1,14 @@
 /**
  * Visual Personal Records & Mastery Ledger (`#/records`).
  *
- * Replaces dry text tables with graphic visualizers grounded in persisted localStorage stats:
- * - Dual SVG mastery rings (5×4 Mode Conquest + 14-lesson Academy Mastery);
- * - Key totals with mini bar accents & fastest-clear badge;
- * - 28-day Daily Challenge ink-stamp calendar grid;
- * - 5-Variant × 4-Difficulty tactile conquest tile matrix;
- * - Recent match pace bars.
+ * Displays dual SVG mastery rings, a 28-day daily challenge ink-stamp grid, 5×4 visual
+ * conquest tiles, and recent match pace bars backed by Zod-validated storage & Zustand.
  */
 
 import { useMemo } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { useAppStore } from '@/app/store';
 import { ACADEMY_LESSONS } from '@/features/academy/data';
-import { loadCompletedLessons } from '@/features/academy/model/progressStorage';
 import { VariantArtwork } from '@/features/home/components/VariantArtwork';
 import {
   formatClock,
@@ -29,7 +25,7 @@ import {
 import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeToggleButton';
 import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST } from '@/shared/constants/variants';
 import type { VariantKind } from '@/shared/types/sudoku';
-import './RecordsView.css';
+import styles from './RecordsView.module.css';
 
 interface RecordsViewProps {
   theme: ThemeMode;
@@ -38,19 +34,14 @@ interface RecordsViewProps {
   onOpenAcademy: () => void;
 }
 
-interface ProgressRingProps {
-  ratio: number;
-  color: string;
-}
-
-function ProgressRing({ ratio, color }: ProgressRingProps) {
+function ProgressRing({ ratio, color }: { ratio: number; color: string }) {
   const clamped = Math.max(0, Math.min(1, ratio));
   const radius = 21;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference * (1 - clamped);
 
   return (
-    <svg className="records-ring" viewBox="0 0 54 54" width={54} height={54} aria-hidden="true">
+    <svg className={styles.ring} viewBox="0 0 54 54" width={54} height={54} aria-hidden="true">
       <circle
         cx={27}
         cy={27}
@@ -80,10 +71,10 @@ export function RecordsView({
   onBackHome,
   onOpenAcademy,
 }: RecordsViewProps) {
+  const masteredLessons = useAppStore((s) => s.completedLessons.length);
   const stats = useMemo(() => loadStats(), []);
   const recentMatches = useMemo(() => loadRecentMatches(), []);
   const dailyDates = useMemo(() => loadDailyCompletedDates(), []);
-  const masteredLessons = useMemo(() => loadCompletedLessons().size, []);
   const today = useMemo(() => todayDateString(), []);
   const last28Days = useMemo(() => recentDateStrings(28), []);
 
@@ -146,23 +137,22 @@ export function RecordsView({
       </header>
 
       <main className="subpage-main">
-        {/* Top visual summary: dual rings + hero counters + 28-day ink-stamp grid */}
-        <section className="records-hero-grid" aria-label="成就概览">
-          <div className="records-kpi-grid">
-            <div className="records-card records-ring-card">
+        <section className={styles.heroGrid} aria-label="成就概览">
+          <div className={styles.kpiGrid}>
+            <div className={`${styles.card} ${styles.ringCard}`}>
               <ProgressRing ratio={summary.conqueredSlots / 20} color="var(--accent-primary)" />
               <div>
-                <div className="records-ring-value">
+                <div className={styles.ringValue}>
                   {summary.conqueredSlots}
-                  <span className="records-ring-denom"> / 20</span>
+                  <span className={styles.ringDenom}> / 20</span>
                 </div>
-                <div className="records-card-label">模式征服</div>
+                <div className={styles.cardLabel}>模式征服</div>
               </div>
             </div>
 
             <button
               type="button"
-              className="records-card records-ring-card records-card--interactive"
+              className={`${styles.card} ${styles.ringCard} ${styles.interactiveCard}`}
               onClick={onOpenAcademy}
             >
               <ProgressRing
@@ -170,59 +160,59 @@ export function RecordsView({
                 color="var(--accent-jade)"
               />
               <div>
-                <div className="records-ring-value">
+                <div className={styles.ringValue}>
                   {masteredLessons}
-                  <span className="records-ring-denom"> / {ACADEMY_LESSONS.length}</span>
+                  <span className={styles.ringDenom}> / {ACADEMY_LESSONS.length}</span>
                 </div>
-                <div className="records-card-label">技巧掌握</div>
+                <div className={styles.cardLabel}>技巧掌握</div>
               </div>
             </button>
 
-            <div className="records-card records-metric-card">
+            <div className={`${styles.card} ${styles.metricCard}`}>
               <div>
-                <div className="records-card-label">累计通关</div>
-                <div className="records-metric-num">{summary.totalSolved}</div>
+                <div className={styles.cardLabel}>累计通关</div>
+                <div className={styles.metricNum}>{summary.totalSolved}</div>
               </div>
-              <div className="records-mini-bars" aria-hidden="true">
+              <div className={styles.miniBars} aria-hidden="true">
                 <span style={{ height: '42%' }} />
                 <span style={{ height: '68%' }} />
                 <span style={{ height: '55%' }} />
-                <span className="is-accent" style={{ height: '100%' }} />
+                <span className={styles.miniBarAccent} style={{ height: '100%' }} />
               </div>
             </div>
 
-            <div className="records-card records-metric-card">
+            <div className={`${styles.card} ${styles.metricCard}`}>
               <div>
-                <div className="records-card-label">最快通关</div>
-                <div className="records-metric-num">
+                <div className={styles.cardLabel}>最快通关</div>
+                <div className={styles.metricNum}>
                   {summary.fastestSeconds !== null ? formatClock(summary.fastestSeconds) : '—'}
                 </div>
               </div>
               {summary.fastestVariantName && (
-                <span className="records-gold-pill">{summary.fastestVariantName}</span>
+                <span className={styles.goldPill}>{summary.fastestVariantName}</span>
               )}
             </div>
           </div>
 
-          <div className="records-card records-stamp-card">
-            <div className="records-stamp-head">
+          <div className={`${styles.card} ${styles.stampCard}`}>
+            <div className={styles.stampHead}>
               <div>
-                <div className="records-section-title">每日挑战足迹</div>
-                <div className="records-card-sub">近 28 天</div>
+                <div className={styles.sectionTitle}>每日挑战足迹</div>
+                <div className={styles.cardSub}>近 28 天</div>
               </div>
-              <div className="records-stamp-total">
-                <span className="records-stamp-count">{summary.dailyInWindow}</span>
-                <span className="records-card-sub">天</span>
+              <div className={styles.stampTotal}>
+                <span className={styles.stampCount}>{summary.dailyInWindow}</span>
+                <span className={styles.cardSub}>天</span>
               </div>
             </div>
 
-            <div className="records-stamp-grid" aria-label="近 28 天每日挑战完成情况">
+            <div className={styles.stampGrid} aria-label="近 28 天每日挑战完成情况">
               {last28Days.map((dateStr) => {
                 const isDone = dailyDates.has(dateStr);
                 const isToday = dateStr === today;
-                const cls = ['records-stamp-cell'];
-                if (isDone) cls.push('is-done');
-                if (isToday) cls.push('is-today');
+                const cls = [styles.stampCell];
+                if (isDone) cls.push(styles.stampDone);
+                if (isToday) cls.push(styles.stampToday);
 
                 return (
                   <div
@@ -236,55 +226,54 @@ export function RecordsView({
           </div>
         </section>
 
-        {/* Visual 5-variant × 4-difficulty conquest tile matrix */}
-        <section className="records-card records-matrix-card" aria-label="五变体征服图鉴">
-          <div className="records-matrix-head">
-            <h2 className="records-section-title">五变体征服图鉴</h2>
-            <div className="records-diff-headers" aria-hidden="true">
+        <section className={`${styles.card} ${styles.matrixCard}`} aria-label="五变体征服图鉴">
+          <div className={styles.matrixHead}>
+            <h2 className={styles.sectionTitle}>五变体征服图鉴</h2>
+            <div className={styles.diffHeaders} aria-hidden="true">
               {DIFFICULTY_LIST.map((d) => (
                 <span key={d}>{DIFFICULTY_META[d].label}</span>
               ))}
             </div>
           </div>
 
-          <div className="records-matrix-rows">
+          <div className={styles.matrixRows}>
             {VARIANT_LIST.map((v) => {
               const conquered = DIFFICULTY_LIST.filter(
                 (d) => (stats[statKey(v.kind, d)]?.completedCount ?? 0) > 0,
               ).length;
 
               return (
-                <div key={v.kind} className="records-matrix-row">
-                  <div className="records-variant-info">
-                    <div className="records-variant-icon">
+                <div key={v.kind} className={styles.matrixRow}>
+                  <div className={styles.variantInfo}>
+                    <div className={styles.variantIcon}>
                       <VariantArtwork variant={v.kind} />
                     </div>
                     <div>
-                      <div className="records-variant-name">{v.name}</div>
-                      <div className="records-variant-pips">
+                      <div className={styles.variantName}>{v.name}</div>
+                      <div className={styles.variantPips}>
                         {DIFFICULTY_LIST.map((d) => {
                           const done = (stats[statKey(v.kind, d)]?.completedCount ?? 0) > 0;
                           return (
                             <span
                               key={d}
-                              className={`records-pip ${done ? 'is-done' : ''}`}
+                              className={`${styles.pip} ${done ? styles.pipDone : ''}`}
                               title={DIFFICULTY_META[d].label}
                             />
                           );
                         })}
-                        <span className="records-pip-count">{conquered}/4</span>
+                        <span className={styles.pipCount}>{conquered}/4</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="records-tile-row">
+                  <div className={styles.tileRow}>
                     {DIFFICULTY_LIST.map((d) => {
                       const bucket = stats[statKey(v.kind, d)];
                       if (!bucket || bucket.completedCount === 0) {
                         return (
                           <div
                             key={d}
-                            className="records-conquest-tile is-empty"
+                            className={`${styles.conquestTile} ${styles.tileEmpty}`}
                             aria-label={`${v.name} ${DIFFICULTY_META[d].label} 未通关`}
                           >
                             ·
@@ -295,13 +284,13 @@ export function RecordsView({
                       return (
                         <div
                           key={d}
-                          className="records-conquest-tile is-done"
+                          className={`${styles.conquestTile} ${styles.tileDone}`}
                           aria-label={`${v.name} ${DIFFICULTY_META[d].label} 最佳 ${formatClock(bucket.bestSeconds ?? 0)}`}
                         >
-                          <span className="records-tile-time">
+                          <span className={styles.tileTime}>
                             {formatClock(bucket.bestSeconds ?? 0)}
                           </span>
-                          <span className="records-tile-count">{bucket.completedCount} 局</span>
+                          <span className={styles.tileCount}>{bucket.completedCount} 局</span>
                         </div>
                       );
                     })}
@@ -312,44 +301,43 @@ export function RecordsView({
           </div>
         </section>
 
-        {/* Visual recent match pace bars */}
-        <section className="records-card records-recent-card" aria-label="近期对局节奏">
-          <h2 className="records-section-title">近期对局节奏</h2>
+        <section className={`${styles.card} ${styles.recentCard}`} aria-label="近期对局节奏">
+          <h2 className={styles.sectionTitle}>近期对局节奏</h2>
 
           {recentMatches.length === 0 ? (
-            <div className="records-empty-note">完成第一局后，这里会记录你的通关节奏</div>
+            <div className={styles.emptyNote}>完成第一局后，这里会记录你的通关节奏</div>
           ) : (
-            <div className="records-recent-list">
+            <div className={styles.recentList}>
               {recentMatches.slice(0, 8).map((match, idx) => {
                 const variantName =
                   VARIANT_LIST.find((v) => v.kind === match.variant)?.name ?? match.variant;
                 const pct = Math.max(14, Math.round((match.seconds / maxRecentSeconds) * 100));
 
                 return (
-                  <div key={`${match.date}-${idx}`} className="records-recent-item">
-                    <div className="records-variant-icon">
+                  <div key={`${match.date}-${idx}`} className={styles.recentItem}>
+                    <div className={styles.variantIcon}>
                       <VariantArtwork variant={match.variant} />
                     </div>
 
-                    <div className="records-recent-body">
-                      <div className="records-recent-top">
-                        <div className="records-recent-tags">
-                          <span className="records-recent-variant">{variantName}</span>
-                          <span className="records-diff-chip">
+                    <div className={styles.recentBody}>
+                      <div className={styles.recentTop}>
+                        <div className={styles.recentTags}>
+                          <span className={styles.recentVariant}>{variantName}</span>
+                          <span className={styles.diffChip}>
                             {DIFFICULTY_META[match.difficulty].label}
                           </span>
-                          {match.isDaily && <span className="records-gold-pill">今日</span>}
+                          {match.isDaily && <span className={styles.goldPill}>今日</span>}
                         </div>
 
-                        <div className="records-recent-meta">
+                        <div className={styles.recentMeta}>
                           <span>{formatShortDate(match.date)}</span>
-                          <span className="records-recent-time">{formatClock(match.seconds)}</span>
+                          <span className={styles.recentTime}>{formatClock(match.seconds)}</span>
                         </div>
                       </div>
 
-                      <div className="records-pace-track">
+                      <div className={styles.paceTrack}>
                         <div
-                          className={`records-pace-fill ${match.isDaily ? 'is-gold' : ''}`}
+                          className={`${styles.paceFill} ${match.isDaily ? styles.paceFillGold : ''}`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
