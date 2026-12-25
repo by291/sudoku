@@ -1,14 +1,14 @@
 /**
- * Play control panel: undo/redo/erase/notes toolbar, two-stage smart hint card, and 1–9 numpad.
+ * Zen Play control column: 4 tactile core actions (Undo, Erase, Notes, Hint),
+ * contextual two-stage hint toast, and a crisp 3×3 numeric keypad.
  */
 
-import { Eraser, Lightbulb, Pencil, Redo2, Sparkles, Undo2 } from 'lucide-react';
+import { Eraser, Lightbulb, Pencil, Redo2, Undo2 } from 'lucide-react';
 import type { ActiveHint } from '../model/gameState';
 
 interface ControlPanelProps {
   values: number[];
   notesMode: boolean;
-  autoCleanNotes: boolean;
   canUndo: boolean;
   canRedo: boolean;
   disabled: boolean;
@@ -19,8 +19,6 @@ interface ControlPanelProps {
   onUndo: () => void;
   onRedo: () => void;
   onToggleNotes: () => void;
-  onToggleAutoClean: () => void;
-  onAutoFillNotes: () => void;
   onRequestHint: () => void;
   onRevealHint: () => void;
   onClearHint: () => void;
@@ -31,7 +29,6 @@ const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 export function ControlPanel({
   values,
   notesMode,
-  autoCleanNotes,
   canUndo,
   canRedo,
   disabled,
@@ -42,13 +39,10 @@ export function ControlPanel({
   onUndo,
   onRedo,
   onToggleNotes,
-  onToggleAutoClean,
-  onAutoFillNotes,
   onRequestHint,
   onRevealHint,
   onClearHint,
 }: ControlPanelProps) {
-  // Count placed occurrences per digit so completed digits dim on the numpad.
   const counts = new Array(10).fill(0);
   for (const v of values) {
     if (v >= 1 && v <= 9) {
@@ -57,57 +51,41 @@ export function ControlPanel({
   }
 
   return (
-    <div className="panel-card">
-      <div className="action-row">
-        <button type="button" className="tool-btn" disabled={disabled || !canUndo} onClick={onUndo}>
-          <Undo2 size={16} />
-          撤销
+    <div className="zen-controls">
+      {/* Core 4-action tactile toolbar */}
+      <div className="zen-tool-row">
+        <button type="button" className="zen-tool-btn" disabled={disabled || !canUndo} onClick={onUndo}>
+          <Undo2 size={18} />
+          <span>撤销</span>
         </button>
 
-        <button type="button" className="tool-btn" disabled={disabled || !canRedo} onClick={onRedo}>
-          <Redo2 size={16} />
-          重做
-        </button>
-
-        <button type="button" className="tool-btn" disabled={disabled} onClick={onErase}>
-          <Eraser size={16} />
-          擦除
+        <button type="button" className="zen-tool-btn" disabled={disabled} onClick={onErase}>
+          <Eraser size={18} />
+          <span>擦除</span>
         </button>
 
         <button
           type="button"
-          className={`tool-btn ${notesMode ? 'is-active' : ''}`}
+          className={`zen-tool-btn ${notesMode ? 'is-active' : ''}`}
           disabled={disabled}
           onClick={onToggleNotes}
         >
-          <Pencil size={16} />
-          笔记 {notesMode ? '开' : '关'}
+          <Pencil size={18} />
+          <span>笔记{notesMode ? '·开' : ''}</span>
         </button>
-      </div>
 
-      <div className="play-cta-row">
         <button
           type="button"
-          className="secondary-btn play-cta-grow"
+          className="zen-tool-btn"
           disabled={disabled || hintLoading}
           onClick={onRequestHint}
         >
-          <Lightbulb size={15} />
-          {hintLoading ? '推演中...' : '智能提示 (H)'}
-        </button>
-
-        <button
-          type="button"
-          className="secondary-btn"
-          disabled={disabled}
-          onClick={onAutoFillNotes}
-          title="为所有空格填入当前合法候选数"
-        >
-          <Sparkles size={15} />
-          自动候选
+          <Lightbulb size={18} />
+          <span>{hintLoading ? '推演中' : '提示'}</span>
         </button>
       </div>
 
+      {/* Contextual two-stage hint banner (only mounts when active) */}
       {activeHint && (
         <div
           className={`hint-banner ${activeHint.detail.kind === 'MistakeFound' ? 'is-mistake' : ''}`}
@@ -117,7 +95,7 @@ export function ControlPanel({
             <>
               <div>
                 <strong>发现冲突错格：</strong>当前有 {activeHint.detail.wrong_cells.length}{' '}
-                格与唯一解不一致，已在棋盘高亮标出，建议先修正再继续推理。
+                格与唯一解不一致，已为你标红。
               </div>
               <div className="play-cta-row">
                 <button type="button" className="secondary-btn" onClick={onClearHint}>
@@ -127,7 +105,16 @@ export function ControlPanel({
             </>
           )}
 
-          {activeHint.detail.kind === 'AlreadySolved' && <div>棋盘已经全部正确完成！</div>}
+          {activeHint.detail.kind === 'AlreadySolved' && (
+            <>
+              <div>棋盘已经全部正确完成！</div>
+              <div className="play-cta-row">
+                <button type="button" className="secondary-btn" onClick={onClearHint}>
+                  关闭
+                </button>
+              </div>
+            </>
+          )}
 
           {activeHint.detail.kind === 'LogicalPlacement' && (
             <>
@@ -137,7 +124,7 @@ export function ControlPanel({
               </div>
               <div className="play-cta-row">
                 <button type="button" className="primary-btn" onClick={onRevealHint}>
-                  直接揭示该格答案
+                  揭示答案
                 </button>
                 <button type="button" className="secondary-btn" onClick={onClearHint}>
                   我自己算
@@ -149,7 +136,7 @@ export function ControlPanel({
           {activeHint.detail.kind === 'RevealCell' && (
             <>
               <div>
-                <strong>高阶卡点：</strong>当前局面需要深层链式推理，已为你锁定最易突破的一格（第{' '}
+                <strong>高阶卡点：</strong>已锁定最易突破的一格（第{' '}
                 {Math.floor(activeHint.detail.target_cell / 9) + 1} 行第{' '}
                 {(activeHint.detail.target_cell % 9) + 1} 列）。
               </div>
@@ -166,7 +153,8 @@ export function ControlPanel({
         </div>
       )}
 
-      <div className="numpad-grid">
+      {/* Tactile 3×3 numeric keypad (collapses to 9-col bar on mobile) */}
+      <div className="zen-numpad">
         {DIGITS.map((digit) => {
           const left = Math.max(0, 9 - counts[digit]);
           return (
@@ -174,25 +162,23 @@ export function ControlPanel({
               key={digit}
               type="button"
               disabled={disabled}
-              className={`num-btn ${left === 0 ? 'is-done' : ''}`}
+              className={`zen-num-btn ${left === 0 ? 'is-done' : ''}`}
               onClick={() => onInputDigit(digit)}
             >
-              <span className="num-btn-digit">{digit}</span>
-              <span className="num-btn-left">剩 {left}</span>
+              <span className="zen-num-digit">{digit}</span>
+              <span className="zen-num-left">{left}</span>
             </button>
           );
         })}
       </div>
 
-      <label className="play-checkbox-row">
-        <input type="checkbox" checked={autoCleanNotes} onChange={onToggleAutoClean} />
-        填数时自动清理同行/列/宫（及马步/笼子）关联笔记
-      </label>
-
-      <div className="play-shortcuts-hint">
-        快捷键：方向键 / WASD 移动 · 1–9 填数 · N 或 Shift+数字 记笔记 · Backspace 擦除 · Cmd/Ctrl+Z
-        撤销
-      </div>
+      {/* Subtle redo affordance only when redo history exists */}
+      {canRedo && (
+        <button type="button" className="secondary-btn zen-redo-btn" disabled={disabled} onClick={onRedo}>
+          <Redo2 size={14} />
+          重做上一步
+        </button>
+      )}
     </div>
   );
 }

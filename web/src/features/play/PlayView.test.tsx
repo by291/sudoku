@@ -1,11 +1,5 @@
 /**
- * Concurrency & input-guard regression tests for `PlayView`.
- *
- * Pins three real-world race conditions surfaced during whole-branch code review:
- * 1. Switching from an in-flight generation back to a variant with a saved session must cancel
- *    the stale generation so it cannot overwrite the restored board later.
- * 2. Keyboard shortcuts must not mutate the board while loading or paused.
- * 3. Stale in-flight hint responses must be discarded if the player edits the board first.
+ * Concurrency, input-guard, and modal tests for the Zen `PlayView`.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -38,7 +32,7 @@ function makePuzzle(variant: Puzzle['variant'], seed: number, firstGiven: number
   };
 }
 
-describe('PlayView concurrency and input guards', () => {
+describe('PlayView (zen screen concurrency, input guards, and game menu)', () => {
   beforeEach(() => {
     localStorage.clear();
   });
@@ -47,7 +41,6 @@ describe('PlayView concurrency and input guards', () => {
     const classicPuzzle = makePuzzle('Classic', 101, 5);
     const killerPuzzle = makePuzzle('Killer', 202, 8);
 
-    // Pre-populate a saved Classic Easy session in localStorage.
     saveGameSession({
       version: 1,
       puzzle: classicPuzzle,
@@ -75,16 +68,31 @@ describe('PlayView concurrency and input guards', () => {
       dispose: vi.fn(),
     } as unknown as EngineClient;
 
-    render(<PlayView isActiveTab engine={engine} />);
-    await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
+    const { rerender } = render(
+      <PlayView
+        launchIntent={{ variant: 'Killer', difficulty: 'Easy', resumeSaved: false }}
+        launchNonce={1}
+        isActive
+        onBackHome={vi.fn()}
+        engine={engine}
+      />,
+    );
 
-    // Switch to Killer (starts slow generation), then immediately switch back to Classic (restores saved session).
-    fireEvent.click(screen.getByRole('button', { name: /杀手数独/ }));
-    fireEvent.click(screen.getByRole('button', { name: /经典数独/ }));
+    // Immediately switch launchIntent back to saved Classic session while Killer is still generating.
+    rerender(
+      <PlayView
+        launchIntent={{ variant: 'Classic', difficulty: 'Easy', resumeSaved: true }}
+        launchNonce={2}
+        isActive
+        onBackHome={vi.fn()}
+        engine={engine}
+      />,
+    );
 
     expect(cancelSpy).toHaveBeenCalled();
+    expect(screen.getByTestId('cell-0')).toHaveTextContent('5');
 
-    // Even if the superseded Killer promise later resolves, it must NOT overwrite Classic!
+    // Late resolution of superseded Killer generation must not overwrite Classic.
     resolveSlowKiller(killerPuzzle);
     await Promise.resolve();
     await Promise.resolve();
@@ -92,7 +100,7 @@ describe('PlayView concurrency and input guards', () => {
     expect(screen.getByTestId('cell-0')).toHaveTextContent('5');
   });
 
-  it('blocks keyboard shortcuts while paused and ignores stale hints after board edits', async () => {
+  it('blocks keyboard shortcuts while paused, ignores stale hints, and opens GameMenuModal cleanly', async () => {
     const classicPuzzle = makePuzzle('Classic', 303, 5);
     let resolveHint!: (h: Hint) => void;
 
@@ -110,21 +118,30 @@ describe('PlayView concurrency and input guards', () => {
       dispose: vi.fn(),
     } as unknown as EngineClient;
 
-    render(<PlayView isActiveTab engine={engine} />);
+    render(
+      <PlayView
+        launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
+        launchNonce={1}
+        isActive
+        onBackHome={vi.fn()}
+        engine={engine}
+      />,
+    );
+
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
 
-    // Enter a digit into cell 1, pause, then press Cmd+Z: paused board must not undo underneath veil.
+    // Enter digit 3, pause, and verify Cmd+Z does not undo underneath the pause veil.
     fireEvent.click(screen.getByTestId('cell-1'));
     fireEvent.keyDown(window, { key: '3' });
     expect(screen.getByTestId('cell-1')).toHaveTextContent('3');
 
-    fireEvent.click(screen.getByTitle('暂停计时'));
+    fireEvent.click(screen.getByRole('button', { name: '暂停计时' }));
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     fireEvent.click(screen.getByRole('button', { name: '继续做题' }));
     expect(screen.getByTestId('cell-1')).toHaveTextContent('3');
 
-    // Request a hint, edit the board before the hint returns, then resolve the stale hint.
-    fireEvent.click(screen.getByRole('button', { name: /智能提示/ }));
+    // Request a hint, edit board before reply arrives, then resolve stale hint.
+    fireEvent.click(screen.getByRole('button', { name: /提示/ }));
     fireEvent.click(screen.getByTestId('cell-2'));
     fireEvent.keyDown(window, { key: '6' });
 
@@ -143,5 +160,11 @@ describe('PlayView concurrency and input guards', () => {
     await Promise.resolve();
 
     expect(screen.queryByText(/过期提示/)).not.toBeInTheDocument();
+
+    // Secondary actions (auto-fill candidates, seed input) live cleanly inside the `···` modal.
+    expect(screen.queryByPlaceholderText(/输入种子码/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '打开对局菜单' }));
+    expect(screen.getByRole('dialog', { name: '对局菜单与设置' })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/输入种子码/)).toBeInTheDocument();
   });
 });

@@ -1,48 +1,71 @@
 /**
- * Play Mode workspace orchestrating off-thread WASM puzzle generation, idle prefetching,
- * zero-latency conflict highlights, keyboard navigation, two-stage hints, and local persistence.
+ * Distraction-free Zen Play screen (`PlayView`).
+ *
+ * Keeps the 9×9 board and tactile 3×3 keypad front and center while tucking secondary tools
+ * (difficulty switching, auto-fill candidates, settings, and seed sharing) into clean modals.
  */
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Pause, Play, Trophy } from 'lucide-react';
+import {
+  ArrowLeft,
+  HelpCircle,
+  MoreHorizontal,
+  Pause,
+  Play,
+  Trophy,
+  X,
+} from 'lucide-react';
+import type { PlayLaunchIntent } from '@/features/home';
+import { VariantArtwork } from '@/features/home/components/VariantArtwork';
 import { sharedEngineClient, type EngineClient } from '@/services/engine';
 import { SudokuBoard } from '@/shared/components/SudokuBoard';
 import { DIFFICULTY_META, VARIANT_LIST } from '@/shared/constants/variants';
 import { computeConflicts } from '@/shared/rules/conflicts';
 import type { Difficulty, VariantKind } from '@/shared/types/sudoku';
 import { ControlPanel } from './components/ControlPanel';
-import { VariantSelector } from './components/VariantSelector';
-import { computeDailySeed, formatClock, todayDateString } from './model/dailySeed';
+import { GameMenuModal } from './components/GameMenuModal';
+import { formatClock } from './model/dailySeed';
 import { createInitialGameState, gameReducer } from './model/gameState';
 import {
   clearSavedGame,
   loadSavedGame,
-  loadStats,
   recordCompletion,
   saveGameSession,
-  type StatsMap,
 } from './model/storage';
 import './PlayView.css';
 
 interface PlayViewProps {
-  /** Whether the Play tab is currently active (auto-pauses timer while browsing Academy). */
-  isActiveTab: boolean;
+  /** Launch intent passed from the Home Lobby (or defaults to Classic Easy on direct URL open). */
+  launchIntent: PlayLaunchIntent | null;
+  /** Monotonic token incremented whenever the user explicitly launches a new game from Home. */
+  launchNonce: number;
+  /** Whether the Play screen is currently active (auto-pauses timer when navigating away). */
+  isActive: boolean;
+  onBackHome: () => void;
   engine?: EngineClient;
 }
 
-export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewProps) {
-  const [variant, setVariant] = useState<VariantKind>('Classic');
-  const [difficulty, setDifficulty] = useState<Difficulty>('Easy');
+export function PlayView({
+  launchIntent,
+  launchNonce,
+  isActive,
+  onBackHome,
+  engine = sharedEngineClient,
+}: PlayViewProps) {
+  const [variant, setVariant] = useState<VariantKind>(launchIntent?.variant ?? 'Classic');
+  const [difficulty, setDifficulty] = useState<Difficulty>(launchIntent?.difficulty ?? 'Easy');
   const [state, dispatch] = useReducer(gameReducer, undefined, createInitialGameState);
   const [loading, setLoading] = useState(true);
   const [hintLoading, setHintLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [stats, setStats] = useState<StatsMap>(() => loadStats());
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   const reqSeqRef = useRef(0);
   const hintSeqRef = useRef(0);
   const prefetchTimerRef = useRef<number | null>(null);
   const recordedWinSeedRef = useRef<string | null>(null);
+  const lastLaunchNonceRef = useRef(-1);
 
   const clearPrefetchTimer = useCallback(() => {
     if (prefetchTimerRef.current !== null) {
@@ -75,7 +98,6 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
         dispatch({ type: 'LOAD_PUZZLE', puzzle, isDaily: opts?.isDaily });
         setLoading(false);
 
-        // Warm the idle prefetch cache for the active slot so subsequent "New Game" clicks feel instant.
         prefetchTimerRef.current = window.setTimeout(() => {
           prefetchTimerRef.current = null;
           engine.prefetch(targetVariant, targetDifficulty);
@@ -95,12 +117,18 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
   );
 
   const loadOrStartVariant = useCallback(
-    (targetVariant: VariantKind, targetDifficulty: Difficulty, forceNew = false) => {
+    (
+      targetVariant: VariantKind,
+      targetDifficulty: Difficulty,
+      opts?: { forceNew?: boolean; seed?: number; isDaily?: boolean },
+    ) => {
       clearPrefetchTimer();
-      if (!forceNew) {
+      setVariant(targetVariant);
+      setDifficulty(targetDifficulty);
+
+      if (!opts?.forceNew && opts?.seed === undefined) {
         const saved = loadSavedGame(targetVariant);
         if (saved && saved.puzzle.difficulty === targetDifficulty) {
-          // Advance sequence and cancel any in-flight generation so stale responses cannot overwrite the restored board.
           reqSeqRef.current++;
           hintSeqRef.current++;
           engine.cancelPendingGeneration();
@@ -123,18 +151,35 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
         }
       }
 
-      void startNewGame(targetVariant, targetDifficulty);
+      void startNewGame(targetVariant, targetDifficulty, {
+        seed: opts?.seed,
+        isDaily: opts?.isDaily,
+      });
     },
     [engine, startNewGame, clearPrefetchTimer],
   );
 
+  // Trigger initial load or react to a new launch intent dispatched from the Home Lobby.
   useEffect(() => {
-    loadOrStartVariant('Classic', 'Easy', false);
-  }, [loadOrStartVariant]);
+    if (lastLaunchNonceRef.current === launchNonce) {
+      return;
+    }
+    lastLaunchNonceRef.current = launchNonce;
 
-  // Increment elapsed clock once per second only while active, playing, and unpaused.
+    const targetVariant = launchIntent?.variant ?? 'Classic';
+    const targetDifficulty = launchIntent?.difficulty ?? 'Easy';
+    const forceNew = launchIntent ? !launchIntent.resumeSaved : false;
+
+    loadOrStartVariant(targetVariant, targetDifficulty, {
+      forceNew,
+      seed: launchIntent?.seed,
+      isDaily: launchIntent?.isDaily,
+    });
+  }, [launchIntent, launchNonce, loadOrStartVariant]);
+
+  // Timer ticks only when the Play screen is active, playing, unpaused, and no modal is open.
   useEffect(() => {
-    if (!isActiveTab || state.status !== 'playing' || state.paused || loading) {
+    if (!isActive || state.status !== 'playing' || state.paused || loading || menuOpen || rulesOpen) {
       return;
     }
 
@@ -142,7 +187,7 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
       dispatch({ type: 'TICK' });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [isActiveTab, state.status, state.paused, loading]);
+  }, [isActive, state.status, state.paused, loading, menuOpen, rulesOpen]);
 
   // Auto-save active sessions and record stats once upon victory.
   useEffect(() => {
@@ -166,7 +211,7 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
       if (recordedWinSeedRef.current !== winKey) {
         recordedWinSeedRef.current = winKey;
         clearSavedGame(state.puzzle.variant);
-        setStats(recordCompletion(state.puzzle.variant, state.puzzle.difficulty, state.elapsedSeconds));
+        recordCompletion(state.puzzle.variant, state.puzzle.difficulty, state.elapsedSeconds);
       }
     }
   }, [
@@ -180,10 +225,8 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
     state.isDaily,
   ]);
 
-  // Invalidate any in-flight hint whenever the board values change.
   const valuesKeyRef = useRef('');
-  const currentValuesKey = state.values.join('');
-  valuesKeyRef.current = currentValuesKey;
+  valuesKeyRef.current = state.values.join('');
 
   const handleRequestHint = useCallback(async () => {
     if (!state.puzzle || state.status !== 'playing' || loading || state.paused || hintLoading) {
@@ -197,7 +240,6 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
     setHintLoading(true);
     try {
       const hint = await engine.getHint(state.puzzle, state.values);
-      // Discard stale hint if puzzle changed, another hint fired, or player edited the board.
       if (
         hintSeqRef.current !== hintSeq ||
         reqSeqRef.current !== reqSeq ||
@@ -215,9 +257,9 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
     }
   }, [engine, state.puzzle, state.status, state.values, loading, state.paused, hintLoading]);
 
-  // Global keyboard shortcuts active only when unpaused, loaded, and on the Play tab.
+  // Keyboard shortcuts active only while focused on the live Play board.
   useEffect(() => {
-    if (!isActiveTab || loading || state.paused || state.status !== 'playing') {
+    if (!isActive || loading || state.paused || state.status !== 'playing' || menuOpen || rulesOpen) {
       return;
     }
 
@@ -287,7 +329,7 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isActiveTab, loading, state.paused, state.status, state.selectedCell, handleRequestHint]);
+  }, [isActive, loading, state.paused, state.status, menuOpen, rulesOpen, state.selectedCell, handleRequestHint]);
 
   const conflicts = useMemo(() => {
     if (!state.puzzle) {
@@ -320,53 +362,68 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
     return { hintFocusCells: focus, hintTargetCell: target };
   }, [state.activeHint]);
 
-  const handleSelectVariant = (nextVariant: VariantKind) => {
-    setVariant(nextVariant);
-    loadOrStartVariant(nextVariant, difficulty, false);
-  };
-
-  const handleSelectDifficulty = (nextDiff: Difficulty) => {
-    setDifficulty(nextDiff);
-    loadOrStartVariant(variant, nextDiff, true);
-  };
-
-  const handleStartDaily = () => {
-    const dailySeed = computeDailySeed(todayDateString(), variant, difficulty);
-    void startNewGame(variant, difficulty, { seed: dailySeed, isDaily: true });
-  };
-
   const displayedVariant = state.puzzle?.variant ?? variant;
   const displayedDifficulty = state.puzzle?.difficulty ?? difficulty;
   const activeVariantMeta =
     VARIANT_LIST.find((v) => v.kind === displayedVariant) ?? VARIANT_LIST[0];
 
   return (
-    <div className="play-layout">
-      <div className="board-column">
-        <div className="status-bar">
-          <div className="status-group">
-            <span className="status-pill">{activeVariantMeta.name}</span>
-            <span className="status-pill">
-              {DIFFICULTY_META[displayedDifficulty].label} ·{' '}
-              {DIFFICULTY_META[displayedDifficulty].badge}
-            </span>
-            {state.isDaily && <span className="status-pill">今日挑战</span>}
+    <div className="play-zen-page">
+      {/* Slim contextual top bar */}
+      <div className="play-topbar">
+        <div className="play-topbar-left">
+          <button type="button" className="icon-btn" onClick={onBackHome}>
+            <ArrowLeft size={15} />
+            大厅
+          </button>
+
+          <div className="play-mode-title">
+            <span>{activeVariantMeta.name}</span>
+            <span className="play-diff-badge">{DIFFICULTY_META[displayedDifficulty].label}</span>
+            {state.isDaily && <span className="play-daily-badge">今日挑战</span>}
           </div>
 
-          <div className="status-metrics">
-            <span className="status-mistakes">失误 {state.mistakes}</span>
-            <span className="status-clock">{formatClock(state.elapsedSeconds)}</span>
-            <button
-              type="button"
-              className="secondary-btn pause-btn"
-              onClick={() => dispatch({ type: 'SET_PAUSED', paused: !state.paused })}
-              title={state.paused ? '继续计时' : '暂停计时'}
-            >
-              {state.paused ? <Play size={14} /> : <Pause size={14} />}
-            </button>
-          </div>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="查看规则说明"
+            title="查看规则与快捷键"
+            onClick={() => setRulesOpen(true)}
+          >
+            <HelpCircle size={15} />
+          </button>
         </div>
 
+        <div className="play-topbar-right">
+          <div className="play-metrics">
+            <span className="play-mistakes">失误 {state.mistakes}</span>
+            <span className="play-clock">{formatClock(state.elapsedSeconds)}</span>
+          </div>
+
+          <button
+            type="button"
+            className="icon-btn"
+            title={state.paused ? '继续计时' : '暂停计时'}
+            aria-label={state.paused ? '继续计时' : '暂停计时'}
+            onClick={() => dispatch({ type: 'SET_PAUSED', paused: !state.paused })}
+          >
+            {state.paused ? <Play size={15} /> : <Pause size={15} />}
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn"
+            title="更多操作与设置"
+            aria-label="打开对局菜单"
+            onClick={() => setMenuOpen(true)}
+          >
+            <MoreHorizontal size={16} />
+          </button>
+        </div>
+      </div>
+
+      {/* Centered Zen Stage */}
+      <div className="play-zen-stage">
         <div className="board-stage">
           <SudokuBoard
             variant={state.puzzle?.variant ?? variant}
@@ -377,14 +434,14 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
             cages={state.puzzle?.cages ?? []}
             selectedCell={state.paused ? null : state.selectedCell}
             conflicts={state.paused ? new Set() : conflicts}
-            hintFocusCells={hintFocusCells}
-            hintTargetCell={hintTargetCell}
+            hintFocusCells={state.paused ? new Set() : hintFocusCells}
+            hintTargetCell={state.paused ? null : hintTargetCell}
             onSelectCell={(cell) => dispatch({ type: 'SELECT_CELL', cell })}
           />
 
           {loading && (
             <div className="board-loading-veil" role="status">
-              <span>Rust 引擎正在生成唯一解{activeVariantMeta.name}...</span>
+              <span>正在准备{activeVariantMeta.name}...</span>
             </div>
           )}
 
@@ -402,37 +459,9 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
           )}
         </div>
 
-        {errorMsg && <div className="hint-banner is-mistake play-banner-width">{errorMsg}</div>}
-
-        {state.status === 'won' && state.puzzle && (
-          <div className="win-banner play-banner-width">
-            <div className="win-banner-title">
-              <Trophy size={20} color="var(--accent-gold)" />
-              恭喜通关！{activeVariantMeta.name}（{DIFFICULTY_META[state.puzzle.difficulty].label}）
-            </div>
-            <div className="win-banner-summary">
-              用时 <strong>{formatClock(state.elapsedSeconds)}</strong> · 失误{' '}
-              <strong>{state.mistakes}</strong> 次 · 提示 <strong>{state.hintsUsed}</strong> 次 ·
-              逻辑评分 <strong>{state.puzzle.report.score}</strong>
-            </div>
-            <div>
-              <button
-                type="button"
-                className="primary-btn"
-                onClick={() => void startNewGame(variant, difficulty)}
-              >
-                再来一局
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="side-column">
         <ControlPanel
           values={state.values}
           notesMode={state.notesMode}
-          autoCleanNotes={state.autoCleanNotes}
           canUndo={state.history.length > 0}
           canRedo={state.future.length > 0}
           disabled={loading || state.paused || state.status !== 'playing'}
@@ -443,27 +472,109 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
           onUndo={() => dispatch({ type: 'UNDO' })}
           onRedo={() => dispatch({ type: 'REDO' })}
           onToggleNotes={() => dispatch({ type: 'TOGGLE_NOTES_MODE' })}
-          onToggleAutoClean={() => dispatch({ type: 'TOGGLE_AUTO_CLEAN_NOTES' })}
-          onAutoFillNotes={() => dispatch({ type: 'AUTO_FILL_NOTES' })}
           onRequestHint={() => void handleRequestHint()}
           onRevealHint={() => dispatch({ type: 'REVEAL_HINT' })}
           onClearHint={() => dispatch({ type: 'CLEAR_HINT' })}
         />
-
-        <VariantSelector
-          variant={variant}
-          difficulty={difficulty}
-          currentSeed={state.puzzle?.seed ?? null}
-          isDaily={state.isDaily}
-          stats={stats}
-          loading={loading}
-          onSelectVariant={handleSelectVariant}
-          onSelectDifficulty={handleSelectDifficulty}
-          onNewGame={() => void startNewGame(variant, difficulty)}
-          onStartDaily={handleStartDaily}
-          onLoadCustomSeed={(seed) => void startNewGame(variant, difficulty, { seed })}
-        />
       </div>
+
+      {errorMsg && <div className="hint-banner is-mistake play-banner-width">{errorMsg}</div>}
+
+      {/* Secondary Game Menu Modal */}
+      {menuOpen && (
+        <GameMenuModal
+          difficulty={displayedDifficulty}
+          currentSeed={state.puzzle?.seed ?? null}
+          autoCleanNotes={state.autoCleanNotes}
+          disabled={loading || state.paused || state.status !== 'playing'}
+          onClose={() => setMenuOpen(false)}
+          onNewGame={() => void startNewGame(displayedVariant, displayedDifficulty)}
+          onSelectDifficulty={(nextDiff) =>
+            loadOrStartVariant(displayedVariant, nextDiff, { forceNew: true })
+          }
+          onAutoFillNotes={() => dispatch({ type: 'AUTO_FILL_NOTES' })}
+          onToggleAutoClean={() => dispatch({ type: 'TOGGLE_AUTO_CLEAN_NOTES' })}
+          onLoadCustomSeed={(seed) =>
+            void startNewGame(displayedVariant, displayedDifficulty, { seed })
+          }
+        />
+      )}
+
+      {/* Rules & Shortcuts Modal */}
+      {rulesOpen && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="玩法规则" onClick={() => setRulesOpen(false)}>
+          <div className="modal-card" onClick={(ev) => ev.stopPropagation()}>
+            <div className="modal-header">
+              <div className="modal-variant-title">
+                <div className="modal-artwork-mini">
+                  <VariantArtwork variant={activeVariantMeta.kind} />
+                </div>
+                <div>
+                  <h2 className="modal-title">{activeVariantMeta.name}</h2>
+                  <p className="modal-subtitle">{activeVariantMeta.fullRule}</p>
+                </div>
+              </div>
+              <button type="button" className="icon-btn modal-close-btn" aria-label="关闭" onClick={() => setRulesOpen(false)}>
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="rules-shortcuts">
+              <strong>键盘快捷键：</strong>
+              <br />
+              方向键 / WASD 移动 · 1–9 填数 · N 或 Shift+数字 记笔记 · Backspace 擦除 · Cmd/Ctrl+Z
+              撤销 · H 智能提示
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Victory Celebration Modal */}
+      {state.status === 'won' && state.puzzle && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="恭喜通关">
+          <div className="modal-card">
+            <div className="modal-header">
+              <div>
+                <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Trophy size={20} color="var(--accent-gold)" />
+                  通关成功！
+                </h2>
+                <p className="modal-subtitle">
+                  {activeVariantMeta.name} · {DIFFICULTY_META[state.puzzle.difficulty].label}
+                </p>
+              </div>
+            </div>
+
+            <div className="win-modal-stats">
+              <div className="win-stat-tile">
+                <div className="win-stat-value">{formatClock(state.elapsedSeconds)}</div>
+                <div className="win-stat-label">总用时</div>
+              </div>
+              <div className="win-stat-tile">
+                <div className="win-stat-value">{state.mistakes}</div>
+                <div className="win-stat-label">失误次数</div>
+              </div>
+              <div className="win-stat-tile">
+                <div className="win-stat-value">{state.hintsUsed}</div>
+                <div className="win-stat-label">使用提示</div>
+              </div>
+            </div>
+
+            <div className="menu-action-grid">
+              <button
+                type="button"
+                className="primary-btn"
+                onClick={() => void startNewGame(displayedVariant, displayedDifficulty)}
+              >
+                再来一局
+              </button>
+              <button type="button" className="secondary-btn" onClick={onBackHome}>
+                返回大厅
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
