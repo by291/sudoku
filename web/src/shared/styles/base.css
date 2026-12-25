@@ -1,5 +1,6 @@
 /**
- * Global reset, NineGrid shell primitives, shared modal backdrop, and button utilities.
+ * Global reset, full-bleed NineGrid layout primitives, shared subpage header, modal sheet,
+ * and button utilities.
  */
 
 *,
@@ -30,80 +31,92 @@ button {
   cursor: pointer;
 }
 
-/* Application shell & sleek top navigation */
+/* Full-bleed application root & unified subpage scaffold */
 
 .app-shell {
   min-height: 100vh;
+  width: 100%;
   display: flex;
   flex-direction: column;
 }
 
-.top-nav {
-  position: sticky;
-  top: 0;
-  z-index: 30;
+.tab-panel {
+  flex: 1;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 24px;
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border-subtle);
-  backdrop-filter: blur(10px);
+  flex-direction: column;
 }
 
-.top-nav-inner {
+.tab-panel.is-hidden {
+  display: none;
+}
+
+.subpage-shell {
+  min-height: 100vh;
   width: 100%;
-  max-width: 1120px;
+  display: flex;
+  flex-direction: column;
+}
+
+.subpage-header {
+  width: 100%;
+  max-width: 1040px;
   margin: 0 auto;
+  padding: clamp(20px, 3vh, 32px) clamp(20px, 3.5vw, 40px) 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 14px;
 }
 
-.top-nav-left,
-.top-nav-right {
+.subpage-header--narrow {
+  max-width: 960px;
+}
+
+.subpage-header--play {
+  max-width: 900px;
+}
+
+.subpage-header-left,
+.subpage-header-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
-/* NineGrid geometric brand lockup */
-
-.brand-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  border: none;
-  background: transparent;
-  padding: 2px 4px;
-  border-radius: 10px;
+.subpage-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-.brand-glyph {
-  display: block;
-  flex-shrink: 0;
+.subpage-main {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 8px clamp(20px, 3.5vw, 40px) 56px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
-.brand-wordmark {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 7px;
+.subpage-main--narrow {
+  max-width: 960px;
 }
 
-.brand-en {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+.subpage-main--play {
+  max-width: 900px;
 }
 
-.brand-cn {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-muted);
-  letter-spacing: 0.08em;
+.subpage-main--centered {
+  justify-content: center;
 }
+
+/* Shared segmented tabs, icon buttons, and progress tracks */
 
 .nav-tabs {
   display: inline-flex;
@@ -140,30 +153,71 @@ button {
   justify-content: center;
   gap: 6px;
   border: 1px solid var(--border-subtle);
-  background: var(--bg-surface-alt);
+  background: var(--bg-surface);
   color: var(--ink-primary);
   border-radius: 10px;
-  padding: 8px 11px;
+  padding: 8px 12px;
   font-size: 13px;
   font-weight: 600;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .icon-btn:hover {
-  background: var(--accent-primary-soft);
-  border-color: var(--accent-primary);
+  background: var(--bg-board);
+  border-color: var(--ink-primary);
 }
 
-.app-main {
-  flex: 1;
+.round-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.round-icon-btn:hover {
+  border-color: var(--ink-primary);
+  background: var(--bg-board);
+}
+
+.progress-track {
   width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 24px 20px 52px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-surface-alt);
+  overflow: hidden;
 }
 
-.tab-panel.is-hidden {
-  display: none;
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-primary);
+  transition: width 0.25s ease;
+}
+
+.progress-fill--jade {
+  background: var(--accent-jade);
+}
+
+.text-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  padding: 4px 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.text-link-btn:hover {
+  color: var(--accent-primary);
 }
 
 /* Shared cards, pills, and action buttons */
@@ -204,7 +258,7 @@ button {
   justify-content: center;
   gap: 6px;
   border: none;
-  border-radius: 10px;
+  border-radius: 11px;
   background: var(--ink-primary);
   color: var(--bg-board);
   padding: 10px 16px;
@@ -232,8 +286,8 @@ button {
   justify-content: center;
   gap: 6px;
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  background: var(--bg-surface-alt);
+  border-radius: 11px;
+  background: var(--bg-surface);
   padding: 9px 14px;
   font-size: 13.5px;
   font-weight: 600;
@@ -241,8 +295,8 @@ button {
 }
 
 .secondary-btn:hover:not(:disabled) {
-  background: var(--accent-primary-soft);
-  border-color: var(--accent-primary);
+  background: var(--bg-board);
+  border-color: var(--ink-primary);
 }
 
 .secondary-btn:disabled {
@@ -300,14 +354,4 @@ button {
 .modal-close-btn {
   padding: 6px;
   flex-shrink: 0;
-}
-
-@media (max-width: 720px) {
-  .top-nav {
-    padding: 10px 14px;
-  }
-
-  .app-main {
-    padding: 16px 14px 40px;
-  }
 }

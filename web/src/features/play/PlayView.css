@@ -28,6 +28,22 @@
   gap: 10px;
 }
 
+.play-compact-round {
+  width: 34px;
+  height: 34px;
+}
+
+.modal-variant-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.modal-artwork-mini .variant-artwork {
+  width: 48px;
+  height: 48px;
+}
+
 .play-mode-title {
   display: inline-flex;
   align-items: center;

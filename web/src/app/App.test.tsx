@@ -53,44 +53,54 @@ function makeStubEngine(): EngineClient {
   } as unknown as EngineClient;
 }
 
-describe('NineGrid App multi-page product flow', () => {
+describe('NineGrid App 6-screen product flow', () => {
   beforeEach(() => {
     localStorage.clear();
     window.location.hash = '#/';
     delete document.documentElement.dataset.theme;
   });
 
-  it('navigates Home -> Play -> Academy Hub -> Focused Lesson -> Home and toggles theme', async () => {
+  it('navigates Home -> Modes -> Play -> Home (Resume) -> Academy -> Lesson -> Records and toggles theme', async () => {
     const engine = makeStubEngine();
     render(<App engine={engine} />);
 
-    // 1. Lands on minimal NineGrid Home Lobby with Daily Challenge & 5 variant cards.
-    expect(screen.getByText('NineGrid')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '经典数独' })).toBeInTheDocument();
+    // 1. Lands on full-bleed NineGrid Home Main Menu.
+    expect(screen.getByRole('heading', { name: 'NineGrid' })).toBeInTheDocument();
 
-    // 2. Open Classic difficulty picker, launch Easy, and verify board loads & accepts input.
-    fireEvent.click(screen.getByRole('button', { name: '经典数独' }));
-    fireEvent.click(screen.getByRole('button', { name: '入门' }));
+    // 2. Open Mode Selector, pick Easy, launch Play, and enter a digit.
+    fireEvent.click(screen.getByRole('button', { name: /开始游戏/ }));
+    expect(screen.getByRole('heading', { name: '新游戏' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: /入门/ }));
+    fireEvent.click(screen.getByRole('button', { name: /开始 · 入门/ }));
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
 
     fireEvent.click(screen.getByTestId('cell-2'));
     fireEvent.click(screen.getByRole('button', { name: /^4/ }));
     expect(screen.getByTestId('cell-2')).toHaveTextContent('4');
 
-    // 3. Open Academy Hub -> enter Lesson 14 (XY-Chain).
+    // 3. Return to Home and verify Resume Game + New Game appear.
+    fireEvent.click(screen.getByRole('button', { name: /首页/ }));
+    expect(screen.getByRole('button', { name: /继续游戏/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /新游戏/ })).toBeInTheDocument();
+
+    // 4. Open Academy Hub -> enter Lesson 14 (XY-Chain) -> return to Home.
     fireEvent.click(screen.getByRole('button', { name: /技巧学院/ }));
     expect(screen.getByRole('heading', { name: '技巧学院' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /XY-Chain/ }));
     expect(screen.getByRole('heading', { name: /XY-Chain/ })).toBeInTheDocument();
 
-    // 4. Toggle dark theme and verify persistence.
-    fireEvent.click(screen.getByRole('button', { name: /切换.*主题/ }));
+    fireEvent.click(screen.getByRole('button', { name: /目录/ }));
+    fireEvent.click(screen.getByRole('button', { name: /首页/ }));
+
+    // 5. Open Personal Records and verify theme toggle persists.
+    fireEvent.click(screen.getByRole('button', { name: /我的纪录/ }));
+    expect(screen.getByRole('heading', { name: '我的纪录' })).toBeInTheDocument();
+
+    const themeButtons = screen.getAllByRole('button', { name: /切换.*主题/ });
+    fireEvent.click(themeButtons[themeButtons.length - 1]);
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(localStorage.getItem('ninegrid_theme')).toBe('dark');
-
-    // 5. Return to Home Lobby via brand logo and see compact Resume strip.
-    fireEvent.click(screen.getByRole('button', { name: /NineGrid/ }));
-    expect(screen.getByRole('button', { name: /继续/ })).toBeInTheDocument();
   });
 });

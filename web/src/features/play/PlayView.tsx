@@ -19,6 +19,7 @@ import type { PlayLaunchIntent } from '@/features/home';
 import { VariantArtwork } from '@/features/home/components/VariantArtwork';
 import { sharedEngineClient, type EngineClient } from '@/services/engine';
 import { SudokuBoard } from '@/shared/components/SudokuBoard';
+import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeToggleButton';
 import { DIFFICULTY_META, VARIANT_LIST } from '@/shared/constants/variants';
 import { computeConflicts } from '@/shared/rules/conflicts';
 import type { Difficulty, VariantKind } from '@/shared/types/sudoku';
@@ -41,6 +42,8 @@ interface PlayViewProps {
   launchNonce: number;
   /** Whether the Play screen is currently active (auto-pauses timer when navigating away). */
   isActive: boolean;
+  theme?: ThemeMode;
+  onToggleTheme?: () => void;
   onBackHome: () => void;
   engine?: EngineClient;
 }
@@ -49,6 +52,8 @@ export function PlayView({
   launchIntent,
   launchNonce,
   isActive,
+  theme = 'light',
+  onToggleTheme,
   onBackHome,
   engine = sharedEngineClient,
 }: PlayViewProps) {
@@ -372,13 +377,13 @@ export function PlayView({
     VARIANT_LIST.find((v) => v.kind === displayedVariant) ?? VARIANT_LIST[0];
 
   return (
-    <div className="play-zen-page">
+    <div className="subpage-shell">
       {/* Slim contextual top bar */}
-      <div className="play-topbar">
-        <div className="play-topbar-left">
+      <header className="subpage-header subpage-header--play">
+        <div className="subpage-header-left">
           <button type="button" className="icon-btn" onClick={onBackHome}>
             <ArrowLeft size={15} />
-            返回
+            首页
           </button>
 
           <div className="play-mode-title">
@@ -389,7 +394,7 @@ export function PlayView({
 
           <button
             type="button"
-            className="icon-btn"
+            className="round-icon-btn play-compact-round"
             aria-label="查看规则说明"
             title="查看规则与快捷键"
             onClick={() => setRulesOpen(true)}
@@ -398,7 +403,7 @@ export function PlayView({
           </button>
         </div>
 
-        <div className="play-topbar-right">
+        <div className="subpage-header-right">
           <div className="play-metrics">
             <span className="play-mistakes">失误 {state.mistakes}</span>
             <span className="play-clock">{formatClock(state.elapsedSeconds)}</span>
@@ -406,28 +411,31 @@ export function PlayView({
 
           <button
             type="button"
-            className="icon-btn"
+            className="round-icon-btn play-compact-round"
             title={state.paused ? '继续计时' : '暂停计时'}
             aria-label={state.paused ? '继续计时' : '暂停计时'}
             onClick={() => dispatch({ type: 'SET_PAUSED', paused: !state.paused })}
           >
-            {state.paused ? <Play size={15} /> : <Pause size={15} />}
+            {state.paused ? <Play size={14} /> : <Pause size={14} />}
           </button>
 
           <button
             type="button"
-            className="icon-btn"
+            className="round-icon-btn play-compact-round"
             title="更多操作与设置"
             aria-label="打开对局菜单"
             onClick={() => setMenuOpen(true)}
           >
             <MoreHorizontal size={16} />
           </button>
+
+          {onToggleTheme && <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />}
         </div>
-      </div>
+      </header>
 
       {/* Centered Zen Stage */}
-      <div className="play-zen-stage">
+      <main className="subpage-main subpage-main--play subpage-main--centered">
+        <div className="play-zen-stage">
         <div className="board-stage">
           <SudokuBoard
             variant={state.puzzle?.variant ?? variant}
@@ -480,9 +488,10 @@ export function PlayView({
           onRevealHint={() => dispatch({ type: 'REVEAL_HINT' })}
           onClearHint={() => dispatch({ type: 'CLEAR_HINT' })}
         />
-      </div>
+        </div>
 
-      {errorMsg && <div className="hint-banner is-mistake play-banner-width">{errorMsg}</div>}
+        {errorMsg && <div className="hint-banner is-mistake play-banner-width">{errorMsg}</div>}
+      </main>
 
       {/* Secondary Game Menu Modal */}
       {menuOpen && (
