@@ -1,7 +1,7 @@
 /**
  * Automated mathematical correctness verification for all 14 Academy lessons (28 board snapshots).
  *
- * Loads the real compiled `web/public/sudoku_wasm.wasm` binary in Node and proves:
+ * Synchronously initializes the compiled `wasm-bindgen` module in Node (`initSync`) and proves:
  * 1. Exact curriculum structure (14 lessons across [3, 5, 4, 2] tiers);
  * 2. Every demo and drill board has strictly one unique 9×9 solution (`solutionCount === 1`);
  * 3. Every placement target equals the true unique solution digit;
@@ -11,13 +11,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadWasmFromBytes } from '@/services/engine';
+import { initSync, solve_puzzle } from '@/services/engine/pkg/sudoku_wasm';
 import type { SolveResult } from '@/shared/types/sudoku';
 import { ACADEMY_LESSONS } from './index';
 import { computeStandardCandidateMasks, parseBoardString } from './types';
 
-describe('Techniques Academy mathematical validation (real Rust WASM solver)', () => {
-  it('validates all 14 lessons, 4 tier counts, and all 28 demo/drill boards against sudoku_wasm.wasm', async () => {
+describe('Techniques Academy mathematical validation (real wasm-bindgen Rust solver)', () => {
+  it('validates all 14 lessons, 4 tier counts, and all 28 demo/drill boards against sudoku_wasm_bg.wasm', () => {
     expect(ACADEMY_LESSONS.length).toBe(14);
 
     const tierCounts = {
@@ -33,9 +33,8 @@ describe('Techniques Academy mathematical validation (real Rust WASM solver)', (
       master: 2,
     });
 
-    const wasmPath = path.resolve(process.cwd(), 'public/sudoku_wasm.wasm');
-    const wasmBytes = fs.readFileSync(wasmPath);
-    const bridge = await loadWasmFromBytes(wasmBytes);
+    const wasmPath = path.resolve(process.cwd(), 'src/services/engine/pkg/sudoku_wasm_bg.wasm');
+    initSync({ module: fs.readFileSync(wasmPath) });
 
     for (const lesson of ACADEMY_LESSONS) {
       expect(lesson.steps.length).toBeGreaterThanOrEqual(3);
@@ -46,12 +45,12 @@ describe('Techniques Academy mathematical validation (real Rust WASM solver)', (
 
       // 1. Validate demo board uniqueness and every playback step's placements/eliminations.
       const demoBoard = parseBoardString(lesson.demoBoard);
-      const demoSolve = bridge.call<SolveResult>('solve', {
+      const demoSolve = solve_puzzle({
         variant: 'Classic',
         board: demoBoard,
         regions: null,
         cages: [],
-      });
+      }) as SolveResult;
 
       expect(demoSolve.solutionCount, `Lesson ${lesson.id} demo board must be unique`).toBe(1);
       const demoSol = demoSolve.solution!;
@@ -78,12 +77,12 @@ describe('Techniques Academy mathematical validation (real Rust WASM solver)', (
 
       // 2. Validate interactive practice drill board uniqueness and answer targets.
       const drillBoard = parseBoardString(lesson.drill.board);
-      const drillSolve = bridge.call<SolveResult>('solve', {
+      const drillSolve = solve_puzzle({
         variant: 'Classic',
         board: drillBoard,
         regions: null,
         cages: [],
-      });
+      }) as SolveResult;
 
       expect(drillSolve.solutionCount, `Lesson ${lesson.id} drill board must be unique`).toBe(1);
       const drillSol = drillSolve.solution!;

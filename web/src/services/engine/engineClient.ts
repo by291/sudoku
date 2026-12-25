@@ -1,29 +1,20 @@
 /**
- * Async RPC client over the dedicated WASM Web Worker.
+ * Non-blocking RPC client over the dedicated Comlink + `wasm-bindgen` Web Worker.
  *
- * Non-blocking safeguards:
- * 1. All heavy computation stays off the browser main thread;
- * 2. Monotonic request IDs discard stale replies from superseded calls;
- * 3. Rapid variant/difficulty switches immediately `terminate()` any in-flight worker and
- *    respawn a fresh instance (reusing browser WASM compilation cache) to prevent backlog;
- * 4. Idle prefetching pre-computes upcoming puzzles into a bounded in-memory pool for 0ms starts.
+ * Guarantees responsive UI:
+ * 1. All WASM compute runs off the main thread via Comlink proxy calls;
+ * 2. Rapid variant/difficulty switches immediately terminate any obsolete in-flight Worker
+ *    and respawn a fresh instance so heavy Expert generations never queue up;
+ * 3. Idle prefetching pre-computes upcoming puzzles into a bounded 8-slot in-memory cache.
  */
 
+import * as Comlink from 'comlink';
 import type { Difficulty, Hint, Puzzle, SolveResult, VariantKind } from '@/shared/types/sudoku';
-import type { WasmOp } from './wasmLoader';
+import type { EngineWorkerApi } from './engine.worker';
 
-export interface WorkerLike {
-  postMessage(message: unknown): void;
+export interface EngineChannel {
+  api: EngineWorkerApi;
   terminate(): void;
-  addEventListener(type: 'message' | 'error', listener: (ev: any) => void): void;
-  removeEventListener(type: 'message' | 'error', listener: (ev: any) => void): void;
-}
-
-interface PendingEntry {
-  op: WasmOp;
-  isPrefetch: boolean;
-  resolve: (value: any) => void;
-  reject: (err: Error) => void;
 }
 
 /** Generates a 50-bit safe positive integer seed lossless between JS `number` and Rust `u64`. */
@@ -42,112 +33,102 @@ function cacheKey(variant: VariantKind, difficulty: Difficulty): string {
   return `${variant}:${difficulty}`;
 }
 
+function createDefaultChannel(): EngineChannel {
+  const worker = new Worker(new URL('./engine.worker.ts', import.meta.url), {
+    type: 'module',
+  });
+  const api = Comlink.wrap<EngineWorkerApi>(worker);
+
+  return {
+    api: {
+      generate: (variant, difficulty, seed) => api.generate(variant, difficulty, seed),
+      hint: (puzzle, currentBoard) => api.hint(puzzle, currentBoard),
+      solve: (variant, board, regions, cages) => api.solve(variant, board, regions, cages),
+    },
+    terminate: () => {
+      api[Comlink.releaseProxy]();
+      worker.terminate();
+    },
+  };
+}
+
 export class EngineClient {
-  private readonly createWorker: () => WorkerLike;
-  private worker: WorkerLike | null = null;
-  private nextId = 1;
-  private pending = new Map<number, PendingEntry>();
-  private activeGenerationId: number | null = null;
+  private readonly createChannel: () => EngineChannel;
+  private channel: EngineChannel | null = null;
+  private generationToken = 0;
+  private activeGeneration = false;
+  private pendingRejectors = new Set<(err: Error) => void>();
   private prefetchCache = new Map<string, Puzzle>();
   private prefetchInFlight = new Set<string>();
   private disposed = false;
 
-  constructor(createWorker?: () => WorkerLike) {
-    this.createWorker =
-      createWorker ??
-      (() =>
-        new Worker(new URL('./engine.worker.ts', import.meta.url), {
-          type: 'module',
-        }));
+  constructor(createChannel?: () => EngineChannel) {
+    this.createChannel = createChannel ?? createDefaultChannel;
   }
 
-  /** Lazily spawns the background Worker and wires up message/error handlers. */
-  private ensureWorker(): WorkerLike {
-    if (this.worker) {
-      return this.worker;
+  private ensureChannel(): EngineChannel {
+    if (!this.channel) {
+      this.channel = this.createChannel();
     }
-
-    const w = this.createWorker();
-    w.addEventListener(
-      'message',
-      (event: MessageEvent<{ id: number; ok: boolean; data?: any; error?: string }>) => {
-        if (this.worker !== w) {
-          return;
-        }
-
-        const { id, ok, data, error } = event.data;
-        const entry = this.pending.get(id);
-        if (!entry) {
-          return;
-        }
-
-        this.pending.delete(id);
-        if (this.activeGenerationId === id) {
-          this.activeGenerationId = null;
-        }
-
-        if (ok) {
-          entry.resolve(data);
-        } else {
-          entry.reject(new Error(error ?? 'Worker execution error'));
-        }
-      },
-    );
-
-    w.addEventListener('error', (event: any) => {
-      if (this.worker !== w) {
-        return;
-      }
-      this.resetWorker(new Error(event?.message ?? 'WASM worker crashed'));
-    });
-
-    this.worker = w;
-    return w;
+    return this.channel;
   }
 
-  /** Terminates the active Worker and rejects all in-flight promises with `reason`. */
-  private resetWorker(reason: Error): void {
-    if (this.worker) {
-      this.worker.terminate();
-      this.worker = null;
+  /** Terminates the active Worker channel and rejects all in-flight calls with `reason`. */
+  private resetChannel(reason: Error): void {
+    this.generationToken++;
+    if (this.channel) {
+      this.channel.terminate();
+      this.channel = null;
     }
 
-    const entries = Array.from(this.pending.values());
-    this.pending.clear();
-    this.activeGenerationId = null;
+    const rejectors = Array.from(this.pendingRejectors);
+    this.pendingRejectors.clear();
+    this.activeGeneration = false;
     this.prefetchInFlight.clear();
 
-    for (const entry of entries) {
-      entry.reject(reason);
+    for (const reject of rejectors) {
+      reject(reason);
     }
   }
 
-  /** Sends a single typed RPC request to the background Worker. */
-  private send<T>(
-    op: WasmOp,
-    payload: unknown,
-    isPrefetch = false,
-  ): { id: number; promise: Promise<T> } {
+  /** Races a Comlink RPC promise against channel termination so cancellations settle immediately. */
+  private trackCall<T>(call: (api: EngineWorkerApi) => Promise<T>): Promise<T> {
     if (this.disposed) {
-      return { id: -1, promise: Promise.reject(new Error('EngineClient disposed')) };
+      return Promise.reject(new Error('EngineClient disposed'));
     }
 
-    const w = this.ensureWorker();
-    const id = this.nextId++;
+    const ch = this.ensureChannel();
+    const token = this.generationToken;
 
-    const promise = new Promise<T>((resolve, reject) => {
-      this.pending.set(id, { op, isPrefetch, resolve, reject });
-      w.postMessage({ id, op, payload });
+    return new Promise<T>((resolve, reject) => {
+      const onCancel = (err: Error) => {
+        this.pendingRejectors.delete(onCancel);
+        reject(err);
+      };
+      this.pendingRejectors.add(onCancel);
+
+      call(ch.api).then(
+        (value) => {
+          this.pendingRejectors.delete(onCancel);
+          if (this.generationToken !== token) {
+            reject(new Error('Generation cancelled'));
+            return;
+          }
+          resolve(value);
+        },
+        (err) => {
+          this.pendingRejectors.delete(onCancel);
+          reject(err instanceof Error ? err : new Error(String(err)));
+        },
+      );
     });
-
-    return { id, promise };
   }
 
   /**
    * Generates a unique-solution puzzle off the main thread.
    *
    * Serves immediately from the idle prefetch cache when no explicit `seed` is requested,
-   * and terminates any in-flight generation worker if superseded by a newer request.
+   * and terminates any obsolete in-flight generation Worker when superseded.
    */
   async generatePuzzle(
     variant: VariantKind,
@@ -160,35 +141,29 @@ export class EngineClient {
       const cached = this.prefetchCache.get(key)!;
       this.prefetchCache.delete(key);
 
-      // Terminate any obsolete generation so it does not keep burning CPU or block future prefetches.
-      if (this.activeGenerationId !== null) {
-        this.resetWorker(new Error('Generation cancelled by cached puzzle switch'));
+      if (this.activeGeneration) {
+        this.resetChannel(new Error('Generation cancelled by cached puzzle switch'));
       }
       return cached;
     }
 
-    if (this.activeGenerationId !== null || this.prefetchInFlight.size > 0) {
-      this.resetWorker(new Error('Generation cancelled by newer request'));
+    if (this.activeGeneration || this.prefetchInFlight.size > 0) {
+      this.resetChannel(new Error('Generation cancelled by newer request'));
     }
 
     const actualSeed = seed ?? randomSafeSeed();
-    const { id, promise } = this.send<Puzzle>('generate', {
-      variant,
-      difficulty,
-      seed: actualSeed,
-    });
-    this.activeGenerationId = id;
+    this.activeGeneration = true;
 
-    return promise;
+    try {
+      return await this.trackCall((api) => api.generate(variant, difficulty, actualSeed));
+    } finally {
+      this.activeGeneration = false;
+    }
   }
 
   /** Requests a stateless two-stage hint from the Rust logical solver. */
   async getHint(puzzle: Puzzle, currentBoard: number[]): Promise<Hint> {
-    const { promise } = this.send<Hint>('hint', {
-      puzzle,
-      current_board: currentBoard,
-    });
-    return promise;
+    return this.trackCall((api) => api.hint(puzzle, currentBoard));
   }
 
   /** Solves a board and checks uniqueness (`solutionCount` in `{0, 1, 2}`). */
@@ -196,13 +171,7 @@ export class EngineClient {
     puzzle: Pick<Puzzle, 'variant' | 'regions' | 'cages'>,
     board: number[],
   ): Promise<SolveResult> {
-    const { promise } = this.send<SolveResult>('solve', {
-      variant: puzzle.variant,
-      board,
-      regions: puzzle.regions,
-      cages: puzzle.cages,
-    });
-    return promise;
+    return this.trackCall((api) => api.solve(puzzle.variant, board, puzzle.regions, puzzle.cages));
   }
 
   /** Pre-computes one upcoming puzzle during Worker idle time (capped at 8 cached slots). */
@@ -215,16 +184,15 @@ export class EngineClient {
     if (
       this.prefetchCache.has(key) ||
       this.prefetchInFlight.has(key) ||
-      this.activeGenerationId !== null
+      this.activeGeneration
     ) {
       return;
     }
 
     this.prefetchInFlight.add(key);
     const seed = randomSafeSeed();
-    const { promise } = this.send<Puzzle>('generate', { variant, difficulty, seed }, true);
 
-    promise
+    this.trackCall((api) => api.generate(variant, difficulty, seed))
       .then((puzzle) => {
         this.prefetchInFlight.delete(key);
         if (this.prefetchCache.size >= 8) {
@@ -242,8 +210,8 @@ export class EngineClient {
 
   /** Cancels any currently running generation request. */
   cancelPendingGeneration(): void {
-    if (this.activeGenerationId !== null) {
-      this.resetWorker(new Error('Generation cancelled'));
+    if (this.activeGeneration) {
+      this.resetChannel(new Error('Generation cancelled'));
     }
   }
 
@@ -251,7 +219,7 @@ export class EngineClient {
   dispose(): void {
     this.disposed = true;
     this.prefetchCache.clear();
-    this.resetWorker(new Error('EngineClient disposed'));
+    this.resetChannel(new Error('EngineClient disposed'));
   }
 }
 

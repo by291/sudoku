@@ -1,14 +1,18 @@
 /**
- * Defensive `localStorage` persistence for active Play sessions, 5×4 best-time statistics,
+ * Zod-validated `localStorage` persistence for active Play sessions, 5×4 best-time statistics,
  * completed Daily Challenge dates, and recent completed match history.
- *
- * Every read validates schema version and value bounds, silently falling back to clean defaults
- * if storage is corrupted, outdated, or unavailable (e.g. private browsing quota errors).
  */
 
 import { VARIANT_LIST } from '@/shared/constants/variants';
 import type { Difficulty, Puzzle, VariantKind } from '@/shared/types/sudoku';
 import { todayDateString } from './dailySeed';
+import {
+  DateStringSchema,
+  MatchRecordSchema,
+  SavedSessionSchema,
+  StatBucketSchema,
+  StatsEnvelopeSchema,
+} from './schemas';
 
 const SESSION_PREFIX = 'moge_sudoku_session_';
 const STATS_KEY = 'moge_sudoku_stats';
@@ -49,110 +53,8 @@ export interface CompletionOptions {
   dateStr?: string;
 }
 
-interface StoredStatsEnvelope {
-  version: 1;
-  stats: StatsMap;
-}
-
 export function statKey(variant: VariantKind, difficulty: Difficulty): string {
   return `${variant}:${difficulty}`;
-}
-
-const VALID_VARIANTS = new Set<VariantKind>(['Classic', 'Diagonal', 'Killer', 'Jigsaw', 'AntiKnight']);
-const VALID_DIFFICULTIES = new Set<Difficulty>(['Easy', 'Medium', 'Hard', 'Expert']);
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-function isFiniteNonNegInt(v: unknown): v is number {
-  return typeof v === 'number' && Number.isInteger(v) && v >= 0;
-}
-
-function isIntArrayOfLen(arr: unknown, len: number, min: number, max: number): arr is number[] {
-  return (
-    Array.isArray(arr) &&
-    arr.length === len &&
-    arr.every((n) => typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max)
-  );
-}
-
-/** Strict runtime type guard validating every field required by PlayView, Board, and WASM hints. */
-function isValidSession(raw: unknown, expectedVariant: VariantKind): raw is SavedSession {
-  if (!raw || typeof raw !== 'object') {
-    return false;
-  }
-
-  const obj = raw as Record<string, unknown>;
-  if (obj.version !== 1) {
-    return false;
-  }
-  if (!isIntArrayOfLen(obj.values, 81, 0, 9) || !isIntArrayOfLen(obj.notes, 81, 0, 511)) {
-    return false;
-  }
-  if (
-    !isFiniteNonNegInt(obj.elapsedSeconds) ||
-    !isFiniteNonNegInt(obj.mistakes) ||
-    !isFiniteNonNegInt(obj.hintsUsed) ||
-    typeof obj.isDaily !== 'boolean'
-  ) {
-    return false;
-  }
-
-  if (!obj.puzzle || typeof obj.puzzle !== 'object') {
-    return false;
-  }
-
-  const p = obj.puzzle as Record<string, unknown>;
-  if (
-    !VALID_VARIANTS.has(p.variant as VariantKind) ||
-    p.variant !== expectedVariant ||
-    !VALID_DIFFICULTIES.has(p.difficulty as Difficulty) ||
-    !isFiniteNonNegInt(p.seed)
-  ) {
-    return false;
-  }
-
-  if (!isIntArrayOfLen(p.givens, 81, 0, 9) || !isIntArrayOfLen(p.solution, 81, 1, 9)) {
-    return false;
-  }
-
-  // Validate Jigsaw `regions` and Killer `cages` schemas.
-  if (p.variant === 'Jigsaw') {
-    if (!isIntArrayOfLen(p.regions, 81, 0, 8)) {
-      return false;
-    }
-  } else if (p.regions !== null) {
-    return false;
-  }
-
-  if (!Array.isArray(p.cages)) {
-    return false;
-  }
-  for (const cage of p.cages) {
-    if (
-      !cage ||
-      typeof cage !== 'object' ||
-      !Array.isArray((cage as Record<string, unknown>).cells) ||
-      (cage as { cells: unknown[] }).cells.length === 0 ||
-      !(cage as { cells: unknown[] }).cells.every(
-        (c) => typeof c === 'number' && Number.isInteger(c) && c >= 0 && c < 81,
-      ) ||
-      !isFiniteNonNegInt((cage as Record<string, unknown>).sum)
-    ) {
-      return false;
-    }
-  }
-
-  if (!p.report || typeof p.report !== 'object') {
-    return false;
-  }
-  const rep = p.report as Record<string, unknown>;
-  return (
-    VALID_DIFFICULTIES.has(rep.tier as Difficulty) &&
-    isFiniteNonNegInt(rep.score) &&
-    isFiniteNonNegInt(rep.max_logic_tier) &&
-    typeof rep.requires_search === 'boolean' &&
-    isFiniteNonNegInt(rep.backtracks) &&
-    isFiniteNonNegInt(rep.search_nodes)
-  );
 }
 
 /** Saves an in-progress session keyed by variant. */
@@ -164,15 +66,19 @@ export function saveGameSession(session: SavedSession): void {
   }
 }
 
-/** Loads a saved session for `variant`, returning `null` if missing or malformed. */
+/** Loads a Zod-validated saved session for `variant`, returning `null` if missing or malformed. */
 export function loadSavedGame(variant: VariantKind): SavedSession | null {
   try {
     const raw = localStorage.getItem(`${SESSION_PREFIX}${variant}`);
     if (!raw) {
       return null;
     }
-    const parsed: unknown = JSON.parse(raw);
-    return isValidSession(parsed, variant) ? parsed : null;
+
+    const parsed = SavedSessionSchema.safeParse(JSON.parse(raw));
+    if (!parsed.success || parsed.data.puzzle.variant !== variant) {
+      return null;
+    }
+    return parsed.data as SavedSession;
   } catch {
     return null;
   }
@@ -192,9 +98,8 @@ export function loadAllSavedGames(): Map<VariantKind, SavedSession> {
 
 /** Returns the most progressed active session across all 5 variants, or `null` if none exists. */
 export function loadPrimarySavedGame(): SavedSession | null {
-  const all = loadAllSavedGames();
   let best: SavedSession | null = null;
-  for (const session of all.values()) {
+  for (const session of loadAllSavedGames().values()) {
     if (!best || session.elapsedSeconds > best.elapsedSeconds) {
       best = session;
     }
@@ -211,7 +116,7 @@ export function clearSavedGame(variant: VariantKind): void {
   }
 }
 
-/** Loads completion statistics across all `(variant, difficulty)` slots. */
+/** Loads Zod-validated completion statistics across all `(variant, difficulty)` slots. */
 export function loadStats(): StatsMap {
   try {
     const raw = localStorage.getItem(STATS_KEY);
@@ -219,21 +124,16 @@ export function loadStats(): StatsMap {
       return {};
     }
 
-    const parsed = JSON.parse(raw) as Partial<StoredStatsEnvelope> | null;
-    if (!parsed || parsed.version !== 1 || !parsed.stats || typeof parsed.stats !== 'object') {
+    const envelope = StatsEnvelopeSchema.safeParse(JSON.parse(raw));
+    if (!envelope.success) {
       return {};
     }
 
     const cleaned: StatsMap = {};
-    for (const [k, v] of Object.entries(parsed.stats)) {
-      if (v && isFiniteNonNegInt(v.completedCount)) {
-        const bestValid = v.bestSeconds === null || isFiniteNonNegInt(v.bestSeconds);
-        if (bestValid) {
-          cleaned[k] = {
-            completedCount: v.completedCount,
-            bestSeconds: v.bestSeconds,
-          };
-        }
+    for (const [k, v] of Object.entries(envelope.data.stats)) {
+      const bucket = StatBucketSchema.safeParse(v);
+      if (bucket.success) {
+        cleaned[k] = bucket.data;
       }
     }
     return cleaned;
@@ -242,13 +142,14 @@ export function loadStats(): StatsMap {
   }
 }
 
-/** Loads up to `MAX_RECENT_HISTORY` recent completed matches, newest first. */
+/** Loads up to `MAX_RECENT_HISTORY` Zod-validated recent completed matches, newest first. */
 export function loadRecentMatches(): MatchRecord[] {
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
     if (!raw) {
       return [];
     }
+
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) {
       return [];
@@ -256,25 +157,9 @@ export function loadRecentMatches(): MatchRecord[] {
 
     const valid: MatchRecord[] = [];
     for (const item of parsed) {
-      if (!item || typeof item !== 'object') continue;
-      const r = item as Record<string, unknown>;
-      if (
-        typeof r.date === 'string' &&
-        DATE_PATTERN.test(r.date) &&
-        VALID_VARIANTS.has(r.variant as VariantKind) &&
-        VALID_DIFFICULTIES.has(r.difficulty as Difficulty) &&
-        isFiniteNonNegInt(r.seconds) &&
-        isFiniteNonNegInt(r.mistakes) &&
-        typeof r.isDaily === 'boolean'
-      ) {
-        valid.push({
-          date: r.date,
-          variant: r.variant as VariantKind,
-          difficulty: r.difficulty as Difficulty,
-          seconds: r.seconds,
-          mistakes: r.mistakes,
-          isDaily: r.isDaily,
-        });
+      const result = MatchRecordSchema.safeParse(item);
+      if (result.success) {
+        valid.push(result.data);
       }
     }
     return valid.slice(0, MAX_RECENT_HISTORY);
@@ -290,11 +175,15 @@ export function loadDailyCompletedDates(): Set<string> {
     if (!raw) {
       return new Set();
     }
+
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) {
       return new Set();
     }
-    return new Set(parsed.filter((d): d is string => typeof d === 'string' && DATE_PATTERN.test(d)));
+
+    return new Set(
+      parsed.filter((d): d is string => DateStringSchema.safeParse(d).success),
+    );
   } catch {
     return new Set();
   }
@@ -316,21 +205,20 @@ export function recordCompletion(
     bestSeconds: prev.bestSeconds === null ? seconds : Math.min(prev.bestSeconds, seconds),
   };
 
-  const date = options?.dateStr && DATE_PATTERN.test(options.dateStr)
-    ? options.dateStr
-    : todayDateString();
+  const date =
+    options?.dateStr && DateStringSchema.safeParse(options.dateStr).success
+      ? options.dateStr
+      : todayDateString();
   const mistakes = Math.max(0, Math.floor(options?.mistakes ?? 0));
   const isDaily = Boolean(options?.isDaily);
 
-  const history = loadRecentMatches();
   const nextHistory: MatchRecord[] = [
     { date, variant, difficulty, seconds, mistakes, isDaily },
-    ...history,
+    ...loadRecentMatches(),
   ].slice(0, MAX_RECENT_HISTORY);
 
   try {
-    const payload: StoredStatsEnvelope = { version: 1, stats };
-    localStorage.setItem(STATS_KEY, JSON.stringify(payload));
+    localStorage.setItem(STATS_KEY, JSON.stringify({ version: 1, stats }));
     localStorage.setItem(HISTORY_KEY, JSON.stringify(nextHistory));
 
     if (isDaily) {
