@@ -64,12 +64,13 @@ describe('NineGrid App multi-page product flow', () => {
     const engine = makeStubEngine();
     render(<App engine={engine} />);
 
-    // 1. Lands on NineGrid Home Lobby (not a console board).
+    // 1. Lands on minimal NineGrid Home Lobby with Daily Challenge & 5 variant cards.
     expect(screen.getByText('NineGrid')).toBeInTheDocument();
-    expect(screen.getByText('选择玩法')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '经典数独' })).toBeInTheDocument();
 
-    // 2. Launch Classic Easy via quick start and verify board loads & accepts input.
-    fireEvent.click(screen.getByRole('button', { name: /立即开局/ }));
+    // 2. Open Classic difficulty picker, launch Easy, and verify board loads & accepts input.
+    fireEvent.click(screen.getByRole('button', { name: '经典数独' }));
+    fireEvent.click(screen.getByRole('button', { name: '入门' }));
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
 
     fireEvent.click(screen.getByTestId('cell-2'));
@@ -88,8 +89,8 @@ describe('NineGrid App multi-page product flow', () => {
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(localStorage.getItem('ninegrid_theme')).toBe('dark');
 
-    // 5. Return to Home Lobby via brand logo and see saved game Resume card.
+    // 5. Return to Home Lobby via brand logo and see compact Resume strip.
     fireEvent.click(screen.getByRole('button', { name: /NineGrid/ }));
-    expect(screen.getByText('继续上次对局')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /继续/ })).toBeInTheDocument();
   });
 });

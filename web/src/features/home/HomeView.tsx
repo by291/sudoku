@@ -1,16 +1,13 @@
 /**
  * NineGrid Home Lobby (`HomeView`).
  *
- * Presents a calm, welcoming consumer landing experience:
- * - Hero Featured Daily Challenge card + Continue Last Game card;
- * - Visual 5-variant gallery with bespoke SVG board previews (clicking opens DifficultyModal);
- * - Editorial Techniques Academy card showing overall mastery progress.
+ * Designed with quiet restraint so the board graphics speak for themselves:
+ * - Compact Daily Challenge bar (paired with a Resume strip only when an active game exists);
+ * - Centered 5-variant visual board gallery opening the Difficulty Modal on selection.
  */
 
 import { useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, Calendar, Play, Sparkles } from 'lucide-react';
-import { ACADEMY_LESSONS } from '@/features/academy/data';
-import { loadCompletedLessons } from '@/features/academy/model/progressStorage';
+import { Calendar, Play } from 'lucide-react';
 import { computeDailySeed, formatClock, todayDateString } from '@/features/play/model/dailySeed';
 import { loadSavedGame, loadStats, type SavedSession } from '@/features/play/model/storage';
 import { DIFFICULTY_META, VARIANT_LIST, type VariantMeta } from '@/shared/constants/variants';
@@ -29,7 +26,6 @@ export interface PlayLaunchIntent {
 
 interface HomeViewProps {
   onLaunchPlay: (intent: PlayLaunchIntent) => void;
-  onOpenAcademy: () => void;
 }
 
 /** Deterministically rotates the featured Daily Challenge variant by calendar date. */
@@ -42,15 +38,20 @@ function getDailyFeaturedVariant(dateStr: string): { variant: VariantMeta; diffi
   return { variant, difficulty: 'Medium' };
 }
 
-export function HomeView({ onLaunchPlay, onOpenAcademy }: HomeViewProps) {
+/** Formats `YYYY-MM-DD` as compact `MM.DD` for the Daily Challenge badge. */
+function formatShortDate(dateStr: string): string {
+  const parts = dateStr.split('-');
+  return parts.length === 3 ? `${parts[1]}.${parts[2]}` : dateStr;
+}
+
+export function HomeView({ onLaunchPlay }: HomeViewProps) {
   const [selectedVariant, setSelectedVariant] = useState<VariantMeta | null>(null);
 
   const today = useMemo(() => todayDateString(), []);
   const dailyFeature = useMemo(() => getDailyFeaturedVariant(today), [today]);
   const stats = useMemo(() => loadStats(), []);
-  const masteredCount = useMemo(() => loadCompletedLessons().size, []);
 
-  // Inspect saved sessions across all 5 variants so lobby cards show resume badges.
+  // Inspect saved sessions across all 5 variants so cards show quiet in-progress indicators.
   const savedByVariant = useMemo(() => {
     const map = new Map<VariantKind, SavedSession>();
     for (const v of VARIANT_LIST) {
@@ -62,7 +63,7 @@ export function HomeView({ onLaunchPlay, onOpenAcademy }: HomeViewProps) {
     return map;
   }, []);
 
-  // Surface the most progressed unfinished game in the hero Resume card.
+  // Surface the most progressed unfinished session in the Resume bar when one exists.
   const primarySaved = useMemo(() => {
     let best: SavedSession | null = null;
     for (const session of savedByVariant.values()) {
@@ -72,11 +73,6 @@ export function HomeView({ onLaunchPlay, onOpenAcademy }: HomeViewProps) {
     }
     return best;
   }, [savedByVariant]);
-
-  const totalCompleted = useMemo(
-    () => Object.values(stats).reduce((acc, b) => acc + b.completedCount, 0),
-    [stats],
-  );
 
   const handleStartDaily = () => {
     const seed = computeDailySeed(today, dailyFeature.variant.kind, dailyFeature.difficulty);
@@ -94,45 +90,25 @@ export function HomeView({ onLaunchPlay, onOpenAcademy }: HomeViewProps) {
 
   return (
     <div className="home-container">
-      {/* 1. Hero: Daily Challenge + Continue / Quick Start */}
-      <section className="home-hero-grid" aria-label="今日挑战与快速继续">
-        <div className="daily-hero-card">
-          <div className="daily-hero-copy">
-            <span className="daily-date-pill">
-              <Calendar size={13} />
-              今日挑战 · {today}
-            </span>
-            <h1 className="daily-hero-title">
-              {dailyFeature.variant.name} · {DIFFICULTY_META[dailyFeature.difficulty].label}
-            </h1>
-            <p className="daily-hero-desc">
-              {dailyFeature.variant.shortRule}。全球同日期共享同一颗确定性种子，每日一局保持逻辑手感。
-            </p>
-            <div className="daily-hero-actions">
-              <button type="button" className="primary-btn" onClick={handleStartDaily}>
-                <Sparkles size={15} />
-                立即挑战
-              </button>
-            </div>
-          </div>
-
-          <div className="daily-hero-art">
-            <VariantArtwork variant={dailyFeature.variant.kind} />
-          </div>
-        </div>
-
-        {primarySaved ? (
-          <div className="resume-hero-card">
-            <div className="resume-card-top">
-              <span className="section-label">继续上次对局</span>
-              <h2 className="resume-card-title">
-                {VARIANT_LIST.find((v) => v.kind === primarySaved.puzzle.variant)?.name} ·{' '}
+      {/* Compact top launch strip: Daily Challenge + optional Resume */}
+      <section
+        className={`home-strip-grid ${primarySaved ? 'has-resume' : ''}`}
+        aria-label="今日挑战与继续对局"
+      >
+        {primarySaved && (
+          <div className="home-strip-card home-strip-card--resume">
+            <div className="home-strip-info">
+              <div className="home-strip-eyebrow">继续</div>
+              <div className="home-strip-title">
+                {VARIANT_LIST.find((v) => v.kind === primarySaved.puzzle.variant)?.name}
+                <span className="home-strip-sep">·</span>
                 {DIFFICULTY_META[primarySaved.puzzle.difficulty].label}
-              </h2>
-              <div className="resume-card-meta">
-                已填 {filledCells} / 81 格 · 用时 {formatClock(primarySaved.elapsedSeconds)}
               </div>
-              <div className="progress-track">
+              <div className="home-strip-meta">
+                <span>{filledCells}/81</span>
+                <span>{formatClock(primarySaved.elapsedSeconds)}</span>
+              </div>
+              <div className="progress-track progress-track--thin">
                 <div
                   className="progress-fill"
                   style={{ width: `${Math.round((filledCells / 81) * 100)}%` }}
@@ -142,7 +118,7 @@ export function HomeView({ onLaunchPlay, onOpenAcademy }: HomeViewProps) {
 
             <button
               type="button"
-              className="primary-btn"
+              className="primary-btn home-strip-btn"
               onClick={() =>
                 onLaunchPlay({
                   variant: primarySaved.puzzle.variant,
@@ -151,93 +127,48 @@ export function HomeView({ onLaunchPlay, onOpenAcademy }: HomeViewProps) {
                 })
               }
             >
-              <Play size={15} />
-              继续游玩
-            </button>
-          </div>
-        ) : (
-          <div className="resume-hero-card">
-            <div className="resume-card-top">
-              <span className="section-label">快速开始</span>
-              <h2 className="resume-card-title">来一局经典入门热身</h2>
-              <div className="resume-card-meta">
-                {totalCompleted > 0
-                  ? `累计已通关 ${totalCompleted} 局 · Rust WASM 引擎毫秒级出题`
-                  : 'Rust 核心实时生成严格唯一解，支持离线随时畅玩'}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="primary-btn"
-              onClick={() =>
-                onLaunchPlay({
-                  variant: 'Classic',
-                  difficulty: 'Easy',
-                })
-              }
-            >
-              <Play size={15} />
-              立即开局
+              <Play size={14} />
+              继续
             </button>
           </div>
         )}
-      </section>
 
-      {/* 2. Five-Variant Visual Gallery */}
-      <section aria-label="玩法画廊">
-        <div className="home-section-head">
-          <h2 className="home-section-title">选择玩法</h2>
-          <span className="home-section-sub">点击任意变体选择难度开局</span>
-        </div>
-
-        <div className="gallery-grid">
-          {VARIANT_LIST.map((item) => {
-            const hasSaved = savedByVariant.has(item.kind);
-            return (
-              <button
-                key={item.kind}
-                type="button"
-                className="gallery-card"
-                onClick={() => setSelectedVariant(item)}
-              >
-                <div className="gallery-card-top">
-                  <VariantArtwork variant={item.kind} />
-                  {hasSaved && <span className="gallery-saved-dot">进行中</span>}
-                </div>
-                <div>
-                  <div className="gallery-card-name">{item.name}</div>
-                  <div className="gallery-card-rule">{item.shortRule}</div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 3. Techniques Academy Editorial Banner */}
-      <section className="academy-banner" aria-label="技巧学院入口">
-        <div className="academy-banner-body">
-          <span className="section-label">
-            独立学习 · 已掌握 {masteredCount} / {ACADEMY_LESSONS.length}
-          </span>
-          <h2 className="academy-banner-title">数独技巧学院：从入门排除到大师链式推理</h2>
-          <p className="academy-banner-desc">
-            14 节循序渐进的可交互图解课程（宫/行列排除、区块、数对、X-Wing、XY-Wing、Swordfish、唯一矩形、摩天楼、XY-Chain），每课配有步进演示与专项实战。
-          </p>
-          <div className="progress-track">
-            <div
-              className="progress-fill progress-fill--jade"
-              style={{ width: `${Math.round((masteredCount / ACADEMY_LESSONS.length) * 100)}%` }}
-            />
+        <div className="home-strip-card home-strip-card--daily">
+          <div className="home-strip-info">
+            <div className="daily-date-pill">
+              <Calendar size={12} />
+              {formatShortDate(today)} 今日挑战
+            </div>
+            <div className="home-strip-title">
+              {dailyFeature.variant.name}
+              <span className="home-strip-sep">·</span>
+              {DIFFICULTY_META[dailyFeature.difficulty].label}
+            </div>
           </div>
-        </div>
 
-        <button type="button" className="secondary-btn" onClick={onOpenAcademy}>
-          <BookOpen size={15} />
-          进入技巧学院
-          <ArrowRight size={15} />
-        </button>
+          <button type="button" className="primary-btn home-strip-btn" onClick={handleStartDaily}>
+            开始
+          </button>
+        </div>
+      </section>
+
+      {/* Five-variant visual board gallery */}
+      <section className="gallery-grid" aria-label="玩法">
+        {VARIANT_LIST.map((item) => {
+          const hasSaved = savedByVariant.has(item.kind);
+          return (
+            <button
+              key={item.kind}
+              type="button"
+              className="gallery-card"
+              onClick={() => setSelectedVariant(item)}
+            >
+              {hasSaved && <span className="gallery-saved-dot" aria-label="进行中" title="进行中" />}
+              <VariantArtwork variant={item.kind} />
+              <span className="gallery-card-name">{item.name}</span>
+            </button>
+          );
+        })}
       </section>
 
       {selectedVariant && (

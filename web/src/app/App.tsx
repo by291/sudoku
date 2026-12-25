@@ -1,6 +1,6 @@
 /**
  * Root NineGrid application coordinating multi-page navigation:
- * - `#/`                  -> Home Lobby (Daily Challenge, Resume, 5-Variant SVG Gallery, Academy Banner)
+ * - `#/`                  -> Minimal Home Lobby (Daily Challenge, optional Resume, 5-Variant Gallery)
  * - `#/play`              -> Distraction-free Zen Play Screen
  * - `#/academy`           -> Techniques Academy Curriculum Hub
  * - `#/academy/:lessonId` -> Focused Single-Lesson Study & Drill Page
@@ -74,12 +74,7 @@ export function App({ engine }: AppProps) {
       />
 
       <main className="app-main">
-        {route.page === 'home' && (
-          <HomeView
-            onLaunchPlay={handleLaunchPlay}
-            onOpenAcademy={() => navigate({ page: 'academy' })}
-          />
-        )}
+        {route.page === 'home' && <HomeView onLaunchPlay={handleLaunchPlay} />}
 
         {/* Keep PlayView mounted once entered so bouncing to Academy preserves live board edits & pauses timer */}
         {playMounted && (
