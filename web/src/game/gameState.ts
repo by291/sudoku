@@ -1,0 +1,391 @@
+/**
+ * 做题工作区纯函数状态机（Reducer）。
+ *
+ * 集中管理：
+ * - 棋盘值、候选数笔记与自动清理关联格笔记；
+ * - 有界撤销/重做历史栈（上限 200 步）；
+ * - 两段式智能提示状态（先高亮指引方向，再点击揭示落子）；
+ * - 通关判定与暂停计时逻辑。
+ */
+
+import { getPeerCells } from '../engine/conflicts';
+import type { HintKind, Puzzle } from '../engine/types';
+
+const MAX_HISTORY = 200;
+
+export interface BoardSnapshot {
+  values: number[];
+  notes: number[];
+}
+
+export interface ActiveHint {
+  detail: HintKind;
+  stage: 'direction' | 'revealed';
+}
+
+export interface GameState {
+  puzzle: Puzzle | null;
+  values: number[];
+  notes: number[];
+  selectedCell: number | null;
+  notesMode: boolean;
+  autoCleanNotes: boolean;
+  history: BoardSnapshot[];
+  future: BoardSnapshot[];
+  elapsedSeconds: number;
+  paused: boolean;
+  status: 'idle' | 'playing' | 'won';
+  mistakes: number;
+  hintsUsed: number;
+  activeHint: ActiveHint | null;
+  isDaily: boolean;
+}
+
+export type GameAction =
+  | { type: 'LOAD_PUZZLE'; puzzle: Puzzle; isDaily?: boolean }
+  | {
+      type: 'RESTORE_SESSION';
+      puzzle: Puzzle;
+      values: number[];
+      notes: number[];
+      elapsedSeconds: number;
+      mistakes: number;
+      hintsUsed: number;
+      isDaily: boolean;
+    }
+  | { type: 'SELECT_CELL'; cell: number | null }
+  | { type: 'INPUT_DIGIT'; digit: number; asNote?: boolean }
+  | { type: 'ERASE_CELL' }
+  | { type: 'TOGGLE_NOTES_MODE' }
+  | { type: 'TOGGLE_AUTO_CLEAN_NOTES' }
+  | { type: 'AUTO_FILL_NOTES' }
+  | { type: 'UNDO' }
+  | { type: 'REDO' }
+  | { type: 'SET_HINT'; detail: HintKind }
+  | { type: 'REVEAL_HINT' }
+  | { type: 'CLEAR_HINT' }
+  | { type: 'TICK' }
+  | { type: 'SET_PAUSED'; paused: boolean };
+
+/** 构造空初始状态。 */
+export function createInitialGameState(): GameState {
+  return {
+    puzzle: null,
+    values: new Array(81).fill(0),
+    notes: new Array(81).fill(0),
+    selectedCell: null,
+    notesMode: false,
+    autoCleanNotes: true,
+    history: [],
+    future: [],
+    elapsedSeconds: 0,
+    paused: false,
+    status: 'idle',
+    mistakes: 0,
+    hintsUsed: 0,
+    activeHint: null,
+    isDaily: false,
+  };
+}
+
+/** 推送当前盘面快照到撤销栈并清空重做栈。 */
+function pushHistory(state: GameState): BoardSnapshot[] {
+  const snapshot: BoardSnapshot = {
+    values: [...state.values],
+    notes: [...state.notes],
+  };
+  const next = [...state.history, snapshot];
+  return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
+}
+
+/** 检查盘面是否与唯一终盘完全吻合。 */
+function isSolved(puzzle: Puzzle, values: number[]): boolean {
+  for (let i = 0; i < 81; i++) {
+    if (values[i] !== puzzle.solution[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** 在指定格落子并按开关决定是否自动清理所有互斥邻居的同名候选数。 */
+function applyDigitPlacement(
+  puzzle: Puzzle,
+  values: number[],
+  notes: number[],
+  cell: number,
+  digit: number,
+  autoCleanNotes: boolean,
+): { nextValues: number[]; nextNotes: number[] } {
+  const nextValues = [...values];
+  const nextNotes = [...notes];
+
+  nextValues[cell] = digit;
+  nextNotes[cell] = 0;
+
+  if (autoCleanNotes) {
+    const bit = 1 << (digit - 1);
+    for (const peer of getPeerCells(puzzle, cell)) {
+      nextNotes[peer] &= ~bit;
+    }
+  }
+
+  return { nextValues, nextNotes };
+}
+
+/** 做题主状态机。 */
+export function gameReducer(state: GameState, action: GameAction): GameState {
+  switch (action.type) {
+    case 'LOAD_PUZZLE': {
+      const firstEmpty = action.puzzle.givens.findIndex((v) => v === 0);
+      return {
+        ...createInitialGameState(),
+        puzzle: action.puzzle,
+        values: [...action.puzzle.givens],
+        notes: new Array(81).fill(0),
+        selectedCell: firstEmpty >= 0 ? firstEmpty : 0,
+        autoCleanNotes: state.autoCleanNotes,
+        status: 'playing',
+        isDaily: Boolean(action.isDaily),
+      };
+    }
+
+    case 'RESTORE_SESSION': {
+      const firstEmpty = action.values.findIndex((v) => v === 0);
+      return {
+        ...createInitialGameState(),
+        puzzle: action.puzzle,
+        values: [...action.values],
+        notes: [...action.notes],
+        selectedCell: firstEmpty >= 0 ? firstEmpty : 0,
+        autoCleanNotes: state.autoCleanNotes,
+        elapsedSeconds: action.elapsedSeconds,
+        mistakes: action.mistakes,
+        hintsUsed: action.hintsUsed,
+        status: isSolved(action.puzzle, action.values) ? 'won' : 'playing',
+        isDaily: action.isDaily,
+      };
+    }
+
+    case 'SELECT_CELL':
+      return { ...state, selectedCell: action.cell };
+
+    case 'TOGGLE_NOTES_MODE':
+      return { ...state, notesMode: !state.notesMode };
+
+    case 'TOGGLE_AUTO_CLEAN_NOTES':
+      return { ...state, autoCleanNotes: !state.autoCleanNotes };
+
+    case 'INPUT_DIGIT': {
+      if (!state.puzzle || state.status !== 'playing' || state.paused || state.selectedCell === null) {
+        return state;
+      }
+
+      const cell = state.selectedCell;
+      // 初始提示格不可修改。
+      if (state.puzzle.givens[cell] !== 0) {
+        return state;
+      }
+
+      const useNote = action.asNote ?? state.notesMode;
+      const bit = 1 << (action.digit - 1);
+
+      if (useNote) {
+        // 已填主数字的格不支持直接写笔记，需先清除主数字。
+        if (state.values[cell] !== 0) {
+          return state;
+        }
+        const nextNotes = [...state.notes];
+        nextNotes[cell] ^= bit;
+        return {
+          ...state,
+          notes: nextNotes,
+          history: pushHistory(state),
+          future: [],
+        };
+      }
+
+      // 再次输入相同数字视为清除该格（方便单手操作）。
+      if (state.values[cell] === action.digit) {
+        const nextValues = [...state.values];
+        nextValues[cell] = 0;
+        return {
+          ...state,
+          values: nextValues,
+          history: pushHistory(state),
+          future: [],
+          activeHint: null,
+        };
+      }
+
+      const { nextValues, nextNotes } = applyDigitPlacement(
+        state.puzzle,
+        state.values,
+        state.notes,
+        cell,
+        action.digit,
+        state.autoCleanNotes,
+      );
+
+      const isWrong = action.digit !== state.puzzle.solution[cell];
+      const won = isSolved(state.puzzle, nextValues);
+
+      return {
+        ...state,
+        values: nextValues,
+        notes: nextNotes,
+        history: pushHistory(state),
+        future: [],
+        mistakes: isWrong ? state.mistakes + 1 : state.mistakes,
+        status: won ? 'won' : 'playing',
+        activeHint: null,
+      };
+    }
+
+    case 'ERASE_CELL': {
+      if (!state.puzzle || state.status !== 'playing' || state.paused || state.selectedCell === null) {
+        return state;
+      }
+
+      const cell = state.selectedCell;
+      if (state.puzzle.givens[cell] !== 0) {
+        return state;
+      }
+      if (state.values[cell] === 0 && state.notes[cell] === 0) {
+        return state;
+      }
+
+      const nextValues = [...state.values];
+      const nextNotes = [...state.notes];
+      nextValues[cell] = 0;
+      nextNotes[cell] = 0;
+
+      return {
+        ...state,
+        values: nextValues,
+        notes: nextNotes,
+        history: pushHistory(state),
+        future: [],
+        activeHint: null,
+      };
+    }
+
+    case 'AUTO_FILL_NOTES': {
+      if (!state.puzzle || state.status !== 'playing' || state.paused) {
+        return state;
+      }
+
+      const nextNotes = [...state.notes];
+      for (let cell = 0; cell < 81; cell++) {
+        if (state.values[cell] !== 0) {
+          nextNotes[cell] = 0;
+          continue;
+        }
+
+        let blocked = 0;
+        for (const peer of getPeerCells(state.puzzle, cell)) {
+          const pv = state.values[peer];
+          if (pv !== 0) {
+            blocked |= 1 << (pv - 1);
+          }
+        }
+        nextNotes[cell] = 0b1_1111_1111 & ~blocked;
+      }
+
+      return {
+        ...state,
+        notes: nextNotes,
+        history: pushHistory(state),
+        future: [],
+      };
+    }
+
+    case 'UNDO': {
+      if (state.history.length === 0 || state.status !== 'playing') {
+        return state;
+      }
+      const prev = state.history[state.history.length - 1];
+      const currentSnapshot: BoardSnapshot = {
+        values: [...state.values],
+        notes: [...state.notes],
+      };
+
+      return {
+        ...state,
+        values: prev.values,
+        notes: prev.notes,
+        history: state.history.slice(0, -1),
+        future: [currentSnapshot, ...state.future].slice(0, MAX_HISTORY),
+        activeHint: null,
+      };
+    }
+
+    case 'REDO': {
+      if (state.future.length === 0 || state.status !== 'playing') {
+        return state;
+      }
+      const next = state.future[0];
+      return {
+        ...state,
+        values: next.values,
+        notes: next.notes,
+        history: pushHistory(state),
+        future: state.future.slice(1),
+        activeHint: null,
+      };
+    }
+
+    case 'SET_HINT':
+      return {
+        ...state,
+        hintsUsed: state.hintsUsed + 1,
+        activeHint: { detail: action.detail, stage: 'direction' },
+      };
+
+    case 'REVEAL_HINT': {
+      if (!state.puzzle || !state.activeHint) {
+        return state;
+      }
+      const { detail } = state.activeHint;
+      if (detail.kind !== 'LogicalPlacement' && detail.kind !== 'RevealCell') {
+        return { ...state, activeHint: null };
+      }
+
+      const { nextValues, nextNotes } = applyDigitPlacement(
+        state.puzzle,
+        state.values,
+        state.notes,
+        detail.target_cell,
+        detail.value,
+        state.autoCleanNotes,
+      );
+      const won = isSolved(state.puzzle, nextValues);
+
+      return {
+        ...state,
+        values: nextValues,
+        notes: nextNotes,
+        selectedCell: detail.target_cell,
+        history: pushHistory(state),
+        future: [],
+        status: won ? 'won' : 'playing',
+        activeHint: null,
+      };
+    }
+
+    case 'CLEAR_HINT':
+      return { ...state, activeHint: null };
+
+    case 'TICK':
+      if (state.status !== 'playing' || state.paused) {
+        return state;
+      }
+      return { ...state, elapsedSeconds: state.elapsedSeconds + 1 };
+
+    case 'SET_PAUSED':
+      return { ...state, paused: action.paused };
+
+    default:
+      return state;
+  }
+}
