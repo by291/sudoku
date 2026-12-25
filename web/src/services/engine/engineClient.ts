@@ -159,6 +159,11 @@ export class EngineClient {
     if (seed === undefined && this.prefetchCache.has(key)) {
       const cached = this.prefetchCache.get(key)!;
       this.prefetchCache.delete(key);
+
+      // Terminate any obsolete generation so it does not keep burning CPU or block future prefetches.
+      if (this.activeGenerationId !== null) {
+        this.resetWorker(new Error('Generation cancelled by cached puzzle switch'));
+      }
       return cached;
     }
 

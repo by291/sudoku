@@ -40,7 +40,18 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
   const [stats, setStats] = useState<StatsMap>(() => loadStats());
 
   const reqSeqRef = useRef(0);
+  const hintSeqRef = useRef(0);
+  const prefetchTimerRef = useRef<number | null>(null);
   const recordedWinSeedRef = useRef<string | null>(null);
+
+  const clearPrefetchTimer = useCallback(() => {
+    if (prefetchTimerRef.current !== null) {
+      window.clearTimeout(prefetchTimerRef.current);
+      prefetchTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearPrefetchTimer, [clearPrefetchTimer]);
 
   const startNewGame = useCallback(
     async (
@@ -48,8 +59,11 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
       targetDifficulty: Difficulty,
       opts?: { seed?: number; isDaily?: boolean },
     ) => {
+      clearPrefetchTimer();
       const seq = ++reqSeqRef.current;
+      hintSeqRef.current++;
       setLoading(true);
+      setHintLoading(false);
       setErrorMsg(null);
 
       try {
@@ -62,7 +76,8 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
         setLoading(false);
 
         // Warm the idle prefetch cache for the active slot so subsequent "New Game" clicks feel instant.
-        setTimeout(() => {
+        prefetchTimerRef.current = window.setTimeout(() => {
+          prefetchTimerRef.current = null;
           engine.prefetch(targetVariant, targetDifficulty);
         }, 120);
       } catch (err) {
@@ -76,14 +91,20 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
         }
       }
     },
-    [engine],
+    [engine, clearPrefetchTimer],
   );
 
   const loadOrStartVariant = useCallback(
     (targetVariant: VariantKind, targetDifficulty: Difficulty, forceNew = false) => {
+      clearPrefetchTimer();
       if (!forceNew) {
         const saved = loadSavedGame(targetVariant);
         if (saved && saved.puzzle.difficulty === targetDifficulty) {
+          // Advance sequence and cancel any in-flight generation so stale responses cannot overwrite the restored board.
+          reqSeqRef.current++;
+          hintSeqRef.current++;
+          engine.cancelPendingGeneration();
+
           dispatch({
             type: 'RESTORE_SESSION',
             puzzle: saved.puzzle,
@@ -95,6 +116,8 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
             isDaily: saved.isDaily,
           });
           setLoading(false);
+          setHintLoading(false);
+          setErrorMsg(null);
           engine.prefetch(targetVariant, targetDifficulty);
           return;
         }
@@ -102,7 +125,7 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
 
       void startNewGame(targetVariant, targetDifficulty);
     },
-    [engine, startNewGame],
+    [engine, startNewGame, clearPrefetchTimer],
   );
 
   useEffect(() => {
@@ -157,25 +180,44 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
     state.isDaily,
   ]);
 
+  // Invalidate any in-flight hint whenever the board values change.
+  const valuesKeyRef = useRef('');
+  const currentValuesKey = state.values.join('');
+  valuesKeyRef.current = currentValuesKey;
+
   const handleRequestHint = useCallback(async () => {
-    if (!state.puzzle || state.status !== 'playing' || hintLoading) {
+    if (!state.puzzle || state.status !== 'playing' || loading || state.paused || hintLoading) {
       return;
     }
+
+    const hintSeq = ++hintSeqRef.current;
+    const reqSeq = reqSeqRef.current;
+    const expectedValuesKey = state.values.join('');
 
     setHintLoading(true);
     try {
       const hint = await engine.getHint(state.puzzle, state.values);
+      // Discard stale hint if puzzle changed, another hint fired, or player edited the board.
+      if (
+        hintSeqRef.current !== hintSeq ||
+        reqSeqRef.current !== reqSeq ||
+        valuesKeyRef.current !== expectedValuesKey
+      ) {
+        return;
+      }
       dispatch({ type: 'SET_HINT', detail: hint.detail });
     } catch {
       // Ignore superseded or cancelled hint calls.
     } finally {
-      setHintLoading(false);
+      if (hintSeqRef.current === hintSeq) {
+        setHintLoading(false);
+      }
     }
-  }, [engine, state.puzzle, state.status, state.values, hintLoading]);
+  }, [engine, state.puzzle, state.status, state.values, loading, state.paused, hintLoading]);
 
-  // Global keyboard shortcuts active only on the Play tab when not typing inside an input.
+  // Global keyboard shortcuts active only when unpaused, loaded, and on the Play tab.
   useEffect(() => {
-    if (!isActiveTab) {
+    if (!isActiveTab || loading || state.paused || state.status !== 'playing') {
       return;
     }
 
@@ -245,7 +287,7 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isActiveTab, state.selectedCell, handleRequestHint]);
+  }, [isActiveTab, loading, state.paused, state.status, state.selectedCell, handleRequestHint]);
 
   const conflicts = useMemo(() => {
     if (!state.puzzle) {
@@ -293,7 +335,10 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
     void startNewGame(variant, difficulty, { seed: dailySeed, isDaily: true });
   };
 
-  const activeVariantMeta = VARIANT_LIST.find((v) => v.kind === variant) ?? VARIANT_LIST[0];
+  const displayedVariant = state.puzzle?.variant ?? variant;
+  const displayedDifficulty = state.puzzle?.difficulty ?? difficulty;
+  const activeVariantMeta =
+    VARIANT_LIST.find((v) => v.kind === displayedVariant) ?? VARIANT_LIST[0];
 
   return (
     <div className="play-layout">
@@ -302,7 +347,8 @@ export function PlayView({ isActiveTab, engine = sharedEngineClient }: PlayViewP
           <div className="status-group">
             <span className="status-pill">{activeVariantMeta.name}</span>
             <span className="status-pill">
-              {DIFFICULTY_META[difficulty].label} · {DIFFICULTY_META[difficulty].badge}
+              {DIFFICULTY_META[displayedDifficulty].label} ·{' '}
+              {DIFFICULTY_META[displayedDifficulty].badge}
             </span>
             {state.isDaily && <span className="status-pill">今日挑战</span>}
           </div>

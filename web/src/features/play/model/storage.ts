@@ -37,8 +37,23 @@ export function statKey(variant: VariantKind, difficulty: Difficulty): string {
   return `${variant}:${difficulty}`;
 }
 
-/** Runtime type guard verifying version and 81-cell board lengths. */
-function isValidSession(raw: unknown): raw is SavedSession {
+const VALID_VARIANTS = new Set<VariantKind>(['Classic', 'Diagonal', 'Killer', 'Jigsaw', 'AntiKnight']);
+const VALID_DIFFICULTIES = new Set<Difficulty>(['Easy', 'Medium', 'Hard', 'Expert']);
+
+function isFiniteNonNegInt(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0;
+}
+
+function isIntArrayOfLen(arr: unknown, len: number, min: number, max: number): arr is number[] {
+  return (
+    Array.isArray(arr) &&
+    arr.length === len &&
+    arr.every((n) => typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max)
+  );
+}
+
+/** Strict runtime type guard validating every field required by PlayView, Board, and WASM hints. */
+function isValidSession(raw: unknown, expectedVariant: VariantKind): raw is SavedSession {
   if (!raw || typeof raw !== 'object') {
     return false;
   }
@@ -47,22 +62,74 @@ function isValidSession(raw: unknown): raw is SavedSession {
   if (obj.version !== 1) {
     return false;
   }
-  if (!Array.isArray(obj.values) || obj.values.length !== 81) {
+  if (!isIntArrayOfLen(obj.values, 81, 0, 9) || !isIntArrayOfLen(obj.notes, 81, 0, 511)) {
     return false;
   }
-  if (!Array.isArray(obj.notes) || obj.notes.length !== 81) {
+  if (
+    !isFiniteNonNegInt(obj.elapsedSeconds) ||
+    !isFiniteNonNegInt(obj.mistakes) ||
+    !isFiniteNonNegInt(obj.hintsUsed) ||
+    typeof obj.isDaily !== 'boolean'
+  ) {
     return false;
   }
+
   if (!obj.puzzle || typeof obj.puzzle !== 'object') {
     return false;
   }
 
   const p = obj.puzzle as Record<string, unknown>;
+  if (
+    !VALID_VARIANTS.has(p.variant as VariantKind) ||
+    p.variant !== expectedVariant ||
+    !VALID_DIFFICULTIES.has(p.difficulty as Difficulty) ||
+    !isFiniteNonNegInt(p.seed)
+  ) {
+    return false;
+  }
+
+  if (!isIntArrayOfLen(p.givens, 81, 0, 9) || !isIntArrayOfLen(p.solution, 81, 1, 9)) {
+    return false;
+  }
+
+  // Validate Jigsaw `regions` and Killer `cages` schemas.
+  if (p.variant === 'Jigsaw') {
+    if (!isIntArrayOfLen(p.regions, 81, 0, 8)) {
+      return false;
+    }
+  } else if (p.regions !== null) {
+    return false;
+  }
+
+  if (!Array.isArray(p.cages)) {
+    return false;
+  }
+  for (const cage of p.cages) {
+    if (
+      !cage ||
+      typeof cage !== 'object' ||
+      !Array.isArray((cage as Record<string, unknown>).cells) ||
+      (cage as { cells: unknown[] }).cells.length === 0 ||
+      !(cage as { cells: unknown[] }).cells.every(
+        (c) => typeof c === 'number' && Number.isInteger(c) && c >= 0 && c < 81,
+      ) ||
+      !isFiniteNonNegInt((cage as Record<string, unknown>).sum)
+    ) {
+      return false;
+    }
+  }
+
+  if (!p.report || typeof p.report !== 'object') {
+    return false;
+  }
+  const rep = p.report as Record<string, unknown>;
   return (
-    Array.isArray(p.givens) &&
-    p.givens.length === 81 &&
-    Array.isArray(p.solution) &&
-    p.solution.length === 81
+    VALID_DIFFICULTIES.has(rep.tier as Difficulty) &&
+    isFiniteNonNegInt(rep.score) &&
+    isFiniteNonNegInt(rep.max_logic_tier) &&
+    typeof rep.requires_search === 'boolean' &&
+    isFiniteNonNegInt(rep.backtracks) &&
+    isFiniteNonNegInt(rep.search_nodes)
   );
 }
 
@@ -83,7 +150,7 @@ export function loadSavedGame(variant: VariantKind): SavedSession | null {
       return null;
     }
     const parsed: unknown = JSON.parse(raw);
-    return isValidSession(parsed) ? parsed : null;
+    return isValidSession(parsed, variant) ? parsed : null;
   } catch {
     return null;
   }
@@ -113,11 +180,14 @@ export function loadStats(): StatsMap {
 
     const cleaned: StatsMap = {};
     for (const [k, v] of Object.entries(parsed.stats)) {
-      if (v && typeof v.completedCount === 'number') {
-        cleaned[k] = {
-          completedCount: v.completedCount,
-          bestSeconds: typeof v.bestSeconds === 'number' ? v.bestSeconds : null,
-        };
+      if (v && isFiniteNonNegInt(v.completedCount)) {
+        const bestValid = v.bestSeconds === null || isFiniteNonNegInt(v.bestSeconds);
+        if (bestValid) {
+          cleaned[k] = {
+            completedCount: v.completedCount,
+            bestSeconds: v.bestSeconds,
+          };
+        }
       }
     }
     return cleaned;

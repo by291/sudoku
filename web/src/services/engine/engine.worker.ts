@@ -15,7 +15,12 @@ let bridgePromise: Promise<WasmBridge> | null = null;
 
 function getBridge(): Promise<WasmBridge> {
   if (!bridgePromise) {
-    bridgePromise = loadWasmFromUrl('/sudoku_wasm.wasm');
+    const wasmUrl = new URL(`${import.meta.env.BASE_URL}sudoku_wasm.wasm`, self.location.origin).href;
+    bridgePromise = loadWasmFromUrl(wasmUrl).catch((err) => {
+      // Clear rejected promise so subsequent RPC calls recover cleanly after transient fetch failures.
+      bridgePromise = null;
+      throw err;
+    });
   }
   return bridgePromise;
 }

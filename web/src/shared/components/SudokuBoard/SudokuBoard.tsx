@@ -111,11 +111,9 @@ export function SudokuBoard({
           const isDiagonal = variant === 'Diagonal' && (row === col || row + col === 8);
           const overlayTone = overlay?.highlightCells?.[cell];
 
-          // Apply soft region tinting in Jigsaw mode without overriding selection/conflict states.
-          const regionStyle =
-            variant === 'Jigsaw' && regions && !isSelected && !isConflict && !isSameDigit
-              ? { backgroundColor: `var(--jigsaw-${regions[cell] % 9})` }
-              : undefined;
+          // Expose Jigsaw region ID via data attribute so CSS highlight precedence stays intact.
+          const jigsawRegion =
+            variant === 'Jigsaw' && regions ? String(regions[cell] % 9) : undefined;
 
           const noteMask = notes[cell] ?? 0;
 
@@ -127,6 +125,7 @@ export function SudokuBoard({
               data-testid={`cell-${cell}`}
               data-row={row}
               data-col={col}
+              data-jigsaw-region={jigsawRegion}
               data-selected={String(isSelected)}
               data-peer={String(isPeer)}
               data-knight-peer={String(isKnightPeer)}
@@ -136,7 +135,6 @@ export function SudokuBoard({
               data-hint-focus={String(isHintFocus)}
               data-hint-target={String(isHintTarget)}
               data-overlay-tone={overlayTone}
-              style={regionStyle}
               className="sudoku-cell"
               onClick={() => onSelectCell?.(cell)}
             >

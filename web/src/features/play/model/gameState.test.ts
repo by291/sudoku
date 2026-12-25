@@ -171,5 +171,37 @@ describe('Play workspace state, daily seed, and storage', () => {
 
     expect(() => loadStats()).not.toThrow();
     expect(loadStats()).toEqual({});
+
+    // Schema-drifted version 1 payload missing puzzle.cages / puzzle.report / finite numbers must be rejected.
+    localStorage.setItem(
+      'moge_sudoku_session_Killer',
+      JSON.stringify({
+        version: 1,
+        values: new Array(81).fill(0),
+        notes: new Array(81).fill(0),
+        elapsedSeconds: 'not-a-number',
+        puzzle: {
+          variant: 'Classic', // Mismatched variant stored under Killer key
+          givens: new Array(81).fill(0),
+          solution: new Array(81).fill(1),
+        },
+      }),
+    );
+    expect(loadSavedGame('Killer')).toBeNull();
+
+    // Stats containing NaN or negative counts must be discarded.
+    localStorage.setItem(
+      'moge_sudoku_stats',
+      JSON.stringify({
+        version: 1,
+        stats: {
+          'Classic:Easy': { completedCount: -3, bestSeconds: -5 },
+          'Killer:Hard': { completedCount: 2, bestSeconds: 180 },
+        },
+      }),
+    );
+    expect(loadStats()).toEqual({
+      'Killer:Hard': { completedCount: 2, bestSeconds: 180 },
+    });
   });
 });

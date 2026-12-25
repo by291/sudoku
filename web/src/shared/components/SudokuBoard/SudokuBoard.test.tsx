@@ -46,6 +46,10 @@ describe('SudokuBoard (DOM + SVG variant & academy overlays)', () => {
     );
 
     expect(screen.getByTestId('jigsaw-borders')).toBeInTheDocument();
+    // Jigsaw region tinting must use data attributes rather than inline backgroundColor
+    // so peer and hint-focus CSS highlights remain visible.
+    expect(screen.getByTestId('cell-0')).toHaveAttribute('data-jigsaw-region', '0');
+    expect(screen.getByTestId('cell-0').style.backgroundColor).toBe('');
 
     rerender(
       <SudokuBoard

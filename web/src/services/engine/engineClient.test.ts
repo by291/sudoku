@@ -111,4 +111,31 @@ describe('EngineClient (worker cancellation & prefetch pool)', () => {
 
     client.dispose();
   });
+
+  it('cancels an active in-flight generation when serving a different slot from prefetch cache', async () => {
+    const workers: MockWorker[] = [];
+    const client = new EngineClient(() => {
+      const w = new MockWorker();
+      workers.push(w);
+      return w;
+    });
+
+    // 1. Prefetch Classic Easy into cache.
+    client.prefetch('Classic', 'Easy');
+    const w0 = workers[0];
+    const cachedClassic = fakePuzzle('Classic', 'Easy', w0.posted[0].payload.seed);
+    w0.emitResult(w0.posted[0].id, cachedClassic);
+    await Promise.resolve();
+
+    // 2. Start a slow Killer Expert generation.
+    const slowKiller = client.generatePuzzle('Killer', 'Expert', 777);
+
+    // 3. Switch back to Classic Easy (served from cache): old Killer worker must be terminated.
+    const hit = await client.generatePuzzle('Classic', 'Easy');
+    expect(hit).toEqual(cachedClassic);
+    expect(w0.terminated).toBe(true);
+    await expect(slowKiller).rejects.toThrow(/cancelled/i);
+
+    client.dispose();
+  });
 });

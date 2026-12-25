@@ -66,7 +66,17 @@
   border-bottom: 2px solid var(--grid-thick);
 }
 
-/* Variant & interactive highlight layering */
+/* Variant & interactive highlight layering (ordered from lowest to highest visual priority) */
+
+.sudoku-cell[data-jigsaw-region='0'] { background-color: var(--jigsaw-0); }
+.sudoku-cell[data-jigsaw-region='1'] { background-color: var(--jigsaw-1); }
+.sudoku-cell[data-jigsaw-region='2'] { background-color: var(--jigsaw-2); }
+.sudoku-cell[data-jigsaw-region='3'] { background-color: var(--jigsaw-3); }
+.sudoku-cell[data-jigsaw-region='4'] { background-color: var(--jigsaw-4); }
+.sudoku-cell[data-jigsaw-region='5'] { background-color: var(--jigsaw-5); }
+.sudoku-cell[data-jigsaw-region='6'] { background-color: var(--jigsaw-6); }
+.sudoku-cell[data-jigsaw-region='7'] { background-color: var(--jigsaw-7); }
+.sudoku-cell[data-jigsaw-region='8'] { background-color: var(--jigsaw-8); }
 
 .sudoku-cell[data-diagonal='true'] {
   background-color: var(--cell-diagonal-bg);
