@@ -2,51 +2,6 @@
  * Co-located stylesheet for the two-page Techniques Academy (`AcademyHubView` and `LessonDetailView`).
  */
 
-.academy-page {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.academy-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.academy-topbar-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-/* Compact Hub header without promotional copy */
-
-.academy-hub-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding-bottom: 4px;
-}
-
-.academy-hub-head-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.academy-hub-title {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 24px;
-}
-
 .academy-progress-inline {
   display: inline-flex;
   align-items: center;
@@ -102,24 +57,23 @@
 
 .tier-section-title {
   margin: 0;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
   color: var(--ink-secondary);
 }
 
 .lesson-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
 }
 
 .lesson-card {
   text-align: left;
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 16px;
   border-radius: 15px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -129,8 +83,21 @@
 
 .lesson-card:hover {
   transform: translateY(-2px);
-  border-color: var(--accent-primary);
+  border-color: var(--ink-primary);
   box-shadow: var(--shadow-board);
+}
+
+.lesson-motif-svg {
+  flex-shrink: 0;
+  display: block;
+}
+
+.lesson-card-content {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .lesson-card-top {
@@ -151,23 +118,23 @@
   color: var(--accent-jade);
 }
 
-.lesson-card-body {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
 .lesson-card-title {
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .lesson-card-en {
   font-size: 12px;
   color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Focused Lesson Detail Page */
+/* Centered Focused Lesson Detail Page */
 
 .lesson-heading {
   margin: 0;
@@ -180,29 +147,58 @@
   color: var(--ink-muted);
 }
 
+.lesson-stage-card {
+  padding: clamp(20px, 2.8vw, 32px);
+}
+
 .lesson-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 500px) minmax(260px, 1fr);
-  gap: 28px;
-  align-items: start;
+  grid-template-columns: minmax(0, 440px) minmax(260px, 1fr);
+  gap: clamp(24px, 3.6vw, 40px);
+  align-items: center;
 }
 
 .lesson-step-panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  justify-content: center;
+  gap: 16px;
 }
 
 .lesson-step-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
+.lesson-step-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lesson-step-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  transition: width 0.18s ease, background 0.18s ease;
+}
+
+.lesson-step-dot.is-active {
+  width: 24px;
+  background: var(--ink-primary);
+}
+
 .lesson-step-counter {
+  margin-left: 6px;
   font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
 }
 
 .lesson-legend {
@@ -212,25 +208,42 @@
 
 .lesson-step-title {
   margin: 0;
-  font-size: 16px;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  line-height: 1.35;
 }
 
-/* Collapsible reference notes drawer */
+.stepper-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 
-.lesson-notes-drawer {
+.step-caption {
+  padding: 15px 16px;
   border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  padding: 12px 16px;
+  background: var(--bg-surface-alt);
+  border-left: 3.5px solid var(--accent-primary);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+/* Inline collapsible reference notes inside right column */
+
+.lesson-notes-inline {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .lesson-notes-summary {
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--ink-secondary);
+  color: var(--ink-muted);
   list-style: none;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
 }
@@ -242,50 +255,25 @@
 .lesson-notes-summary::before {
   content: '▸';
   font-size: 11px;
-  color: var(--ink-muted);
   transition: transform 0.15s ease;
 }
 
-.lesson-notes-drawer[open] .lesson-notes-summary::before {
+.lesson-notes-inline[open] .lesson-notes-summary::before {
   transform: rotate(90deg);
 }
 
-.concept-grid {
-  margin-top: 12px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.concept-card {
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface-alt);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.concept-card strong {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 11.5px;
-  color: var(--accent-primary);
-}
-
-.stepper-controls {
+.lesson-notes-body {
+  margin-top: 10px;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
 }
 
-.step-caption {
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
-  background: var(--bg-surface-alt);
-  border-left: 3.5px solid var(--accent-primary);
-  font-size: 14px;
-  line-height: 1.65;
+.lesson-notes-body strong {
+  color: var(--accent-primary);
 }
 
 .lesson-footer-nav {
@@ -354,8 +342,7 @@
 }
 
 @media (max-width: 900px) {
-  .lesson-workspace,
-  .concept-grid {
+  .lesson-workspace {
     grid-template-columns: 1fr;
   }
 }

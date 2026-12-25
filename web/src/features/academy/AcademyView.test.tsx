@@ -4,14 +4,21 @@ import { AcademyHubView } from './AcademyHubView';
 import { LessonDetailView } from './LessonDetailView';
 import { ACADEMY_LESSONS } from './data';
 
-describe('AcademyHubView & LessonDetailView (two-page curriculum map + focused study)', () => {
+describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered study)', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
   it('renders all 14 lessons across 4 tiers in the Hub and triggers lesson navigation', () => {
     const onSelectLesson = vi.fn();
-    render(<AcademyHubView onBackHome={vi.fn()} onSelectLesson={onSelectLesson} />);
+    render(
+      <AcademyHubView
+        theme="light"
+        onToggleTheme={vi.fn()}
+        onBackHome={vi.fn()}
+        onSelectLesson={onSelectLesson}
+      />,
+    );
 
     expect(screen.getByRole('heading', { name: '入门基础' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '进阶必备' })).toBeInTheDocument();
@@ -29,6 +36,8 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + focused s
     render(
       <LessonDetailView
         lessonId={pointingLesson.id}
+        theme="light"
+        onToggleTheme={vi.fn()}
         onBackToHub={vi.fn()}
         onNavigateLesson={onNavigateLesson}
       />,

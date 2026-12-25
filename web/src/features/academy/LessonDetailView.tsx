@@ -1,12 +1,13 @@
 /**
  * Focused single-lesson study page (`#/academy/:lessonId`).
  *
- * Places the interactive 9×9 board and step walkthrough directly at the top of the viewport,
- * tucking concise reference notes cleanly underneath so visual demonstration leads.
+ * Centers the interactive 9×9 board and step walkthrough cleanly inside the viewport and tucks
+ * concise reference notes into a quiet drawer inside the right-hand step column.
  */
 
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Target } from 'lucide-react';
+import { ThemeToggleButton, type ThemeMode } from '@/shared/components/ThemeToggleButton';
 import { LessonPlayer } from './components/LessonPlayer';
 import { PracticeDrill } from './components/PracticeDrill';
 import { ACADEMY_LESSONS } from './data';
@@ -16,12 +17,16 @@ import './AcademyView.css';
 
 interface LessonDetailViewProps {
   lessonId: string;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
   onBackToHub: () => void;
   onNavigateLesson: (lessonId: string) => void;
 }
 
 export function LessonDetailView({
   lessonId,
+  theme,
+  onToggleTheme,
   onBackToHub,
   onNavigateLesson,
 }: LessonDetailViewProps) {
@@ -54,9 +59,9 @@ export function LessonDetailView({
   };
 
   return (
-    <div className="academy-page">
-      <div className="academy-topbar">
-        <div className="academy-topbar-left">
+    <div className="subpage-shell">
+      <header className="subpage-header subpage-header--narrow">
+        <div className="subpage-header-left">
           <button type="button" className="icon-btn" onClick={onBackToHub}>
             <ArrowLeft size={15} />
             目录
@@ -67,87 +72,73 @@ export function LessonDetailView({
           <span className="lesson-english-name">{activeLesson.englishName}</span>
         </div>
 
-        <div className="nav-tabs" role="tablist" aria-label="学习模式切换">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={modeTab === 'demo'}
-            className={`nav-tab ${modeTab === 'demo' ? 'is-active' : ''}`}
-            onClick={() => setModeTab('demo')}
-          >
-            <BookOpen size={15} />
-            图解
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={modeTab === 'drill'}
-            className={`nav-tab ${modeTab === 'drill' ? 'is-active' : ''}`}
-            onClick={() => setModeTab('drill')}
-          >
-            <Target size={15} />
-            练习
-          </button>
+        <div className="subpage-header-right">
+          <div className="nav-tabs" role="tablist" aria-label="学习模式切换">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={modeTab === 'demo'}
+              className={`nav-tab ${modeTab === 'demo' ? 'is-active' : ''}`}
+              onClick={() => setModeTab('demo')}
+            >
+              <BookOpen size={15} />
+              图解
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={modeTab === 'drill'}
+              className={`nav-tab ${modeTab === 'drill' ? 'is-active' : ''}`}
+              onClick={() => setModeTab('drill')}
+            >
+              <Target size={15} />
+              练习
+            </button>
+          </div>
+
+          <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
         </div>
-      </div>
+      </header>
 
-      {/* Interactive board takes center stage first */}
-      <div className="panel-card">
-        {modeTab === 'demo' ? (
-          <LessonPlayer lesson={activeLesson} />
-        ) : (
-          <PracticeDrill
-            lesson={activeLesson}
-            completed={completedIds.has(activeLesson.id)}
-            onComplete={handleMarkCompleted}
-          />
-        )}
-      </div>
-
-      {/* Collapsible reference notes stay out of the way until needed */}
-      <details className="lesson-notes-drawer">
-        <summary className="lesson-notes-summary">要点与口诀</summary>
-        <div className="concept-grid">
-          <div className="concept-card">
-            <strong>核心</strong>
-            {activeLesson.coreIdea}
-          </div>
-          <div className="concept-card">
-            <strong>时机</strong>
-            {activeLesson.whenToUse}
-          </div>
-          <div className="concept-card">
-            <strong>口诀</strong>
-            {activeLesson.mnemonic}
-          </div>
+      <main className="subpage-main subpage-main--narrow subpage-main--centered">
+        <div className="panel-card lesson-stage-card">
+          {modeTab === 'demo' ? (
+            <LessonPlayer lesson={activeLesson} />
+          ) : (
+            <PracticeDrill
+              lesson={activeLesson}
+              completed={completedIds.has(activeLesson.id)}
+              onComplete={handleMarkCompleted}
+            />
+          )}
         </div>
-      </details>
 
-      <div className="lesson-footer-nav">
-        {prevLesson ? (
-          <button
-            type="button"
-            className="secondary-btn"
-            onClick={() => onNavigateLesson(prevLesson.id)}
-          >
-            <ChevronLeft size={15} />
-            {prevLesson.name}
-          </button>
-        ) : (
-          <span />
-        )}
+        <div className="lesson-footer-nav">
+          {prevLesson ? (
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => onNavigateLesson(prevLesson.id)}
+            >
+              <ChevronLeft size={15} />
+              {prevLesson.name}
+            </button>
+          ) : (
+            <span />
+          )}
 
-        {nextLesson && (
-          <button
-            type="button"
-            className="primary-btn"
-            onClick={() => onNavigateLesson(nextLesson.id)}
-          >
-            {nextLesson.name}
-            <ChevronRight size={15} />
-          </button>
-        )}
-      </div>
+          {nextLesson && (
+            <button
+              type="button"
+              className="primary-btn"
+              onClick={() => onNavigateLesson(nextLesson.id)}
+            >
+              {nextLesson.name}
+              <ChevronRight size={15} />
+            </button>
+          )}
+        </div>
+      </main>
     </div>
   );
 }

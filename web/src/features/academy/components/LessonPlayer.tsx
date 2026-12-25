@@ -78,9 +78,21 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
 
       <div className="lesson-step-panel">
         <div className="lesson-step-meta">
-          <span className="status-pill lesson-step-counter">
-            {stepIdx + 1} / {lesson.steps.length}
-          </span>
+          <div className="lesson-step-dots">
+            {lesson.steps.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                className={`lesson-step-dot ${idx === stepIdx ? 'is-active' : ''}`}
+                aria-label={`第 ${idx + 1} 步`}
+                onClick={() => setStepIdx(idx)}
+              />
+            ))}
+            <span className="lesson-step-counter">
+              {stepIdx + 1} / {lesson.steps.length}
+            </span>
+          </div>
+
           {hasLinks && <span className="lesson-legend">── 强链 · - - 弱链</span>}
         </div>
 
@@ -119,6 +131,24 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
             <RotateCcw size={14} />
           </button>
         </div>
+
+        <details className="lesson-notes-inline">
+          <summary className="lesson-notes-summary">要点与口诀</summary>
+          <div className="lesson-notes-body">
+            <div>
+              <strong>核心：</strong>
+              {lesson.coreIdea}
+            </div>
+            <div>
+              <strong>时机：</strong>
+              {lesson.whenToUse}
+            </div>
+            <div>
+              <strong>口诀：</strong>
+              {lesson.mnemonic}
+            </div>
+          </div>
+        </details>
       </div>
     </div>
   );
