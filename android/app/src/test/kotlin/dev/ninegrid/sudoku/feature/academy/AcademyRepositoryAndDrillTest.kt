@@ -37,7 +37,7 @@ class AcademyRepositoryAndDrillTest {
     }
 
     private fun resolveSharedLessonsFile(): File {
-        // Walk upward from module working directory (`android/feature/academy`) to repo root.
+        // Walk upward from module working directory (`android/app`) to repo root.
         var dir = File(System.getProperty("user.dir") ?: ".").canonicalFile
         repeat(6) {
             val candidate = File(dir, "shared/academy/lessons.json")

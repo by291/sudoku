@@ -5,7 +5,7 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 
 /**
- * Configures Android library modules (`:core:*` and `:feature:*`) with SDK 26..35 defaults
+ * Configures Android library modules (`:core:*`) with SDK 26..35 defaults
  * and uniform Java/Kotlin 17 compilation targets.
  */
 class NineGridAndroidLibraryConventionPlugin : Plugin<Project> {
