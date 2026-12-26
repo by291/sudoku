@@ -12,10 +12,9 @@ import type { ThemeMode } from '@/app/store';
 
 export type { ThemeMode };
 
-// Track the latest View Transition across mounted button instances so finished `fill: 'both'`
-// animations are cancelled cleanly and rapid clicks never clobber an active transition's state.
-let transitionSeq = 0;
-let activeThemeAnimation: Animation | null = null;
+// Track the currently active View Transition so an aborted earlier transition's `finally`
+// cannot clear the `data-theme-transition` attributes belonging to a newer click.
+let activeTransition: ViewTransition | null = null;
 
 interface ThemeToggleButtonProps {
   theme: ThemeMode;
@@ -45,11 +44,6 @@ export function ThemeToggleButton({ theme, onToggle }: ThemeToggleButtonProps) {
     const root = document.documentElement;
     const nextTheme: ThemeMode = theme === 'light' ? 'dark' : 'light';
     const isExpandingToDark = nextTheme === 'dark';
-    const seq = ++transitionSeq;
-
-    // Clear any lingering `fill: 'both'` animation from a prior transition before capturing snapshots.
-    activeThemeAnimation?.cancel();
-    activeThemeAnimation = null;
 
     // Freeze hover transitions while capturing the snapshot so every pixel transitions in lockstep.
     root.dataset.themeSwitching = '';
@@ -62,9 +56,12 @@ export function ThemeToggleButton({ theme, onToggle }: ThemeToggleButtonProps) {
       root.dataset.theme = nextTheme;
     });
 
+    activeTransition = transition;
+    let anim: Animation | null = null;
+
     void transition.ready
       .then(() => {
-        if (transitionSeq !== seq) {
+        if (activeTransition !== transition) {
           return;
         }
 
@@ -73,7 +70,7 @@ export function ThemeToggleButton({ theme, onToggle }: ThemeToggleButtonProps) {
           `circle(${endRadius}px at ${originX}px ${originY}px)`,
         ];
 
-        activeThemeAnimation = root.animate(
+        anim = root.animate(
           {
             clipPath: isExpandingToDark ? clipPath : [...clipPath].toReversed(),
           },
@@ -94,16 +91,15 @@ export function ThemeToggleButton({ theme, onToggle }: ThemeToggleButtonProps) {
       });
 
     void transition.finished.finally(() => {
-      if (transitionSeq !== seq) {
-        return;
-      }
-
       // Cancel the `fill: 'both'` animation after teardown so a collapsed `circle(0px)` frame on
       // `::view-transition-old(root)` cannot clip the light snapshot during the next dark switch.
-      activeThemeAnimation?.cancel();
-      activeThemeAnimation = null;
-      delete root.dataset.themeSwitching;
-      delete root.dataset.themeTransition;
+      anim?.cancel();
+
+      if (activeTransition === transition) {
+        activeTransition = null;
+        delete root.dataset.themeSwitching;
+        delete root.dataset.themeTransition;
+      }
     });
   };
 
