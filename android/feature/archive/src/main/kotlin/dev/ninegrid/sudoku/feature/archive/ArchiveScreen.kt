@@ -3,6 +3,7 @@ package dev.ninegrid.sudoku.feature.archive
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,12 +14,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -27,13 +29,17 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +65,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ninegrid.sudoku.core.model.BookmarkedPuzzle
@@ -67,6 +75,7 @@ import dev.ninegrid.sudoku.core.model.DailySeed
 import dev.ninegrid.sudoku.core.model.MatchOutcome
 import dev.ninegrid.sudoku.core.model.MatchRecord
 import dev.ninegrid.sudoku.core.model.PlayLaunchIntent
+import dev.ninegrid.sudoku.core.model.VariantKind
 import dev.ninegrid.sudoku.core.model.VariantMetaCatalog
 import dev.ninegrid.sudoku.core.ui.components.BadgeTone
 import dev.ninegrid.sudoku.core.ui.components.NineGridBadge
@@ -75,10 +84,32 @@ import dev.ninegrid.sudoku.core.ui.components.VariantArtwork
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 import dev.ninegrid.sudoku.core.ui.theme.MonoTabularStyle
 import dev.ninegrid.sudoku.feature.archive.components.BookmarkNoteBottomSheet
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
 
+private val SHORT_DATETIME_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("MM.dd HH:mm")
+private val FULL_DATETIME_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm")
+
+/** Formats an epoch millisecond timestamp into a concise local date-time label (`12.26 20:55`). */
+private fun formatArchiveTimestamp(epochMillis: Long): String {
+    if (epochMillis <= 0L) return ""
+    val zone = ZoneId.systemDefault()
+    val dt = Instant.ofEpochMilli(epochMillis).atZone(zone)
+    val nowYear = Instant.now().atZone(zone).year
+    return if (dt.year == nowYear) {
+        dt.format(SHORT_DATETIME_FMT)
+    } else {
+        dt.format(FULL_DATETIME_FMT)
+    }
+}
+
 /**
- * Full-screen Match Archive destination (`收藏夹` + filterable 100-entry `历史记录`).
+ * Full-screen Match Archive destination (`收藏夹` + single-row filterable `历史记录`).
+ *
+ * Keeps bookmarks rich with collection timestamp & personal best status, and eliminates
+ * double-stacked filter bars and run-on metadata strings in match history.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,7 +143,6 @@ fun ArchiveScreen(
                     .fillMaxSize()
                     .widthIn(max = 720.dp),
             ) {
-                // Header
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -122,7 +152,7 @@ fun ArchiveScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "返回大厅",
+                            contentDescription = "返回首页",
                             tint = colors.inkPrimary,
                         )
                     }
@@ -248,46 +278,79 @@ private fun BookmarksTabContent(
     ) {
         items(bookmarks, key = { it.key }) { item ->
             val shape = RoundedCornerShape(16.dp)
+            val savedTime = remember(item.createdAt) { formatArchiveTimestamp(item.createdAt) }
+            val bestSeconds = item.bestSeconds
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(shape)
                     .background(colors.bgSurface)
                     .border(1.dp, colors.borderSubtle, shape)
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // Header: variant artwork + name/difficulty + saved timestamp + remove icon
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    VariantArtwork(variant = item.variant, size = 34.dp)
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    VariantArtwork(variant = item.variant, size = 36.dp)
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(
                                 text = VariantMetaCatalog.meta(item.variant).name,
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontSize = 15.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
                                 color = colors.inkPrimary,
                             )
                             NineGridBadge(text = VariantMetaCatalog.difficultyLabel(item.difficulty))
-                            val bestSeconds = item.bestSeconds
-                            if (bestSeconds != null) {
-                                NineGridBadge(
-                                    text = "最佳 ${DailySeed.formatClock(bestSeconds)}",
-                                    tone = BadgeTone.Jade,
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (savedTime.isNotEmpty()) {
+                                Text(
+                                    text = "收藏于 $savedTime",
+                                    style = MonoTabularStyle.copy(fontSize = 11.5.sp),
+                                    color = colors.inkMuted,
                                 )
                             }
+                            Text(
+                                text = if (bestSeconds != null) {
+                                    "· 最佳 ${DailySeed.formatClock(bestSeconds)}"
+                                } else {
+                                    "· 尚未通关"
+                                },
+                                style = MonoTabularStyle.copy(
+                                    fontSize = 11.5.sp,
+                                    fontWeight = if (bestSeconds != null) FontWeight.SemiBold else FontWeight.Normal,
+                                ),
+                                color = if (bestSeconds != null) colors.accentJade else colors.inkMuted,
+                            )
                         }
-                        Text("#${item.seed}", style = MonoTabularStyle, color = colors.inkMuted)
                     }
-                    IconButton(onClick = { onRemove(item) }) {
+
+                    IconButton(
+                        onClick = { onRemove(item) },
+                        modifier = Modifier.size(36.dp),
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.DeleteOutline,
                             contentDescription = "取消收藏",
                             tint = colors.inkMuted,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -313,25 +376,67 @@ private fun BookmarksTabContent(
                         text = item.note.ifBlank { "添加一句话备注…" },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (item.note.isBlank()) colors.inkMuted else colors.inkPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
+                // Footer: tappable seed + share on left, crisp ink-black Play CTA on right
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    IconButton(onClick = { onCopySeed(item.seed) }) {
-                        Icon(Icons.Rounded.ContentCopy, contentDescription = "复制种子", tint = colors.inkSecondary)
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onCopySeed(item.seed) }
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = "#${item.seed}",
+                            style = MonoTabularStyle.copy(fontSize = 12.sp),
+                            color = colors.inkMuted,
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = "复制种子",
+                            tint = colors.inkMuted,
+                            modifier = Modifier.size(13.dp),
+                        )
                     }
-                    IconButton(onClick = { onShareSeed(item) }) {
-                        Icon(Icons.Rounded.Share, contentDescription = "分享种子", tint = colors.inkSecondary)
+
+                    IconButton(
+                        onClick = { onShareSeed(item) },
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = "分享种子",
+                            tint = colors.inkSecondary,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
+
                     Spacer(Modifier.weight(1f))
-                    Button(onClick = { onPlaySeed(item) }) {
+
+                    Button(
+                        onClick = { onPlaySeed(item) },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.inkPrimary,
+                            contentColor = colors.bgBoard,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.size(4.dp))
-                        Text("开始挑战")
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "开始挑战",
+                            style = MaterialTheme.typography.labelLarge,
+                        )
                     }
                 }
             }
@@ -342,7 +447,7 @@ private fun BookmarksTabContent(
 @Composable
 private fun HistoryTabContent(
     uiState: ArchiveUiState,
-    onSelectVariant: (dev.ninegrid.sudoku.core.model.VariantKind?) -> Unit,
+    onSelectVariant: (VariantKind?) -> Unit,
     onSelectStatus: (ArchiveStatusFilter) -> Unit,
     onResetFilters: () -> Unit,
     onToggleBookmark: (MatchRecord) -> Unit,
@@ -350,40 +455,112 @@ private fun HistoryTabContent(
     onReplay: (MatchRecord) -> Unit,
 ) {
     val colors = LocalPaperInkColors.current
+    var variantMenuExpanded by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Variant filter strip
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        // Single unified filter row (variant dropdown pill + status pills) — eliminates "double forehead"
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item {
-                FilterChip(
-                    selected = uiState.variantFilter == null,
-                    onClick = { onSelectVariant(null) },
-                    label = { Text("全部玩法") },
-                )
-            }
-            items(VariantMetaCatalog.variants, key = { it.kind.name }) { meta ->
-                FilterChip(
-                    selected = uiState.variantFilter == meta.kind,
-                    onClick = { onSelectVariant(meta.kind) },
-                    label = { Text(meta.shortName) },
-                )
-            }
-        }
+            Box {
+                val variantSelected = uiState.variantFilter != null
+                val dropdownShape = RoundedCornerShape(999.dp)
+                Row(
+                    modifier = Modifier
+                        .clip(dropdownShape)
+                        .background(if (variantSelected) colors.inkPrimary else colors.bgSurface)
+                        .border(
+                            width = 1.dp,
+                            color = if (variantSelected) colors.inkPrimary else colors.borderSubtle,
+                            shape = dropdownShape,
+                        )
+                        .clickable { variantMenuExpanded = true }
+                        .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = uiState.variantFilter?.let { VariantMetaCatalog.meta(it).shortName } ?: "全部玩法",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = if (variantSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
+                        color = if (variantSelected) colors.bgBoard else colors.inkPrimary,
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = "筛选玩法",
+                        tint = if (variantSelected) colors.bgBoard else colors.inkMuted,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
 
-        // Status filter strip
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(ArchiveStatusFilter.entries, key = { it.name }) { status ->
-                FilterChip(
-                    selected = uiState.statusFilter == status,
-                    onClick = { onSelectStatus(status) },
-                    label = { Text(status.label) },
-                )
+                DropdownMenu(
+                    expanded = variantMenuExpanded,
+                    onDismissRequest = { variantMenuExpanded = false },
+                    containerColor = colors.bgSurface,
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("全部玩法") },
+                        onClick = {
+                            onSelectVariant(null)
+                            variantMenuExpanded = false
+                        },
+                    )
+                    for (meta in VariantMetaCatalog.variants) {
+                        DropdownMenuItem(
+                            text = { Text(meta.name) },
+                            onClick = {
+                                onSelectVariant(meta.kind)
+                                variantMenuExpanded = false
+                            },
+                        )
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(16.dp)
+                    .background(colors.borderSubtle),
+            )
+
+            for (status in ArchiveStatusFilter.entries) {
+                val selected = uiState.statusFilter == status
+                val pillShape = RoundedCornerShape(999.dp)
+                val shortLabel = when (status) {
+                    ArchiveStatusFilter.All -> "全部"
+                    ArchiveStatusFilter.Won -> "已通关"
+                    ArchiveStatusFilter.Abandoned -> "未完成"
+                    ArchiveStatusFilter.Daily -> "每日"
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(pillShape)
+                        .background(if (selected) colors.inkPrimary else colors.bgSurface)
+                        .border(
+                            width = 1.dp,
+                            color = if (selected) colors.inkPrimary else colors.borderSubtle,
+                            shape = pillShape,
+                        )
+                        .clickable { onSelectStatus(status) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = shortLabel,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
+                        color = if (selected) colors.bgBoard else colors.inkSecondary,
+                    )
+                }
             }
         }
 
@@ -402,12 +579,15 @@ private fun HistoryTabContent(
         }
 
         LazyColumn(
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(uiState.filteredHistory, key = { it.id }) { match ->
                 val shape = RoundedCornerShape(14.dp)
                 val starred = BookmarkedPuzzle.keyOf(match.variant, match.difficulty, match.seed) in uiState.bookmarkedKeys
+                val finishedLabel = remember(match.finishedAt, match.date) {
+                    if (match.finishedAt > 0L) formatArchiveTimestamp(match.finishedAt) else DailySeed.formatShortDate(match.date)
+                }
 
                 Column(
                     modifier = Modifier
@@ -415,62 +595,150 @@ private fun HistoryTabContent(
                         .clip(shape)
                         .background(colors.bgSurface)
                         .border(1.dp, colors.borderSubtle, shape)
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    // Row 1: Variant & difficulty on left, prominent outcome + clock on right
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        VariantArtwork(variant = match.variant, size = 30.dp)
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        VariantArtwork(variant = match.variant, size = 32.dp)
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Text(
-                                    text = VariantMetaCatalog.meta(match.variant).name,
+                                    text = "${VariantMetaCatalog.meta(match.variant).name} · ${VariantMetaCatalog.difficultyLabel(match.difficulty)}",
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = colors.inkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                                NineGridBadge(text = VariantMetaCatalog.difficultyLabel(match.difficulty))
-                                if (match.isDaily) NineGridBadge(text = "每日", tone = BadgeTone.Gold)
-                                if (match.outcome == MatchOutcome.Won) {
-                                    NineGridBadge(text = "已通关", tone = BadgeTone.Jade)
-                                } else {
-                                    NineGridBadge(
-                                        text = "未完成 ${match.progressPct ?: 0}%",
-                                        tone = BadgeTone.Muted,
-                                    )
+                                if (match.isDaily) {
+                                    NineGridBadge(text = "每日", tone = BadgeTone.Gold)
                                 }
                             }
+
                             Text(
-                                text = "#${match.seed} · 用时 ${DailySeed.formatClock(match.seconds)} · 失误 ${match.mistakes} · 提示 ${match.hintsUsed} · ${DailySeed.formatShortDate(match.date)}",
+                                text = "$finishedLabel  ·  失误 ${match.mistakes}  ·  提示 ${match.hintsUsed}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = colors.inkSecondary,
+                                color = colors.inkMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
+                        }
+
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = DailySeed.formatClock(match.seconds),
+                                style = MonoTabularStyle.copy(
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                color = if (match.outcome == MatchOutcome.Won) colors.accentJade else colors.inkSecondary,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (match.outcome == MatchOutcome.Won) colors.accentJade else colors.inkMuted,
+                                        ),
+                                )
+                                Text(
+                                    text = if (match.outcome == MatchOutcome.Won) {
+                                        "已通关"
+                                    } else {
+                                        "进度 ${match.progressPct ?: 0}%"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (match.outcome == MatchOutcome.Won) colors.accentJade else colors.inkMuted,
+                                )
+                            }
                         }
                     }
 
+                    HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
+
+                    // Row 2: quiet tappable seed on left, bookmark + Replay actions on right
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.End,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        IconButton(onClick = { onToggleBookmark(match) }) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onCopySeed(match.seed) }
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = "#${match.seed}",
+                                style = MonoTabularStyle.copy(fontSize = 12.sp),
+                                color = colors.inkMuted,
+                            )
                             Icon(
-                                imageVector = if (starred) Icons.Rounded.Star else Icons.Outlined.StarBorder,
-                                contentDescription = if (starred) "取消收藏" else "收藏此题",
-                                tint = if (starred) colors.accentGold else colors.inkSecondary,
+                                imageVector = Icons.Rounded.ContentCopy,
+                                contentDescription = "复制种子",
+                                tint = colors.inkMuted,
+                                modifier = Modifier.size(13.dp),
                             )
                         }
-                        IconButton(onClick = { onCopySeed(match.seed) }) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = "复制种子", tint = colors.inkSecondary)
-                        }
-                        OutlinedButton(onClick = { onReplay(match) }) {
-                            Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.size(4.dp))
-                            Text("重玩")
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            IconButton(
+                                onClick = { onToggleBookmark(match) },
+                                modifier = Modifier.size(34.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (starred) Icons.Rounded.Star else Icons.Outlined.StarBorder,
+                                    contentDescription = if (starred) "取消收藏" else "收藏此题",
+                                    tint = if (starred) colors.accentGold else colors.inkSecondary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(colors.bgSurfaceAlt)
+                                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(9.dp))
+                                    .clickable { onReplay(match) }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Replay,
+                                    contentDescription = null,
+                                    tint = colors.inkPrimary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = "重玩",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = colors.inkPrimary,
+                                )
+                            }
                         }
                     }
                 }
