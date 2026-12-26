@@ -61,11 +61,39 @@ export const StatsEnvelopeSchema = z.object({
 
 export const DateStringSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
+export const MatchOutcomeSchema = z.enum(['won', 'abandoned']);
+
+/**
+ * Runtime schema for match history entries.
+ *
+ * New fields (`id`, `seed`, `outcome`, `hintsUsed`, `progressPct`, `finishedAt`) use defaults
+ * or optionality so legacy 20-entry history payloads saved prior to the Archive feature
+ * continue to load cleanly without data loss.
+ */
 export const MatchRecordSchema = z.object({
+  id: z.string().min(1).optional(),
   date: DateStringSchema,
+  finishedAt: z.number().int().min(0).optional(),
   variant: VariantKindSchema,
   difficulty: DifficultySchema,
+  seed: z.number().int().min(0).optional(),
+  outcome: MatchOutcomeSchema.default('won'),
   seconds: z.number().int().min(0),
   mistakes: z.number().int().min(0),
+  hintsUsed: z.number().int().min(0).default(0),
+  progressPct: z.number().int().min(0).max(100).optional(),
   isDaily: z.boolean(),
+});
+
+/**
+ * Runtime schema for starred puzzle bookmarks stored by canonical `(variant, difficulty, seed)` key.
+ */
+export const BookmarkedPuzzleSchema = z.object({
+  key: z.string().min(1),
+  variant: VariantKindSchema,
+  difficulty: DifficultySchema,
+  seed: z.number().int().min(0),
+  note: z.string().max(80).default(''),
+  createdAt: z.number().int().min(0),
+  bestSeconds: z.number().int().min(0).nullable().default(null),
 });
