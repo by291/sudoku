@@ -29,6 +29,7 @@ import {
   useSessionStore,
   type SaveBoardSessionInput,
 } from './useSessionStore';
+import type { SavedBoardSession } from '@/lib/types';
 
 const MAX_UNDO_HISTORY = 200;
 const SAVE_DEBOUNCE_MS = 450;
@@ -258,6 +259,65 @@ function scheduleDebouncedSave(getState: () => PlayStoreState): void {
   }, SAVE_DEBOUNCE_MS);
 }
 
+/**
+ * Replaces board state without emitting a transient `pastStates` push in `zundo`.
+ */
+function replaceStateWithoutHistory(
+  set: (partial: Partial<PlayStoreData>) => void,
+  nextState: PlayStoreData,
+): void {
+  const temporalStore = usePlayStore.temporal.getState();
+  temporalStore.pause();
+  try {
+    set(nextState);
+    temporalStore.clear();
+  } finally {
+    temporalStore.resume();
+  }
+}
+
+/**
+ * Restores a persisted normal or daily session into `usePlayStore` atomically,
+ * cancelling any pending engine work and priming idle prefetch for normal runs.
+ */
+function restoreSessionIntoStore(
+  set: (partial: Partial<PlayStoreData>) => void,
+  session: SavedBoardSession,
+  opts: { isDaily: boolean; dailyDate: string | null },
+  engine: EnginePort,
+): void {
+  clearPrefetchTimer();
+  clearSaveTimer();
+  reqSeq++;
+  hintSeq++;
+  recordedWinKey = null;
+  engine.cancelPendingGeneration();
+
+  usePlayClockStore.getState().reset(session.elapsedSeconds);
+  const restoredValues = [...session.values];
+  const restoredNotes = [...session.notes];
+
+  replaceStateWithoutHistory(set, {
+    ...createInitialPlayData(),
+    puzzle: session.puzzle,
+    variant: session.puzzle.variant,
+    difficulty: session.puzzle.difficulty,
+    values: restoredValues,
+    notes: restoredNotes,
+    selectedCell: findFirstEmptyCell(restoredValues),
+    mistakes: session.mistakes,
+    hintsUsed: session.hintsUsed,
+    status: isBoardSolved(session.puzzle, restoredValues) ? 'won' : 'playing',
+    isDaily: opts.isDaily,
+    dailyDate: opts.dailyDate,
+    loading: false,
+  });
+
+  if (!opts.isDaily) {
+    schedulePrefetch(session.puzzle.variant, session.puzzle.difficulty, 800, engine);
+  }
+}
+
 export const usePlayStore = create<PlayStoreState>()(
   temporal(
     (set, get) => ({
@@ -385,6 +445,9 @@ export const usePlayStore = create<PlayStoreState>()(
         }
 
         const nextNotes = computeToggledAllNotes(state.puzzle, state.values, state.notes);
+        if (areNumberArraysEqual(nextNotes, state.notes)) {
+          return;
+        }
 
         set({ notes: nextNotes });
         scheduleDebouncedSave(get);
@@ -402,7 +465,9 @@ export const usePlayStore = create<PlayStoreState>()(
         }
 
         temporalStore.undo();
-        set({ activeHint: null });
+        if (state.activeHint !== null) {
+          set({ activeHint: null });
+        }
         scheduleDebouncedSave(get);
       },
 
@@ -418,7 +483,9 @@ export const usePlayStore = create<PlayStoreState>()(
         }
 
         temporalStore.redo();
-        set({ activeHint: null });
+        if (state.activeHint !== null) {
+          set({ activeHint: null });
+        }
         scheduleDebouncedSave(get);
       },
 
@@ -501,38 +568,15 @@ export const usePlayStore = create<PlayStoreState>()(
           );
 
           if (primary) {
-            const { session, isDaily } = primary;
-            clearPrefetchTimer();
-            clearSaveTimer();
-            reqSeq++;
-            hintSeq++;
-            recordedWinKey = null;
-            engine.cancelPendingGeneration();
-
-            usePlayClockStore.getState().reset(session.elapsedSeconds);
-            const restoredValues = [...session.values];
-            const restoredNotes = [...session.notes];
-
-            set({
-              ...createInitialPlayData(),
-              puzzle: session.puzzle,
-              variant: session.puzzle.variant,
-              difficulty: session.puzzle.difficulty,
-              values: restoredValues,
-              notes: restoredNotes,
-              selectedCell: findFirstEmptyCell(restoredValues),
-              mistakes: session.mistakes,
-              hintsUsed: session.hintsUsed,
-              status: isBoardSolved(session.puzzle, restoredValues) ? 'won' : 'playing',
-              isDaily,
-              dailyDate: primary.isDaily ? primary.session.date : null,
-              loading: false,
-            });
-            usePlayStore.temporal.getState().clear();
-
-            if (!isDaily) {
-              schedulePrefetch(session.puzzle.variant, session.puzzle.difficulty, 800, engine);
-            }
+            restoreSessionIntoStore(
+              set,
+              primary.session,
+              {
+                isDaily: primary.isDaily,
+                dailyDate: primary.isDaily ? primary.session.date : null,
+              },
+              engine,
+            );
             return;
           }
 
@@ -581,35 +625,15 @@ export const usePlayStore = create<PlayStoreState>()(
             (intent.seed === undefined || saved.puzzle.seed === intent.seed);
 
           if (savedMatches) {
-            reqSeq++;
-            hintSeq++;
-            recordedWinKey = null;
-            engine.cancelPendingGeneration();
-
-            usePlayClockStore.getState().reset(saved.elapsedSeconds);
-            const restoredValues = [...saved.values];
-            const restoredNotes = [...saved.notes];
-
-            set({
-              ...createInitialPlayData(),
-              puzzle: saved.puzzle,
-              variant: targetVariant,
-              difficulty: targetDifficulty,
-              values: restoredValues,
-              notes: restoredNotes,
-              selectedCell: findFirstEmptyCell(restoredValues),
-              mistakes: saved.mistakes,
-              hintsUsed: saved.hintsUsed,
-              status: isBoardSolved(saved.puzzle, restoredValues) ? 'won' : 'playing',
-              isDaily: Boolean(intent.isDaily),
-              dailyDate: savedDaily ? savedDaily.date : null,
-              loading: false,
-            });
-            usePlayStore.temporal.getState().clear();
-
-            if (!intent.isDaily) {
-              schedulePrefetch(targetVariant, targetDifficulty, 800, engine);
-            }
+            restoreSessionIntoStore(
+              set,
+              saved,
+              {
+                isDaily: Boolean(intent.isDaily),
+                dailyDate: savedDaily ? savedDaily.date : null,
+              },
+              engine,
+            );
             return;
           }
         }
@@ -626,11 +650,6 @@ export const usePlayStore = create<PlayStoreState>()(
         clearPrefetchTimer();
         clearSaveTimer();
 
-        // Safely archive any existing normal session for this variant before overwriting its slot.
-        if (!opts?.isDaily) {
-          archiveOverwrittenNormalSession(targetVariant);
-        }
-
         const seq = ++reqSeq;
         hintSeq++;
         recordedWinKey = null;
@@ -639,7 +658,7 @@ export const usePlayStore = create<PlayStoreState>()(
         const launchDailyDate = isDaily ? todayDateString() : null;
 
         usePlayClockStore.getState().reset(0);
-        set({
+        replaceStateWithoutHistory(set, {
           ...createInitialPlayData(),
           variant: targetVariant,
           difficulty: targetDifficulty,
@@ -647,7 +666,6 @@ export const usePlayStore = create<PlayStoreState>()(
           dailyDate: launchDailyDate,
           loading: true,
         });
-        usePlayStore.temporal.getState().clear();
 
         try {
           const puzzle = await engine.generatePuzzle(targetVariant, targetDifficulty, opts?.seed);
@@ -655,10 +673,16 @@ export const usePlayStore = create<PlayStoreState>()(
             return;
           }
 
+          // Archive any overwritten normal save only after the replacement puzzle succeeds,
+          // so a failed or cancelled generation never destroys the player's prior progress.
+          if (!isDaily) {
+            archiveOverwrittenNormalSession(puzzle.variant);
+          }
+
           usePlayClockStore.getState().reset(0);
           const initialValues = [...puzzle.givens];
 
-          set({
+          replaceStateWithoutHistory(set, {
             ...createInitialPlayData(),
             puzzle,
             variant: puzzle.variant,
@@ -671,7 +695,6 @@ export const usePlayStore = create<PlayStoreState>()(
             dailyDate: launchDailyDate,
             loading: false,
           });
-          usePlayStore.temporal.getState().clear();
 
           // Flush the fresh session immediately so returning Home shows the active game.
           persistPlayingSnapshot(get());
@@ -685,12 +708,10 @@ export const usePlayStore = create<PlayStoreState>()(
           }
 
           const message = err instanceof Error ? err.message : String(err);
-          if (!/cancelled/i.test(message)) {
-            set({
-              errorMsg: `题目生成失败：${message}`,
-              loading: false,
-            });
-          }
+          set({
+            loading: false,
+            ...(!/cancelled/i.test(message) ? { errorMsg: `题目生成失败：${message}` } : {}),
+          });
         }
       },
 
@@ -782,8 +803,7 @@ export const usePlayStore = create<PlayStoreState>()(
         lastConsumedRouteKey = null;
 
         usePlayClockStore.getState().reset(0);
-        set(createInitialPlayData());
-        usePlayStore.temporal.getState().clear();
+        replaceStateWithoutHistory(set, createInitialPlayData());
       },
     }),
     {

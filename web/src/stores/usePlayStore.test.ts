@@ -438,4 +438,47 @@ describe('usePlayStore (Zustand + zundo Play runtime controller)', () => {
     usePlayStore.getState().inputDigit(almostSolved.solution[80]);
     expect(useRecordsStore.getState().history).toHaveLength(2);
   });
+
+  it('preserves prior normal saves on failed generation, clears loading on cancel, and avoids transient temporal pushes', async () => {
+    const existing = makePuzzle('Killer', 'Hard', 901);
+    const progressed = [...existing.givens];
+    progressed[2] = 4;
+
+    useSessionStore.getState().saveNormalSession({
+      puzzle: existing,
+      values: progressed,
+      notes: Array.from({ length: 81 }, () => 0),
+      elapsedSeconds: 40,
+      mistakes: 0,
+      hintsUsed: 0,
+    });
+
+    const seenPastLengths: number[] = [];
+    const unsub = usePlayStore.temporal.subscribe((state) => {
+      seenPastLengths.push(state.pastStates.length);
+    });
+
+    const failingEngine = makeEngineStub({
+      generatePuzzle: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('network fail'))
+        .mockRejectedValueOnce(new Error('Generation cancelled')),
+    });
+
+    await usePlayStore.getState().startNewGame('Killer', 'Hard', { isDaily: false }, failingEngine);
+
+    // Failed generation must NOT erase or prematurely archive the existing saved Killer game.
+    expect(useSessionStore.getState().byVariant.Killer?.puzzle.seed).toBe(901);
+    expect(useRecordsStore.getState().history).toHaveLength(0);
+    expect(usePlayStore.getState().loading).toBe(false);
+
+    // Un-superseded cancellation error still clears `loading` cleanly without showing an error banner.
+    await usePlayStore.getState().startNewGame('Killer', 'Hard', { isDaily: false }, failingEngine);
+    expect(usePlayStore.getState().loading).toBe(false);
+    expect(usePlayStore.getState().errorMsg).toBeNull();
+
+    // Temporal subscribers never observed a transient non-empty `pastStates` push during startNewGame.
+    expect(seenPastLengths.every((len) => len === 0)).toBe(true);
+    unsub();
+  });
 });
