@@ -166,11 +166,13 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     expect(screen.getByRole('button', { name: '复制种子码' })).toHaveTextContent('#303');
     expect(screen.getByRole('button', { name: '新开一局' })).toBeInTheDocument();
 
+    // Keyboard shortcuts render directly on the page footer, while `?` popover shows variant rules.
+    expect(screen.getByLabelText('快捷键提示')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '查看规则说明' }));
-    expect(await screen.findByText(/方向键 \/ WASD 移动/)).toBeInTheDocument();
+    expect(await screen.findByText(/标准 9×9 数独规则/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '查看规则说明' }));
     await waitFor(() => {
-      expect(screen.queryByText(/方向键 \/ WASD 移动/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/标准 9×9 数独规则/)).not.toBeInTheDocument();
     });
 
     // Candidate toggle fills empty cells on first click and clears them back off on second click.

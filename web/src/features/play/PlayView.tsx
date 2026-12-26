@@ -422,7 +422,7 @@ export function PlayView({
                 type="button"
                 className={`round-icon-btn ${styles.compactRound}`}
                 aria-label="查看规则说明"
-                title="查看规则与快捷键"
+                title="查看玩法规则"
               >
                 <HelpCircle size={15} />
               </button>
@@ -447,10 +447,6 @@ export function PlayView({
                         {activeVariantMeta.fullRule}
                       </Popover.Description>
                     </div>
-                  </div>
-
-                  <div className={styles.rulesShortcuts}>
-                    方向键 / WASD 移动 · 1–9 填数 · N 笔记 · Backspace 擦除 · ⌘/Ctrl+Z 撤销 · H 提示
                   </div>
                 </Popover.Content>
               </Popover.Positioner>
@@ -678,6 +674,33 @@ export function PlayView({
           <div className={`${styles.errorBanner} ${styles.bannerWidth}`}>{errorMsg}</div>
         )}
       </main>
+
+      <footer className={styles.shortcutFooter} aria-label="快捷键提示">
+        <span className={styles.shortcutItem}>
+          <kbd className={styles.shortcutKey}>↑↓←→ / WASD</kbd>
+          移动
+        </span>
+        <span className={styles.shortcutItem}>
+          <kbd className={styles.shortcutKey}>1–9</kbd>
+          填数
+        </span>
+        <span className={styles.shortcutItem}>
+          <kbd className={styles.shortcutKey}>N</kbd>
+          笔记
+        </span>
+        <span className={styles.shortcutItem}>
+          <kbd className={styles.shortcutKey}>Backspace</kbd>
+          擦除
+        </span>
+        <span className={styles.shortcutItem}>
+          <kbd className={styles.shortcutKey}>⌘/Ctrl+Z</kbd>
+          撤销
+        </span>
+        <span className={styles.shortcutItem}>
+          <kbd className={styles.shortcutKey}>H</kbd>
+          提示
+        </span>
+      </footer>
 
       <ModalDialog
         open={isActive && state.status === 'won' && Boolean(state.puzzle)}
