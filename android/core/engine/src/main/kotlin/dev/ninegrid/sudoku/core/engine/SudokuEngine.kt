@@ -18,11 +18,14 @@ interface SudokuEngine {
      *
      * When [seed] is `null`, consumes a pre-generated puzzle from the background prefetch cache
      * if available, or draws a random 50-bit positive seed otherwise.
+     * Passing an [ownerToken] scopes [cancelPendingGeneration] to this caller so a tearing-down
+     * ViewModel can never cancel a freshly opened screen's generation.
      */
     suspend fun generatePuzzle(
         variant: VariantKind,
         difficulty: Difficulty,
-        seed: Long? = null
+        seed: Long? = null,
+        ownerToken: Any? = null
     ): EngineResult<Puzzle>
 
     /** Computes a stateless logical hint for [currentBoard] against [puzzle]. */
@@ -48,15 +51,20 @@ interface SudokuEngine {
      */
     fun prefetch(
         variant: VariantKind,
-        difficulty: Difficulty
+        difficulty: Difficulty,
+        ownerToken: Any? = null
     )
 
     /**
-     * Invalidates any currently in-flight [generatePuzzle] request so its result is discarded
-     * as [EngineResult.Cancelled] once the synchronous Rust call returns.
+     * Invalidates in-flight [generatePuzzle] requests so their results are discarded as
+     * [EngineResult.Cancelled] once the synchronous Rust call returns. When [ownerToken] is
+     * non-null, only requests owned by that token are invalidated.
      */
-    fun cancelPendingGeneration()
+    fun cancelPendingGeneration(ownerToken: Any? = null)
 
-    /** Cancels any background prefetch job so foreground generation gets full CPU priority. */
-    fun cancelPrefetch() = Unit
+    /**
+     * Cancels background prefetch work so foreground generation gets full CPU priority.
+     * When [ownerToken] is non-null, only a prefetch scheduled by that token is cancelled.
+     */
+    fun cancelPrefetch(ownerToken: Any? = null) = Unit
 }

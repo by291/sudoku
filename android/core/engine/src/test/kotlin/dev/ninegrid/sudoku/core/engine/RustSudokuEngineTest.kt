@@ -155,6 +155,67 @@ class RustSudokuEngineTest {
     }
 
     @Test
+    fun `owner-scoped cancelPendingGeneration does not cancel another owner's in-flight generation`() = runTest {
+        val owner2Started = CompletableDeferred<Unit>()
+        val releaseOwner2 = CompletableDeferred<Unit>()
+        val owner1 = Any()
+        val owner2 = Any()
+
+        val gateway =
+            object : SudokuNativeGateway {
+                override fun generatePuzzle(
+                    variant: VariantKind,
+                    difficulty: Difficulty,
+                    seed: Long
+                ): EngineResult<Puzzle> {
+                    if (seed == 202L) {
+                        owner2Started.complete(Unit)
+                        while (!releaseOwner2.isCompleted) {
+                            Thread.sleep(5)
+                        }
+                    }
+                    return EngineResult.Success(samplePuzzle(variant, difficulty, seed = seed))
+                }
+
+                override fun getHint(
+                    puzzle: Puzzle,
+                    currentBoard: List<Int>
+                ) = EngineResult.Error("unused")
+
+                override fun solvePuzzle(
+                    variant: VariantKind,
+                    board: List<Int>,
+                    regions: List<Int>?,
+                    cages: List<Cage>
+                ) = EngineResult.Error("unused")
+
+                override fun computeDailyInfo(dateStr: String) = EngineResult.Error("unused")
+            }
+
+        val engine =
+            RustSudokuEngine(
+                gateway = gateway,
+                generationDispatcher = Dispatchers.Default.limitedParallelism(2),
+                hintDispatcher = Dispatchers.Default.limitedParallelism(1),
+                prefetchScope = backgroundScope
+            )
+
+        val owner2Job =
+            async {
+                engine.generatePuzzle(VariantKind.Killer, Difficulty.Hard, seed = 202L, ownerToken = owner2)
+            }
+        owner2Started.await()
+
+        // Owner 1 tearing down (e.g. previous PlayViewModel.onCleared) must NOT cancel Owner 2.
+        engine.cancelPendingGeneration(ownerToken = owner1)
+        releaseOwner2.complete(Unit)
+
+        val owner2Result = owner2Job.await()
+        assertTrue(owner2Result is EngineResult.Success)
+        assertEquals(202L, (owner2Result as EngineResult.Success).value.seed)
+    }
+
+    @Test
     fun `cancelPendingGeneration marks in-flight older generation as Cancelled`() = runTest {
         val started = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()

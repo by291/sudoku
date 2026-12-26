@@ -1,12 +1,18 @@
 package dev.ninegrid.sudoku.feature.play
 
+import dev.ninegrid.sudoku.core.data.db.ActiveSessionEntity
+import dev.ninegrid.sudoku.core.data.db.SessionDao
+import dev.ninegrid.sudoku.core.data.repository.RecordsRepository
+import dev.ninegrid.sudoku.core.data.repository.SessionRepository
 import dev.ninegrid.sudoku.core.model.Difficulty
 import dev.ninegrid.sudoku.core.model.DifficultyReport
 import dev.ninegrid.sudoku.core.model.MatchOutcome
 import dev.ninegrid.sudoku.core.model.Puzzle
 import dev.ninegrid.sudoku.core.model.SavedSession
 import dev.ninegrid.sudoku.core.model.VariantKind
+import dev.ninegrid.sudoku.core.testing.FakeSessionDao
 import dev.ninegrid.sudoku.core.testing.InMemoryDataFixtures
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -142,5 +148,76 @@ class SessionPersistenceCoordinatorTest {
 
         assertEquals(0, fixtures.sessionDao.upsertCount)
         assertNull(fixtures.sessionRepo.getVariantSession(VariantKind.Classic))
+    }
+
+    @Test
+    fun `debounced saves for two distinct slots do not cancel each other`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val fixtures = InMemoryDataFixtures(defaultDispatcher = dispatcher)
+        val coordinator = SessionPersistenceCoordinator(fixtures.sessionRepo, fixtures.recordsRepo, backgroundScope)
+
+        coordinator.scheduleDebouncedSave(sampleSession(variant = VariantKind.Classic, seed = 101L), delayMs = 350L)
+        coordinator.scheduleDebouncedSave(sampleSession(variant = VariantKind.Killer, seed = 202L), delayMs = 350L)
+
+        advanceTimeBy(500L)
+        runCurrent()
+
+        assertEquals(101L, fixtures.sessionRepo.getVariantSession(VariantKind.Classic)?.puzzle?.seed)
+        assertEquals(202L, fixtures.sessionRepo.getVariantSession(VariantKind.Killer)?.puzzle?.seed)
+    }
+
+    @Test
+    fun `in-flight suspended flushNow inside ioMutex followed by settleVictory still leaves slot empty`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val upsertEntered = CompletableDeferred<Unit>()
+        val releaseUpsert = CompletableDeferred<Unit>()
+        val delegateDao = FakeSessionDao()
+        val gatedDao = object : SessionDao by delegateDao {
+            override suspend fun upsert(entity: ActiveSessionEntity) {
+                upsertEntered.complete(Unit)
+                releaseUpsert.await()
+                delegateDao.upsert(entity)
+            }
+        }
+        val fixtures = InMemoryDataFixtures(defaultDispatcher = dispatcher)
+        val gatedSessionRepo = SessionRepository(gatedDao, fixtures.dailyDao, dispatcher)
+        val gatedRecordsRepo =
+            RecordsRepository(
+                transactionRunner = fixtures.transactionRunner,
+                matchRecordDao = fixtures.matchDao,
+                bookmarkDao = fixtures.bookmarkDao,
+                statBucketDao = fixtures.statDao,
+                dailyCompletionDao = fixtures.dailyDao,
+                sessionDao = gatedDao,
+                clock = fixtures.clock
+            )
+        val coordinator = SessionPersistenceCoordinator(gatedSessionRepo, gatedRecordsRepo, backgroundScope)
+        val session = sampleSession(variant = VariantKind.Killer, difficulty = Difficulty.Hard, seed = 909L)
+
+        // Start flushNow and let it suspend inside ioMutex during Room upsert.
+        coordinator.flushNow(session)
+        runCurrent()
+        assertTrue(upsertEntered.isCompleted)
+
+        // Queue settleVictory while flushNow is actively holding ioMutex.
+        coordinator.settleVictory(
+            variant = VariantKind.Killer,
+            difficulty = Difficulty.Hard,
+            seconds = 80,
+            seed = 909L,
+            mistakes = 0,
+            hintsUsed = 0,
+            isDaily = false,
+            dateStr = "2026-12-26",
+            nowMillis = 5_000L
+        )
+        runCurrent()
+
+        // Release the in-flight upsert -> settleVictory must execute AFTER it and clear the slot.
+        releaseUpsert.complete(Unit)
+        runCurrent()
+
+        assertNull(gatedSessionRepo.getVariantSession(VariantKind.Killer))
+        assertEquals(MatchOutcome.Won, gatedRecordsRepo.observeHistory().first().single().outcome)
     }
 }

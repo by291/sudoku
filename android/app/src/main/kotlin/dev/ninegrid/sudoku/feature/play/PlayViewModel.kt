@@ -104,6 +104,7 @@ class PlayViewModel @AssistedInject constructor(
     }
 
     private val gameClock = MonotonicGameClock(timeSource)
+    private val engineOwnerToken = Any()
 
     private val _uiState = MutableStateFlow(PlayUiState())
     val uiState: StateFlow<PlayUiState> = _uiState.asStateFlow()
@@ -133,6 +134,7 @@ class PlayViewModel @AssistedInject constructor(
     @Volatile
     private var activeDailyDate: String? = null
 
+    private var launchJob: Job? = null
     private var prefetchJob: Job? = null
     private var bookmarkObserverJob: Job? = null
     private var lastLaunchIntent: PlayLaunchIntent? = null
@@ -210,9 +212,13 @@ class PlayViewModel @AssistedInject constructor(
             )
         }
 
-        viewModelScope.launch {
+        launchJob?.cancel()
+        launchJob = viewModelScope.launch {
+            persistenceCoordinator.awaitIdle()
+            if (requestSeq != seq) return@launch
+
             if (wasWon) {
-                when (val result = engine.generatePuzzle(variant, difficulty, seed)) {
+                when (val result = engine.generatePuzzle(variant, difficulty, seed, ownerToken = engineOwnerToken)) {
                     is EngineResult.Success -> {
                         if (requestSeq != seq) return@launch
                         val puzzle = result.value
@@ -242,7 +248,13 @@ class PlayViewModel @AssistedInject constructor(
                         }
                     }
 
-                    EngineResult.Cancelled -> Unit
+                    EngineResult.Cancelled -> {
+                        if (requestSeq == seq) {
+                            _uiState.update {
+                                it.copy(loading = false, errorMessage = "题目恢复已中断，请重试")
+                            }
+                        }
+                    }
                 }
                 return@launch
             }
@@ -287,11 +299,12 @@ class PlayViewModel @AssistedInject constructor(
         recordedWinKey = null
         activeDailyDate = null
         clearRecoveryState()
-        persistenceCoordinator.cancelPendingDebounce()
+        activeSlotKey()?.let { persistenceCoordinator.cancelPendingDebounce(it) }
         gameClock.pause()
+        launchJob?.cancel()
         prefetchJob?.cancel()
-        engine.cancelPendingGeneration()
-        engine.cancelPrefetch()
+        engine.cancelPendingGeneration(ownerToken = engineOwnerToken)
+        engine.cancelPrefetch(ownerToken = engineOwnerToken)
 
         val (initialVariant, initialDifficulty) =
             when (intent) {
@@ -318,7 +331,10 @@ class PlayViewModel @AssistedInject constructor(
             )
         }
 
-        viewModelScope.launch {
+        launchJob = viewModelScope.launch {
+            persistenceCoordinator.awaitIdle()
+            if (requestSeq != seq) return@launch
+
             when (intent) {
                 PlayLaunchIntent.Daily -> {
                     val todayDate = DailySeed.todayDateString(clock)
@@ -491,27 +507,38 @@ class PlayViewModel @AssistedInject constructor(
 
     /**
      * Called when Activity truly backgrounds (never on configuration change): records background
-     * state (even while `loading == true`), pauses clock, obscures board, and flushes Room.
+     * state (even while `loading == true`), invalidates in-flight hints, pauses clock, obscures
+     * board, and flushes Room once (marking [flushedOnExit] so a subsequent destroy skips a
+     * duplicate write).
      */
     fun onAppBackgrounded() {
         isAppInBackground = true
+        hintSeq += 1
         val liveSeconds = gameClock.pause()
         val current = _uiState.value.game
-        if (current.puzzle == null || current.status != GameStatus.Playing) return
+        if (current.puzzle == null || current.status != GameStatus.Playing) {
+            _uiState.update { it.copy(hintLoading = false) }
+            return
+        }
 
         _uiState.update {
             val synced = it.game.copy(elapsedSeconds = liveSeconds)
-            it.copy(game = if (synced.paused) synced else GameReducer.reduce(synced, GameAction.SetPaused(true)))
+            it.copy(
+                game = if (synced.paused) synced else GameReducer.reduce(synced, GameAction.SetPaused(true)),
+                hintLoading = false
+            )
         }
+        flushedOnExit = true
         flushSessionNow()
     }
 
     /**
-     * Idempotent exit handler: stops the clock and flushes Room once without flipping `paused`,
-     * preventing both a pause-overlay flash during pop animations and double flushes across
-     * `onBack` + `onDispose`.
+     * Idempotent exit handler: stops the clock, invalidates pending hints, and flushes Room once
+     * without flipping `paused`, preventing both a pause-overlay flash during pop animations and
+     * double flushes across `onBack` + `onDispose` or `onAppBackgrounded` + destroy.
      */
     fun onExitPlay() {
+        hintSeq += 1
         val liveSeconds = gameClock.pause()
         if (flushedOnExit) return
 
@@ -551,6 +578,19 @@ class PlayViewModel @AssistedInject constructor(
         viewModelScope.launch {
             val result = engine.getHint(puzzle, boardSnapshot)
             if (hintSeq != myHintSeq || requestSeq != myReqSeq) return@launch
+
+            // Discard stale hints if the player edited the board, paused, won, or exited while
+            // Rust was computing, so hintsUsed/activeHint/Room are never mutated out of sync.
+            val latestGame = _uiState.value.game
+            if (
+                latestGame.values != boardSnapshot ||
+                latestGame.paused ||
+                latestGame.status != GameStatus.Playing ||
+                flushedOnExit
+            ) {
+                _uiState.update { it.copy(hintLoading = false) }
+                return@launch
+            }
 
             _uiState.update { it.copy(hintLoading = false) }
 
@@ -612,9 +652,27 @@ class PlayViewModel @AssistedInject constructor(
             }
         val abandonedSnapshot = captureSessionSnapshot(overrideSeconds = gameClock.pause())
 
-        persistenceCoordinator.cancelPendingDebounce()
+        // Detach the abandoned session from UI state and mark flushed BEFORE suspending on
+        // archiveAndClearSession so a concurrent Back/background can never re-flush it.
+        val abandonSeq = ++requestSeq
+        hintSeq += 1
+        flushedOnExit = true
+        activeSlotKey()?.let { persistenceCoordinator.cancelPendingDebounce(it) }
+        launchJob?.cancel()
+        prefetchJob?.cancel()
+        _uiState.update {
+            it.copy(
+                game = GameState.initial(),
+                requestedVariant = variant,
+                requestedDifficulty = difficulty,
+                loading = true,
+                hintLoading = false,
+                errorMessage = null,
+                showVictorySheet = false
+            )
+        }
 
-        viewModelScope.launch {
+        launchJob = viewModelScope.launch {
             if (abandonedSnapshot != null) {
                 persistenceCoordinator.archiveAndClearSession(
                     session = abandonedSnapshot,
@@ -622,6 +680,7 @@ class PlayViewModel @AssistedInject constructor(
                     nowMillis = clock.millis()
                 )
             }
+            if (requestSeq != abandonSeq) return@launch
 
             launch(PlayLaunchIntent.NewGame(variant = variant, difficulty = difficulty))
         }
@@ -656,7 +715,7 @@ class PlayViewModel @AssistedInject constructor(
         dailyDate: String?,
         archiveOverwrittenNormal: Boolean
     ) {
-        when (val result = engine.generatePuzzle(variant, difficulty, seed)) {
+        when (val result = engine.generatePuzzle(variant, difficulty, seed, ownerToken = engineOwnerToken)) {
             is EngineResult.Success -> {
                 if (requestSeq != seq) return
 
@@ -688,7 +747,13 @@ class PlayViewModel @AssistedInject constructor(
                 }
             }
 
-            EngineResult.Cancelled -> Unit
+            EngineResult.Cancelled -> {
+                if (requestSeq == seq) {
+                    _uiState.update {
+                        it.copy(loading = false, errorMessage = "题目生成已中断，请重试")
+                    }
+                }
+            }
         }
     }
 
@@ -886,8 +951,14 @@ class PlayViewModel @AssistedInject constructor(
         prefetchJob?.cancel()
         prefetchJob = viewModelScope.launch {
             delay(1_200L)
-            engine.prefetch(variant, difficulty)
+            engine.prefetch(variant, difficulty, ownerToken = engineOwnerToken)
         }
+    }
+
+    private fun activeSlotKey(): String? {
+        val game = _uiState.value.game
+        val puzzle = game.puzzle ?: return null
+        return if (game.isDaily) SavedSession.DAILY_SLOT_KEY else SavedSession.variantSlotKey(puzzle.variant)
     }
 
     private fun observeBookmarkFor(game: GameState) {
@@ -918,11 +989,12 @@ class PlayViewModel @AssistedInject constructor(
 
     override fun onCleared() {
         gameClock.pause()
-        persistenceCoordinator.cancelPendingDebounce()
+        activeSlotKey()?.let { persistenceCoordinator.cancelPendingDebounce(it) }
+        launchJob?.cancel()
         prefetchJob?.cancel()
         bookmarkObserverJob?.cancel()
-        engine.cancelPendingGeneration()
-        engine.cancelPrefetch()
+        engine.cancelPendingGeneration(ownerToken = engineOwnerToken)
+        engine.cancelPrefetch(ownerToken = engineOwnerToken)
         super.onCleared()
     }
 }

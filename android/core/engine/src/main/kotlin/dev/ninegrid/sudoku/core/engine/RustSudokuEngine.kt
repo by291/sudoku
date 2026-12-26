@@ -10,6 +10,7 @@ import dev.ninegrid.sudoku.core.model.SeedCodec
 import dev.ninegrid.sudoku.core.model.SolveResult
 import dev.ninegrid.sudoku.core.model.VariantKind
 import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineDispatcher
@@ -38,11 +39,14 @@ class RustSudokuEngine(
     private val prefetchDispatcher: CoroutineDispatcher = generationDispatcher
 ) : SudokuEngine {
     private val generationSeq = AtomicLong(0L)
+    private val ownerGenerationSeqs = ConcurrentHashMap<Any, AtomicLong>()
     private val prefetchSeq = AtomicLong(0L)
     private val prefetchMutex = Mutex()
+    private val prefetchControlLock = Any()
     private var cachedSlot: PrefetchKey? = null
     private var cachedPuzzle: Puzzle? = null
     private var prefetchJob: Job? = null
+    private var prefetchOwner: Any? = null
 
     private data class PrefetchKey(
         val variant: VariantKind,
@@ -52,15 +56,24 @@ class RustSudokuEngine(
     override suspend fun generatePuzzle(
         variant: VariantKind,
         difficulty: Difficulty,
-        seed: Long?
+        seed: Long?,
+        ownerToken: Any?
     ): EngineResult<Puzzle> {
-        val seq = generationSeq.incrementAndGet()
+        val globalSeq = generationSeq.incrementAndGet()
+        val ownerCounter = ownerToken?.let { ownerGenerationSeqs.computeIfAbsent(it) { AtomicLong(0L) } }
+        val ownerSeq = ownerCounter?.incrementAndGet()
+
+        fun isStillValid(): Boolean = if (ownerCounter != null) {
+            ownerCounter.get() == ownerSeq
+        } else {
+            generationSeq.get() == globalSeq
+        }
 
         // Serve instant cached puzzle when no explicit seed was requested.
         if (seed == null) {
             val cached = consumePrefetched(variant, difficulty)
             if (cached != null) {
-                return if (generationSeq.get() == seq) {
+                return if (isStillValid()) {
                     EngineResult.Success(cached)
                 } else {
                     EngineResult.Cancelled
@@ -74,7 +87,7 @@ class RustSudokuEngine(
                 gateway.generatePuzzle(variant, difficulty, resolvedSeed)
             }
 
-        if (generationSeq.get() != seq) {
+        if (!isStillValid()) {
             return EngineResult.Cancelled
         }
 
@@ -113,44 +126,60 @@ class RustSudokuEngine(
 
     override fun prefetch(
         variant: VariantKind,
-        difficulty: Difficulty
+        difficulty: Difficulty,
+        ownerToken: Any?
     ) {
         val key = PrefetchKey(variant, difficulty)
-        val seq = prefetchSeq.incrementAndGet()
-        prefetchJob?.cancel()
+        synchronized(prefetchControlLock) {
+            val seq = prefetchSeq.incrementAndGet()
+            prefetchJob?.cancel()
+            prefetchOwner = ownerToken
 
-        prefetchJob =
-            prefetchScope.launch(prefetchDispatcher) {
-                if (prefetchSeq.get() != seq) return@launch
+            prefetchJob =
+                prefetchScope.launch(prefetchDispatcher) {
+                    if (prefetchSeq.get() != seq) return@launch
 
-                val alreadyCached =
-                    prefetchMutex.withLock {
-                        cachedSlot == key && cachedPuzzle != null
-                    }
-                if (alreadyCached || prefetchSeq.get() != seq) return@launch
+                    val alreadyCached =
+                        prefetchMutex.withLock {
+                            cachedSlot == key && cachedPuzzle != null
+                        }
+                    if (alreadyCached || prefetchSeq.get() != seq) return@launch
 
-                val result = gateway.generatePuzzle(variant, difficulty, randomSafeSeed())
+                    val result = gateway.generatePuzzle(variant, difficulty, randomSafeSeed())
 
-                // Guard against a superseded blocking native call overwriting a newer cache slot.
-                if (result is EngineResult.Success && prefetchSeq.get() == seq) {
-                    prefetchMutex.withLock {
-                        if (prefetchSeq.get() == seq) {
-                            cachedSlot = key
-                            cachedPuzzle = result.value
+                    // Guard against a superseded blocking native call overwriting a newer cache slot.
+                    if (result is EngineResult.Success && prefetchSeq.get() == seq) {
+                        prefetchMutex.withLock {
+                            if (prefetchSeq.get() == seq) {
+                                cachedSlot = key
+                                cachedPuzzle = result.value
+                            }
                         }
                     }
                 }
-            }
+        }
     }
 
-    override fun cancelPendingGeneration() {
+    override fun cancelPendingGeneration(ownerToken: Any?) {
+        if (ownerToken != null) {
+            // Remove and bump so in-flight calls holding this counter observe cancellation without
+            // leaking owner entries or disturbing concurrent ViewModels.
+            ownerGenerationSeqs.remove(ownerToken)?.incrementAndGet()
+            return
+        }
+
         generationSeq.incrementAndGet()
+        ownerGenerationSeqs.values.forEach { it.incrementAndGet() }
     }
 
-    override fun cancelPrefetch() {
-        prefetchSeq.incrementAndGet()
-        prefetchJob?.cancel()
-        prefetchJob = null
+    override fun cancelPrefetch(ownerToken: Any?) {
+        synchronized(prefetchControlLock) {
+            if (ownerToken != null && prefetchOwner !== ownerToken) return
+            prefetchSeq.incrementAndGet()
+            prefetchJob?.cancel()
+            prefetchJob = null
+            prefetchOwner = null
+        }
     }
 
     private suspend fun consumePrefetched(

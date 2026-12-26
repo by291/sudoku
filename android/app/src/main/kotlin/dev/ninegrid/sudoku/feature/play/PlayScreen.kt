@@ -46,10 +46,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ninegrid.sudoku.core.model.BoardOverlaySpec
@@ -116,21 +118,34 @@ fun PlayScreen(
         }
     }
 
-    // Track true foreground/background transitions while ignoring configuration changes (rotation).
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.onAppForegrounded()
-    }
+    val activity = remember(context) { context.findActivity() }
+    val activityLifecycleOwner = activity as? LifecycleOwner
 
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
-        if (context.findActivity()?.isChangingConfigurations != true) {
-            viewModel.onAppBackgrounded()
+    // Observe the host Activity lifecycle rather than Navigation 3's scene lifecycle:
+    // NavDisplay caps sceneLifecycleOwner at STARTED during enter/exit transitions, which would
+    // skip ON_PAUSE when backgrounding during enter animations and fire spurious ON_PAUSE on Back.
+    if (activityLifecycleOwner != null) {
+        LifecycleEventEffect(
+            event = Lifecycle.Event.ON_RESUME,
+            lifecycleOwner = activityLifecycleOwner
+        ) {
+            viewModel.onAppForegrounded()
+        }
+
+        LifecycleEventEffect(
+            event = Lifecycle.Event.ON_PAUSE,
+            lifecycleOwner = activityLifecycleOwner
+        ) {
+            if (!activity.isChangingConfigurations) {
+                viewModel.onAppBackgrounded()
+            }
         }
     }
 
     // Flush once on Predictive Back / exit teardown, skipping configuration-change recreations.
     DisposableEffect(viewModel) {
         onDispose {
-            if (context.findActivity()?.isChangingConfigurations != true) {
+            if (activity?.isChangingConfigurations != true) {
                 viewModel.onExitPlay()
             }
         }
@@ -229,12 +244,14 @@ fun PlayScreen(
                                 .fillMaxSize()
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        val isWide = maxWidth >= 600.dp
+                        // Use side-by-side mode only when the viewport is genuinely landscape-wide
+                        // so portrait foldables (~600×760dp) keep spacious vertical controls.
+                        val isWide = maxWidth >= 600.dp && maxWidth > maxHeight
 
                         if (isWide) {
-                            // Bound square board strictly inside both viewport height and half-width
-                            // so short landscape phones (~800×360dp) never clip the bottom rows.
-                            val boardSide = minOf(maxHeight, maxWidth * 0.52f, 480.dp)
+                            // Bound square board strictly inside both viewport height and 48% width
+                            // so short landscape phones (~800×360dp) and 600dp windows keep wide keys.
+                            val boardSide = minOf(maxHeight, maxWidth * 0.48f, 480.dp)
 
                             Row(
                                 modifier = Modifier.fillMaxSize(),
@@ -285,15 +302,31 @@ fun PlayScreen(
                                 )
                             }
                         } else {
-                            // Reserve vertical headroom for HintBar + ActionRow + Numpad so compact
-                            // portrait viewports and high font scales never clip the bottom controls.
-                            val boardSide = minOf(maxWidth, 460.dp, (maxHeight - 200.dp).coerceAtLeast(220.dp))
+                            // Reserve realistic vertical headroom for HintBar + ActionRow + Numpad
+                            // factoring fontScale, and enable vertical scroll on compact viewports
+                            // so bottom controls are never clipped.
+                            val fontScale = LocalDensity.current.fontScale
+                            val baseControlsReserve = if (uiState.game.activeHint != null) 272.dp else 224.dp
+                            val controlsReserve = baseControlsReserve * fontScale.coerceIn(1f, 1.35f)
+                            val boardSide = minOf(maxWidth, 460.dp, (maxHeight - controlsReserve).coerceAtLeast(220.dp))
+                            val needsScroll = maxHeight < boardSide + controlsReserve
 
                             Column(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .then(
+                                            if (needsScroll) {
+                                                Modifier.verticalScroll(rememberScrollState())
+                                            } else {
+                                                Modifier
+                                            }
+                                        ),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Spacer(modifier = Modifier.weight(0.45f))
+                                if (!needsScroll) {
+                                    Spacer(modifier = Modifier.weight(0.45f))
+                                }
 
                                 PlayBoardSection(
                                     puzzle = puzzle,
@@ -340,7 +373,9 @@ fun PlayScreen(
                                             .padding(bottom = 8.dp)
                                 )
 
-                                Spacer(modifier = Modifier.weight(0.55f))
+                                if (!needsScroll) {
+                                    Spacer(modifier = Modifier.weight(0.55f))
+                                }
                             }
                         }
                     }

@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -104,7 +105,8 @@ fun PlayTopBar(
                 text = titleText,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = if (isDaily) colors.accentGold else colors.inkPrimary,
-                maxLines = 1
+                maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics {}
             )
             Icon(
                 imageVector = Icons.Rounded.Info,

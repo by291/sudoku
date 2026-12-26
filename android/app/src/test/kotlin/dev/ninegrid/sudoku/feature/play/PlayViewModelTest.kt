@@ -179,10 +179,11 @@ class PlayViewModelTest {
             override suspend fun generatePuzzle(
                 variant: VariantKind,
                 difficulty: Difficulty,
-                seed: Long?
+                seed: Long?,
+                ownerToken: Any?
             ): EngineResult<Puzzle> {
                 generationCalls += 1
-                return super.generatePuzzle(variant, difficulty, seed ?: (1000L + generationCalls))
+                return super.generatePuzzle(variant, difficulty, seed ?: (1000L + generationCalls), ownerToken)
             }
         }
 
@@ -304,10 +305,11 @@ class PlayViewModelTest {
             override suspend fun generatePuzzle(
                 variant: VariantKind,
                 difficulty: Difficulty,
-                seed: Long?
+                seed: Long?,
+                ownerToken: Any?
             ): EngineResult<Puzzle> {
                 seq += 1
-                return super.generatePuzzle(variant, difficulty, seed ?: (5000L + seq))
+                return super.generatePuzzle(variant, difficulty, seed ?: (5000L + seq), ownerToken)
             }
         }
         val harness = createHarness(
@@ -389,7 +391,8 @@ class PlayViewModelTest {
             override suspend fun generatePuzzle(
                 variant: VariantKind,
                 difficulty: Difficulty,
-                seed: Long?
+                seed: Long?,
+                ownerToken: Any?
             ): EngineResult<Puzzle> = if (failNext) EngineResult.Error("synthetic fail") else EngineResult.Success(oneMovePuzzle(seed ?: 1L))
 
             override suspend fun getHint(puzzle: Puzzle, currentBoard: List<Int>): EngineResult<Hint> = EngineResult.Error("unused")
@@ -403,9 +406,9 @@ class PlayViewModelTest {
 
             override suspend fun getDailyChallengeInfo(date: LocalDate): DailyChallengeInfo = DailySeed.dailyInfo(DailySeed.formatDate(date))
 
-            override fun prefetch(variant: VariantKind, difficulty: Difficulty) = Unit
+            override fun prefetch(variant: VariantKind, difficulty: Difficulty, ownerToken: Any?) = Unit
 
-            override fun cancelPendingGeneration() = Unit
+            override fun cancelPendingGeneration(ownerToken: Any?) = Unit
         }
         val harness = createHarness(
             scope = backgroundScope,
@@ -459,10 +462,11 @@ class PlayViewModelTest {
             override suspend fun generatePuzzle(
                 variant: VariantKind,
                 difficulty: Difficulty,
-                seed: Long?
+                seed: Long?,
+                ownerToken: Any?
             ): EngineResult<Puzzle> {
                 gate.await()
-                return super.generatePuzzle(variant, difficulty, seed)
+                return super.generatePuzzle(variant, difficulty, seed, ownerToken)
             }
         }
         val harness = createHarness(
@@ -512,7 +516,8 @@ class PlayViewModelTest {
             override suspend fun generatePuzzle(
                 variant: VariantKind,
                 difficulty: Difficulty,
-                seed: Long?
+                seed: Long?,
+                ownerToken: Any?
             ): EngineResult<Puzzle> = EngineResult.Error("generator timeout")
         }
 
@@ -596,11 +601,11 @@ class PlayViewModelTest {
         var cancelledGen = 0
         var cancelledPrefetch = 0
         val spyEngine = object : FakeSudokuEngine(oneMovePuzzle()) {
-            override fun cancelPendingGeneration() {
+            override fun cancelPendingGeneration(ownerToken: Any?) {
                 cancelledGen += 1
             }
 
-            override fun cancelPrefetch() {
+            override fun cancelPrefetch(ownerToken: Any?) {
                 cancelledPrefetch += 1
             }
         }
@@ -620,6 +625,109 @@ class PlayViewModelTest {
 
         assertTrue(cancelledGen > beforeGen)
         assertTrue(cancelledPrefetch > beforePrefetch)
+    }
+
+    @Test
+    fun `stale hint completing after board edit or pause or exit is discarded without charging hintsUsed`() = runTest(mainDispatcher) {
+        val hintDeferred = CompletableDeferred<EngineResult<Hint>>()
+        val delayedHintEngine = object : FakeSudokuEngine(oneMovePuzzle()) {
+            override suspend fun getHint(puzzle: Puzzle, currentBoard: List<Int>): EngineResult<Hint> = hintDeferred.await()
+        }
+        val harness = createHarness(
+            scope = backgroundScope,
+            initialIntent = PlayLaunchIntent.Seeded(VariantKind.Classic, Difficulty.Easy, seed = 12345L),
+            engineOverride = delayedHintEngine
+        )
+        try {
+            runCurrent()
+            val upsertsBeforeHint = harness.sessionDao.upsertCount
+
+            harness.viewModel.onRequestHint()
+            runCurrent()
+            assertTrue(harness.viewModel.uiState.value.hintLoading)
+
+            // Pause before the engine finishes computing the hint.
+            harness.viewModel.onTogglePause()
+            runCurrent()
+            val upsertsAfterPause = harness.sessionDao.upsertCount
+
+            hintDeferred.complete(
+                EngineResult.Success(
+                    Hint(
+                        HintKind.LogicalPlacement(
+                            primaryTechnique = TechniqueId.NakedSingle,
+                            targetCell = 0,
+                            value = 5
+                        )
+                    )
+                )
+            )
+            runCurrent()
+
+            val state = harness.viewModel.uiState.value
+            assertFalse(state.hintLoading)
+            assertNull(state.game.activeHint)
+            assertEquals(0, state.game.hintsUsed)
+            assertEquals(upsertsAfterPause, harness.sessionDao.upsertCount)
+            assertTrue(upsertsAfterPause >= upsertsBeforeHint)
+        } finally {
+            harness.viewModel.onExitPlay()
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `backgrounding then exiting without resuming flushes Room only once`() = runTest(mainDispatcher) {
+        val harness = createHarness(
+            scope = backgroundScope,
+            initialIntent = PlayLaunchIntent.Seeded(VariantKind.Classic, Difficulty.Easy, seed = 12345L)
+        )
+        try {
+            runCurrent()
+            val upsertsBeforeBackground = harness.sessionDao.upsertCount
+
+            harness.viewModel.onAppBackgrounded()
+            runCurrent()
+            val upsertsAfterBackground = harness.sessionDao.upsertCount
+            assertEquals(upsertsBeforeBackground + 1, upsertsAfterBackground)
+
+            harness.viewModel.onExitPlay()
+            runCurrent()
+            assertEquals(upsertsAfterBackground, harness.sessionDao.upsertCount)
+        } finally {
+            harness.viewModel.onExitPlay()
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `onConfirmNewGame cannot be resurrected by onExitPlay during archive suspension`() = runTest(mainDispatcher) {
+        val fixtures = InMemoryDataFixtures(defaultDispatcher = mainDispatcher)
+        val harness = createHarness(
+            scope = backgroundScope,
+            initialIntent = PlayLaunchIntent.Seeded(VariantKind.Classic, Difficulty.Easy, seed = 12345L),
+            fixtures = fixtures
+        )
+        try {
+            runCurrent()
+            // Make one wrong edit so session is progressed.
+            harness.viewModel.onSelectCell(0)
+            harness.viewModel.onInputDigit(1)
+            runCurrent()
+
+            // Start new game and immediately trigger onExitPlay before the archive coroutine finishes.
+            harness.viewModel.onConfirmNewGame()
+            harness.viewModel.onExitPlay()
+            runCurrent()
+
+            val saved = fixtures.sessionRepo.getVariantSession(VariantKind.Classic)
+            // Must never have resurrected seed 12345L!
+            assertTrue(saved == null || saved.puzzle.seed != 12345L)
+            assertEquals(MatchOutcome.Abandoned, fixtures.recordsRepo.observeHistory().first().single().outcome)
+        } finally {
+            harness.viewModel.onExitPlay()
+            runCurrent()
+        }
     }
 
     private fun createHarness(
@@ -670,7 +778,8 @@ class PlayViewModelTest {
         override suspend fun generatePuzzle(
             variant: VariantKind,
             difficulty: Difficulty,
-            seed: Long?
+            seed: Long?,
+            ownerToken: Any?
         ): EngineResult<Puzzle> = EngineResult.Success(template.copy(variant = variant, difficulty = difficulty, seed = seed ?: 999L))
 
         override suspend fun getHint(puzzle: Puzzle, currentBoard: List<Int>): EngineResult<Hint> = EngineResult.Success(
@@ -692,8 +801,8 @@ class PlayViewModelTest {
 
         override suspend fun getDailyChallengeInfo(date: LocalDate): DailyChallengeInfo = DailySeed.dailyInfo(DailySeed.formatDate(date))
 
-        override fun prefetch(variant: VariantKind, difficulty: Difficulty) = Unit
+        override fun prefetch(variant: VariantKind, difficulty: Difficulty, ownerToken: Any?) = Unit
 
-        override fun cancelPendingGeneration() = Unit
+        override fun cancelPendingGeneration(ownerToken: Any?) = Unit
     }
 }
