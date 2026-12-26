@@ -11,7 +11,7 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     useAppStore.getState().reset();
   });
 
-  it('renders all 14 lessons across 4 tiers in the Hub and triggers lesson navigation', async () => {
+  it('renders all 23 lessons across 5 tiers in the Hub and triggers lesson navigation', async () => {
     const onSelectLesson = vi.fn();
     render(<AcademyHubView onBackHome={vi.fn()} onSelectLesson={onSelectLesson} />);
 
@@ -22,12 +22,39 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     expect(screen.getByRole('heading', { name: '进阶必备' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '高手进阶' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '大师之路' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '变体专项' })).toBeInTheDocument();
 
     const motifs = document.querySelectorAll('.lesson-motif-svg g');
     expect(motifs.length).toBe(ACADEMY_LESSONS.length);
 
     fireEvent.click(screen.getByRole('button', { name: /XY-Chain/ }));
     expect(onSelectLesson).toHaveBeenCalledWith('xy-chain');
+  });
+
+  it('renders variant-specific board overlays (Killer cages and Diagonal axes) in LessonDetailView', async () => {
+    const { rerender } = render(
+      <LessonDetailView
+        lessonId="killer-rule-of-45"
+        onBackToHub={vi.fn()}
+        onNavigateLesson={vi.fn()}
+      />,
+    );
+    await act(async () => {});
+
+    expect(screen.getByText('杀手数独')).toBeInTheDocument();
+    expect(screen.getByTestId('killer-cage-0')).toBeInTheDocument();
+
+    rerender(
+      <LessonDetailView
+        lessonId="diagonal-hidden-single"
+        onBackToHub={vi.fn()}
+        onNavigateLesson={vi.fn()}
+      />,
+    );
+    await act(async () => {});
+
+    expect(screen.getByText('对角线数独')).toBeInTheDocument();
+    expect(screen.getByTestId('diagonal-axes')).toBeInTheDocument();
   });
 
   it('steps through lesson playback, evaluates practice drills, and supports prev/next navigation', async () => {

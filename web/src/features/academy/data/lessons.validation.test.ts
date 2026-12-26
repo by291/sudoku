@@ -1,9 +1,10 @@
 /**
- * Automated mathematical correctness verification for all 14 Academy lessons (28 board snapshots).
+ * Automated mathematical correctness verification for all 23 Academy lessons (46 board snapshots).
  *
  * Synchronously initializes the compiled `wasm-bindgen` module in Node (`initSync`) and proves:
- * 1. Exact curriculum structure (14 lessons across [3, 5, 4, 2] tiers);
- * 2. Every demo and drill board has strictly one unique 9×9 solution (`solutionCount === 1`);
+ * 1. Exact curriculum structure (23 lessons across [3, 5, 4, 2, 9] tiers);
+ * 2. Every demo and drill board has strictly one unique 9×9 solution (`solutionCount === 1`)
+ *    under its true `(variant, regions, cages)` geometry;
  * 3. Every placement target equals the true unique solution digit;
  * 4. Every elimination target is a legal candidate and NEVER eliminates the true solution digit.
  */
@@ -18,7 +19,7 @@ import { ACADEMY_LESSONS } from './index';
 import { computeLessonCandidateMasks, parseBoardString } from './types';
 
 describe('Techniques Academy mathematical validation (real wasm-bindgen Rust solver)', () => {
-  it('validates all 14 lessons, 4 tier counts, and all 28 demo/drill boards against sudoku_wasm_bg.wasm', () => {
+  it('validates all 23 lessons, 5 tier counts, and all 46 demo/drill boards against sudoku_wasm_bg.wasm', () => {
     expect(ACADEMY_LESSONS.length).toBe(ACADEMY_LESSON_COUNT);
 
     const tierCounts = {
@@ -26,12 +27,14 @@ describe('Techniques Academy mathematical validation (real wasm-bindgen Rust sol
       intermediate: ACADEMY_LESSONS.filter((l) => l.tier === 'intermediate').length,
       advanced: ACADEMY_LESSONS.filter((l) => l.tier === 'advanced').length,
       master: ACADEMY_LESSONS.filter((l) => l.tier === 'master').length,
+      variant: ACADEMY_LESSONS.filter((l) => l.tier === 'variant').length,
     };
     expect(tierCounts).toEqual({
       beginner: 3,
       intermediate: 5,
       advanced: 4,
       master: 2,
+      variant: 9,
     });
 
     const wasmPath = path.resolve(process.cwd(), 'src/services/engine/pkg/sudoku_wasm_bg.wasm');

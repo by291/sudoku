@@ -3,4 +3,4 @@
  * heavy feature data modules (such as full Academy lesson boards) into the initial bundle.
  */
 
-export const ACADEMY_LESSON_COUNT = 14;
+export const ACADEMY_LESSON_COUNT = 23;
