@@ -11,20 +11,20 @@ import java.time.format.DateTimeFormatter
  * calculation and cross-platform parity verification.
  */
 object DailySeed {
-
     private val FNV_OFFSET_BASIS: Long = 0xcbf29ce484222325uL.toLong()
     private const val FNV_PRIME: Long = 0x100000001b3L
     private const val SAFE_50_MASK: Long = (1L shl 50) - 1L
 
     private val ISO_DATE: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 
-    private val ROTATION_ORDER: List<VariantKind> = listOf(
-        VariantKind.Classic,
-        VariantKind.Diagonal,
-        VariantKind.Killer,
-        VariantKind.Jigsaw,
-        VariantKind.AntiKnight,
-    )
+    private val ROTATION_ORDER: List<VariantKind> =
+        listOf(
+            VariantKind.Classic,
+            VariantKind.Diagonal,
+            VariantKind.Killer,
+            VariantKind.Jigsaw,
+            VariantKind.AntiKnight,
+        )
 
     /** Formats a [LocalDate] as canonical `YYYY-MM-DD`. */
     fun formatDate(date: LocalDate): String = date.format(ISO_DATE)
@@ -39,12 +39,14 @@ object DailySeed {
     }
 
     /** Returns an ordered list of the last [days] calendar dates ending with [anchor]. */
-    fun recentDateStrings(days: Int, anchor: LocalDate = LocalDate.now()): List<String> {
-        return List(days) { idx ->
+    fun recentDateStrings(
+        days: Int,
+        anchor: LocalDate = LocalDate.now(),
+    ): List<String> =
+        List(days) { idx ->
             val offset = (days - 1 - idx).toLong()
             formatDate(anchor.minusDays(offset))
         }
-    }
 
     /** Deterministically rotates the featured Daily Challenge variant and difficulty (`Medium`). */
     fun featuredVariant(dateStr: String): Pair<VariantKind, Difficulty> {
@@ -59,7 +61,11 @@ object DailySeed {
     }
 
     /** Computes the deterministic 50-bit positive seed for a `(date, variant, difficulty)` slot. */
-    fun computeSeed(dateStr: String, variant: VariantKind, difficulty: Difficulty): Long {
+    fun computeSeed(
+        dateStr: String,
+        variant: VariantKind,
+        difficulty: Difficulty,
+    ): Long {
         val input = "ninegrid:$dateStr:${variant.name}:${difficulty.name}"
         var hash = FNV_OFFSET_BASIS
 

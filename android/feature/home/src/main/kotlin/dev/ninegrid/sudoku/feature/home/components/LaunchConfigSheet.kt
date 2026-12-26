@@ -79,12 +79,12 @@ import dev.ninegrid.sudoku.feature.home.SeedValidationResult
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LaunchConfigBottomSheet(
-    initialVariant: VariantKind = VariantKind.Classic,
     sessionsByVariant: Map<VariantKind, SavedSession>,
     statsByKey: Map<String, StatBucket>,
     validateCustomSeed: (String) -> SeedValidationResult,
     onLaunch: (PlayLaunchIntent) -> Unit,
     onDismiss: () -> Unit,
+    initialVariant: VariantKind = VariantKind.Classic,
 ) {
     val colors = LocalPaperInkColors.current
     val context = LocalContext.current
@@ -126,17 +126,19 @@ fun LaunchConfigBottomSheet(
         containerColor = colors.bgSurface,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // 5-variant horizontal pill strip with subtle dot when a saved game exists
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 for (item in VariantMetaCatalog.variants) {
@@ -145,16 +147,16 @@ fun LaunchConfigBottomSheet(
                     val chipShape = RoundedCornerShape(10.dp)
 
                     Row(
-                        modifier = Modifier
-                            .clip(chipShape)
-                            .background(if (isSelected) colors.inkPrimary else colors.bgSurfaceAlt)
-                            .border(
-                                width = 1.dp,
-                                color = if (isSelected) colors.inkPrimary else colors.borderSubtle,
-                                shape = chipShape,
-                            )
-                            .clickable { selectedVariant = item.kind }
-                            .padding(horizontal = 13.dp, vertical = 8.dp),
+                        modifier =
+                            Modifier
+                                .clip(chipShape)
+                                .background(if (isSelected) colors.inkPrimary else colors.bgSurfaceAlt)
+                                .border(
+                                    width = 1.dp,
+                                    color = if (isSelected) colors.inkPrimary else colors.borderSubtle,
+                                    shape = chipShape,
+                                ).clickable { selectedVariant = item.kind }
+                                .padding(horizontal = 13.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -165,10 +167,11 @@ fun LaunchConfigBottomSheet(
                         )
                         if (hasSaved) {
                             Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isSelected) colors.accentGold else colors.accentPrimary),
+                                modifier =
+                                    Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isSelected) colors.accentGold else colors.accentPrimary),
                             )
                         }
                     }
@@ -230,17 +233,17 @@ fun LaunchConfigBottomSheet(
                         val shape = RoundedCornerShape(12.dp)
 
                         Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(shape)
-                                .background(if (selected) colors.accentPrimarySoft else colors.bgSurfaceAlt)
-                                .border(
-                                    width = if (selected) 1.5.dp else 1.dp,
-                                    color = if (selected) colors.accentPrimary else colors.borderSubtle,
-                                    shape = shape,
-                                )
-                                .clickable { selectedDifficulty = diff }
-                                .padding(vertical = 10.dp, horizontal = 6.dp),
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .clip(shape)
+                                    .background(if (selected) colors.accentPrimarySoft else colors.bgSurfaceAlt)
+                                    .border(
+                                        width = if (selected) 1.5.dp else 1.dp,
+                                        color = if (selected) colors.accentPrimary else colors.borderSubtle,
+                                        shape = shape,
+                                    ).clickable { selectedDifficulty = diff }
+                                    .padding(vertical = 10.dp, horizontal = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
@@ -270,14 +273,15 @@ fun LaunchConfigBottomSheet(
 
                     if (!editing) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .clip(slotShape)
-                                .background(colors.bgSurfaceAlt.copy(alpha = 0.7f))
-                                .border(1.dp, colors.borderSubtle, slotShape)
-                                .clickable { showSeedInput = true }
-                                .padding(horizontal = 14.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .clip(slotShape)
+                                    .background(colors.bgSurfaceAlt.copy(alpha = 0.7f))
+                                    .border(1.dp, colors.borderSubtle, slotShape)
+                                    .clickable { showSeedInput = true }
+                                    .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
@@ -311,17 +315,17 @@ fun LaunchConfigBottomSheet(
                         }
 
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .clip(slotShape)
-                                .background(colors.bgBoard)
-                                .border(
-                                    width = 1.25.dp,
-                                    color = if (seedError != null) colors.accentCrimson else colors.accentPrimary,
-                                    shape = slotShape,
-                                )
-                                .padding(start = 12.dp, end = 4.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .clip(slotShape)
+                                    .background(colors.bgBoard)
+                                    .border(
+                                        width = 1.25.dp,
+                                        color = if (seedError != null) colors.accentCrimson else colors.accentPrimary,
+                                        shape = slotShape,
+                                    ).padding(start = 12.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
@@ -350,19 +354,22 @@ fun LaunchConfigBottomSheet(
                                         seedError = validateCustomSeed(it).error
                                     },
                                     singleLine = true,
-                                    textStyle = MonoTabularStyle.copy(
-                                        fontSize = 14.sp,
-                                        color = colors.inkPrimary,
-                                    ),
+                                    textStyle =
+                                        MonoTabularStyle.copy(
+                                            fontSize = 14.sp,
+                                            color = colors.inkPrimary,
+                                        ),
                                     cursorBrush = SolidColor(colors.accentPrimary),
-                                    keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Text,
-                                        imeAction = ImeAction.Go,
-                                    ),
+                                    keyboardOptions =
+                                        KeyboardOptions(
+                                            keyboardType = KeyboardType.Text,
+                                            imeAction = ImeAction.Go,
+                                        ),
                                     keyboardActions = KeyboardActions(onGo = { submitLaunch() }),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .focusRequester(focusRequester),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .focusRequester(focusRequester),
                                 )
                             }
 
@@ -419,13 +426,15 @@ fun LaunchConfigBottomSheet(
             Button(
                 onClick = submitLaunch,
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.inkPrimary,
-                    contentColor = colors.bgBoard,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.inkPrimary,
+                        contentColor = colors.bgBoard,
+                    ),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),

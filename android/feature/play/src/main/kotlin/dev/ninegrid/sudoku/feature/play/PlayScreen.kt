@@ -73,6 +73,7 @@ import dev.ninegrid.sudoku.feature.play.model.GameStatus
 fun PlayScreen(
     launchIntent: PlayLaunchIntent,
     onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: PlayViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -92,25 +93,30 @@ fun PlayScreen(
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
-                is PlayUiEvent.TriggerHaptic -> when (event.cue) {
-                    PlayUiEvent.HapticCue.Tick -> haptics.tick()
-                    PlayUiEvent.HapticCue.Click -> haptics.click()
-                    PlayUiEvent.HapticCue.Reject -> haptics.reject()
-                    PlayUiEvent.HapticCue.Confirm -> haptics.confirm()
+                is PlayUiEvent.TriggerHaptic -> {
+                    when (event.cue) {
+                        PlayUiEvent.HapticCue.Tick -> haptics.tick()
+                        PlayUiEvent.HapticCue.Click -> haptics.click()
+                        PlayUiEvent.HapticCue.Reject -> haptics.reject()
+                        PlayUiEvent.HapticCue.Confirm -> haptics.confirm()
+                    }
                 }
 
-                is PlayUiEvent.ShowMessage -> snackbarHostState.showSnackbar(event.message)
+                is PlayUiEvent.ShowMessage -> {
+                    snackbarHostState.showSnackbar(event.message)
+                }
             }
         }
     }
 
     // Auto-pause clock on app backgrounding; stop clock & flush cleanly without flashing pause on exit.
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
-                viewModel.onAppBackgrounded()
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
+                    viewModel.onAppBackgrounded()
+                }
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
@@ -121,21 +127,25 @@ fun PlayScreen(
     val puzzle = uiState.game.puzzle
     val displayedVariant = puzzle?.variant ?: uiState.requestedVariant
     val displayedDifficulty = puzzle?.difficulty ?: uiState.requestedDifficulty
-    val hintOverlay = remember(uiState.game.activeHint) {
-        HintFormatter.buildHintOverlay(uiState.game.activeHint)
-    }
-    val wrongHintCells = remember(uiState.game.activeHint) {
-        (uiState.game.activeHint as? HintKind.MistakeFound)?.wrongCells?.toSet().orEmpty()
-    }
+    val hintOverlay =
+        remember(uiState.game.activeHint) {
+            HintFormatter.buildHintOverlay(uiState.game.activeHint)
+        }
+    val wrongHintCells =
+        remember(uiState.game.activeHint) {
+            (uiState.game.activeHint as? HintKind.MistakeFound)?.wrongCells?.toSet().orEmpty()
+        }
 
     Scaffold(
+        modifier = modifier,
         containerColor = colors.bgCanvas,
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
         ) {
             PlayTopBar(
                 variant = displayedVariant,
@@ -192,9 +202,10 @@ fun PlayScreen(
 
                 puzzle != null -> {
                     BoxWithConstraints(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
                     ) {
                         val isWide = maxWidth >= 600.dp
 
@@ -216,9 +227,10 @@ fun PlayScreen(
                                     paused = uiState.game.paused,
                                     onSelectCell = viewModel::onSelectCell,
                                     onTogglePause = viewModel::onTogglePause,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .widthIn(max = 480.dp),
+                                    modifier =
+                                        Modifier
+                                            .weight(1f)
+                                            .widthIn(max = 480.dp),
                                 )
                                 PlayControlsSection(
                                     values = uiState.game.values,
@@ -241,10 +253,11 @@ fun PlayScreen(
                                     onRequestHint = viewModel::onRequestHint,
                                     onInputDigit = viewModel::onInputDigit,
                                     onLongPressDigit = viewModel::onLongPressDigit,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .padding(vertical = 8.dp),
+                                    modifier =
+                                        Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .padding(vertical = 8.dp),
                                 )
                             }
                         } else {
@@ -267,9 +280,10 @@ fun PlayScreen(
                                     paused = uiState.game.paused,
                                     onSelectCell = viewModel::onSelectCell,
                                     onTogglePause = viewModel::onTogglePause,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .widthIn(max = 460.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .widthIn(max = 460.dp),
                                 )
 
                                 Spacer(modifier = Modifier.height(22.dp))
@@ -295,9 +309,10 @@ fun PlayScreen(
                                     onRequestHint = viewModel::onRequestHint,
                                     onInputDigit = viewModel::onInputDigit,
                                     onLongPressDigit = viewModel::onLongPressDigit,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(bottom = 8.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(bottom = 8.dp),
                                 )
 
                                 Spacer(modifier = Modifier.weight(0.55f))
@@ -389,12 +404,13 @@ private fun PlayBoardSection(
 
         if (paused) {
             Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.bgSurface.copy(alpha = 0.92f))
-                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(8.dp))
-                    .clickable(onClick = onTogglePause),
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(colors.bgSurface.copy(alpha = 0.92f))
+                        .border(1.dp, colors.borderSubtle, RoundedCornerShape(8.dp))
+                        .clickable(onClick = onTogglePause),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(

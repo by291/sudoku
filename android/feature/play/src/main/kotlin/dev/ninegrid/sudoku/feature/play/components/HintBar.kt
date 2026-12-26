@@ -56,39 +56,43 @@ fun HintBar(
 
         val isMistake = hint is HintKind.MistakeFound
         val canApply = hint is HintKind.LogicalPlacement || hint is HintKind.RevealCell
-        val accent = when {
-            isMistake -> colors.accentCrimson
-            hint is HintKind.AlreadySolved -> colors.accentJade
-            else -> colors.accentPrimary
-        }
+        val accent =
+            when {
+                isMistake -> colors.accentCrimson
+                hint is HintKind.AlreadySolved -> colors.accentJade
+                else -> colors.accentPrimary
+            }
         val bg = if (isMistake) colors.accentCrimsonSoft else colors.bgSurface
         val border = if (isMistake) colors.accentCrimson.copy(alpha = 0.35f) else colors.borderSubtle
 
-        val message = when (hint) {
-            is HintKind.MistakeFound -> "发现 ${hint.wrongCells.size} 处错格，已在盘面标红"
-            HintKind.AlreadySolved -> "盘面已经完成"
-            is HintKind.LogicalPlacement -> HintFormatter.formatLogicalHintSummary(hint)
-            is HintKind.RevealCell -> "${HintFormatter.formatCellCoord(hint.targetCell)}可作为突破口"
-        }
+        val message =
+            when (hint) {
+                is HintKind.MistakeFound -> "发现 ${hint.wrongCells.size} 处错格，已在盘面标红"
+                HintKind.AlreadySolved -> "盘面已经完成"
+                is HintKind.LogicalPlacement -> HintFormatter.formatLogicalHintSummary(hint)
+                is HintKind.RevealCell -> "${HintFormatter.formatCellCoord(hint.targetCell)}可作为突破口"
+            }
 
         val shape = RoundedCornerShape(14.dp)
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(bg)
-                .border(1.dp, border, shape)
-                .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(bg)
+                    .border(1.dp, border, shape)
+                    .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
-                imageVector = when {
-                    isMistake -> Icons.Rounded.ErrorOutline
-                    hint is HintKind.AlreadySolved -> Icons.Rounded.CheckCircle
-                    else -> Icons.Rounded.Lightbulb
-                },
+                imageVector =
+                    when {
+                        isMistake -> Icons.Rounded.ErrorOutline
+                        hint is HintKind.AlreadySolved -> Icons.Rounded.CheckCircle
+                        else -> Icons.Rounded.Lightbulb
+                    },
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(18.dp),
@@ -104,10 +108,11 @@ fun HintBar(
             if (canApply) {
                 FilledTonalButton(
                     onClick = onApply,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = colors.accentPrimary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
+                    colors =
+                        ButtonDefaults.filledTonalButtonColors(
+                            containerColor = colors.accentPrimary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
                     contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text("填入", style = MaterialTheme.typography.labelMedium)

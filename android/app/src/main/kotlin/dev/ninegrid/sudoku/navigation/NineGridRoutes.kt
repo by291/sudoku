@@ -19,22 +19,24 @@ data class PlayRoute(
     val resumeSaved: Boolean = false,
     val launchNonce: Long = System.nanoTime(),
 ) : NavKey {
-    fun toLaunchIntent(): PlayLaunchIntent = PlayLaunchIntent(
-        variant = variant,
-        difficulty = difficulty,
-        seed = seed,
-        isDaily = isDaily,
-        resumeSaved = resumeSaved,
-    )
+    fun toLaunchIntent(): PlayLaunchIntent =
+        PlayLaunchIntent(
+            variant = variant,
+            difficulty = difficulty,
+            seed = seed,
+            isDaily = isDaily,
+            resumeSaved = resumeSaved,
+        )
 
     companion object {
-        fun from(intent: PlayLaunchIntent): PlayRoute = PlayRoute(
-            variant = intent.variant,
-            difficulty = intent.difficulty,
-            seed = intent.seed,
-            isDaily = intent.isDaily,
-            resumeSaved = intent.resumeSaved,
-        )
+        fun from(intent: PlayLaunchIntent): PlayRoute =
+            PlayRoute(
+                variant = intent.variant,
+                difficulty = intent.difficulty,
+                seed = intent.seed,
+                isDaily = intent.isDaily,
+                resumeSaved = intent.resumeSaved,
+            )
     }
 }
 

@@ -8,7 +8,6 @@ import dev.ninegrid.sudoku.core.model.Cage
  * Kept free of Android UI framework calls so every board geometry invariant runs in fast JVM tests.
  */
 object BoardGeometryLayout {
-
     /** Flags denoting which sides of a Killer cage cell lie on the cage's outer perimeter. */
     data class CellPerimeter(
         val top: Boolean,
@@ -25,7 +24,11 @@ object BoardGeometryLayout {
     )
 
     /** Maps a touch coordinate `(x, y)` inside a square board of size [boardSizePx] to `0..80`. */
-    fun pixelToCell(x: Float, y: Float, boardSizePx: Float): Int? {
+    fun pixelToCell(
+        x: Float,
+        y: Float,
+        boardSizePx: Float,
+    ): Int? {
         if (boardSizePx <= 0f) return null
         if (x < 0f || y < 0f || x >= boardSizePx || y >= boardSizePx) return null
 
@@ -63,7 +66,10 @@ object BoardGeometryLayout {
     }
 
     /** Returns true when [cage] currently has duplicate digits, sum overflow, or a wrong full sum. */
-    fun isKillerCageViolated(cage: Cage, values: IntArray): Boolean {
+    fun isKillerCageViolated(
+        cage: Cage,
+        values: IntArray,
+    ): Boolean {
         var sum = 0
         var filled = 0
         var seenMask = 0

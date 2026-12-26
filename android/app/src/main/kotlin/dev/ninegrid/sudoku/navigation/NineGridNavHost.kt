@@ -11,6 +11,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -42,57 +44,72 @@ private const val PLAY_POP_MS = 230
 private val PlayRouteTransitions: Map<String, Any> =
     NavDisplay.transitionSpec {
         ContentTransform(
-            targetContentEnter = scaleIn(
-                initialScale = 0.95f,
-                animationSpec = tween(PLAY_ENTER_MS, easing = PaperDecelerate),
-            ) + fadeIn(
-                animationSpec = tween(210, easing = PaperDecelerate),
-            ),
-            initialContentExit = scaleOut(
-                targetScale = 1.03f,
-                animationSpec = tween(260, easing = PaperDecelerate),
-            ) + fadeOut(
-                animationSpec = tween(170, easing = PaperAccelerate),
-            ),
+            targetContentEnter =
+                scaleIn(
+                    initialScale = 0.95f,
+                    animationSpec = tween(PLAY_ENTER_MS, easing = PaperDecelerate),
+                ) +
+                    fadeIn(
+                        animationSpec = tween(210, easing = PaperDecelerate),
+                    ),
+            initialContentExit =
+                scaleOut(
+                    targetScale = 1.03f,
+                    animationSpec = tween(260, easing = PaperDecelerate),
+                ) +
+                    fadeOut(
+                        animationSpec = tween(170, easing = PaperAccelerate),
+                    ),
             targetContentZIndex = 1f,
         )
-    } + NavDisplay.popTransitionSpec {
-        ContentTransform(
-            targetContentEnter = scaleIn(
-                initialScale = 1.03f,
-                animationSpec = tween(PLAY_POP_MS + 30, easing = PaperDecelerate),
-            ) + fadeIn(
-                animationSpec = tween(190, easing = PaperDecelerate),
-            ),
-            initialContentExit = scaleOut(
-                targetScale = 0.95f,
-                animationSpec = tween(PLAY_POP_MS, easing = PaperAccelerate),
-            ) + fadeOut(
-                animationSpec = tween(160, easing = PaperAccelerate),
-            ),
-            targetContentZIndex = 0f,
-        )
-    } + NavDisplay.predictivePopTransitionSpec { swipeEdge ->
-        val driftSign = if (swipeEdge == NavigationEvent.EDGE_RIGHT) -1 else 1
-        ContentTransform(
-            targetContentEnter = scaleIn(
-                initialScale = 0.97f,
-                animationSpec = tween(240, easing = PaperDecelerate),
-            ) + fadeIn(
-                animationSpec = tween(200, easing = PaperDecelerate),
-            ),
-            initialContentExit = scaleOut(
-                targetScale = 0.90f,
-                animationSpec = tween(240, easing = PaperDecelerate),
-            ) + slideOutHorizontally(
-                targetOffsetX = { fullWidth -> driftSign * (fullWidth / 14) },
-                animationSpec = tween(240, easing = PaperDecelerate),
-            ) + fadeOut(
-                animationSpec = tween(180, easing = PaperAccelerate),
-            ),
-            targetContentZIndex = 0f,
-        )
-    }
+    } +
+        NavDisplay.popTransitionSpec {
+            ContentTransform(
+                targetContentEnter =
+                    scaleIn(
+                        initialScale = 1.03f,
+                        animationSpec = tween(PLAY_POP_MS + 30, easing = PaperDecelerate),
+                    ) +
+                        fadeIn(
+                            animationSpec = tween(190, easing = PaperDecelerate),
+                        ),
+                initialContentExit =
+                    scaleOut(
+                        targetScale = 0.95f,
+                        animationSpec = tween(PLAY_POP_MS, easing = PaperAccelerate),
+                    ) +
+                        fadeOut(
+                            animationSpec = tween(160, easing = PaperAccelerate),
+                        ),
+                targetContentZIndex = 0f,
+            )
+        } +
+        NavDisplay.predictivePopTransitionSpec { swipeEdge ->
+            val driftSign = if (swipeEdge == NavigationEvent.EDGE_RIGHT) -1 else 1
+            ContentTransform(
+                targetContentEnter =
+                    scaleIn(
+                        initialScale = 0.97f,
+                        animationSpec = tween(240, easing = PaperDecelerate),
+                    ) +
+                        fadeIn(
+                            animationSpec = tween(200, easing = PaperDecelerate),
+                        ),
+                initialContentExit =
+                    scaleOut(
+                        targetScale = 0.90f,
+                        animationSpec = tween(240, easing = PaperDecelerate),
+                    ) +
+                        slideOutHorizontally(
+                            targetOffsetX = { fullWidth -> driftSign * (fullWidth / 14) },
+                            animationSpec = tween(240, easing = PaperDecelerate),
+                        ) +
+                        fadeOut(
+                            animationSpec = tween(180, easing = PaperAccelerate),
+                        ),
+                targetContentZIndex = 0f,
+            )
+        }
 
 /**
  * Top-level game-style Hub-and-Spoke Navigation 3 graph (strictly no bottom navigation bar).
@@ -103,13 +120,14 @@ private val PlayRouteTransitions: Map<String, Any> =
  */
 @Composable
 fun NineGridNavHost(
-    onPlayScreenActiveChanged: (Boolean) -> Unit,
+    onPlayScreenActiveChange: (Boolean) -> Unit,
 ) {
     val backStack = rememberNavBackStack(HomeRoute)
     val isPlayTop = backStack.lastOrNull() is PlayRoute
+    val latestOnPlayScreenActiveChange by rememberUpdatedState(onPlayScreenActiveChange)
 
     LaunchedEffect(isPlayTop) {
-        onPlayScreenActiveChanged(isPlayTop)
+        latestOnPlayScreenActiveChange(isPlayTop)
     }
 
     val popBack: () -> Unit = {
@@ -121,43 +139,52 @@ fun NineGridNavHost(
     NavDisplay(
         backStack = backStack,
         onBack = popBack,
-        entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator(),
-        ),
+        entryDecorators =
+            listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
         transitionSpec = {
             // Subtle Shared-Axis-X horizontal glide + fade for subpages
             ContentTransform(
-                targetContentEnter = slideInHorizontally(
-                    initialOffsetX = { fullWidth -> (fullWidth * 0.18f).toInt() },
-                    animationSpec = tween(SUBPAGE_ENTER_MS, easing = PaperDecelerate),
-                ) + fadeIn(
-                    animationSpec = tween(190, easing = PaperDecelerate),
-                ),
-                initialContentExit = slideOutHorizontally(
-                    targetOffsetX = { fullWidth -> -(fullWidth * 0.06f).toInt() },
-                    animationSpec = tween(SUBPAGE_ENTER_MS, easing = PaperDecelerate),
-                ) + fadeOut(
-                    animationSpec = tween(150, easing = PaperAccelerate),
-                ),
+                targetContentEnter =
+                    slideInHorizontally(
+                        initialOffsetX = { fullWidth -> (fullWidth * 0.18f).toInt() },
+                        animationSpec = tween(SUBPAGE_ENTER_MS, easing = PaperDecelerate),
+                    ) +
+                        fadeIn(
+                            animationSpec = tween(190, easing = PaperDecelerate),
+                        ),
+                initialContentExit =
+                    slideOutHorizontally(
+                        targetOffsetX = { fullWidth -> -(fullWidth * 0.06f).toInt() },
+                        animationSpec = tween(SUBPAGE_ENTER_MS, easing = PaperDecelerate),
+                    ) +
+                        fadeOut(
+                            animationSpec = tween(150, easing = PaperAccelerate),
+                        ),
                 targetContentZIndex = 1f,
             )
         },
         popTransitionSpec = {
             // Mirror reverse horizontal parallax pop
             ContentTransform(
-                targetContentEnter = slideInHorizontally(
-                    initialOffsetX = { fullWidth -> -(fullWidth * 0.06f).toInt() },
-                    animationSpec = tween(SUBPAGE_POP_MS, easing = PaperDecelerate),
-                ) + fadeIn(
-                    animationSpec = tween(170, easing = PaperDecelerate),
-                ),
-                initialContentExit = slideOutHorizontally(
-                    targetOffsetX = { fullWidth -> (fullWidth * 0.18f).toInt() },
-                    animationSpec = tween(SUBPAGE_POP_MS, easing = PaperAccelerate),
-                ) + fadeOut(
-                    animationSpec = tween(150, easing = PaperAccelerate),
-                ),
+                targetContentEnter =
+                    slideInHorizontally(
+                        initialOffsetX = { fullWidth -> -(fullWidth * 0.06f).toInt() },
+                        animationSpec = tween(SUBPAGE_POP_MS, easing = PaperDecelerate),
+                    ) +
+                        fadeIn(
+                            animationSpec = tween(170, easing = PaperDecelerate),
+                        ),
+                initialContentExit =
+                    slideOutHorizontally(
+                        targetOffsetX = { fullWidth -> (fullWidth * 0.18f).toInt() },
+                        animationSpec = tween(SUBPAGE_POP_MS, easing = PaperAccelerate),
+                    ) +
+                        fadeOut(
+                            animationSpec = tween(150, easing = PaperAccelerate),
+                        ),
                 targetContentZIndex = 0f,
             )
         },
@@ -165,74 +192,80 @@ fun NineGridNavHost(
             // Responsive Predictive Back scale + directional edge drift
             val driftSign = if (swipeEdge == NavigationEvent.EDGE_RIGHT) -1 else 1
             ContentTransform(
-                targetContentEnter = scaleIn(
-                    initialScale = 0.97f,
-                    animationSpec = tween(240, easing = PaperDecelerate),
-                ) + fadeIn(
-                    animationSpec = tween(200, easing = PaperDecelerate),
-                ),
-                initialContentExit = scaleOut(
-                    targetScale = 0.92f,
-                    animationSpec = tween(240, easing = PaperDecelerate),
-                ) + slideOutHorizontally(
-                    targetOffsetX = { fullWidth -> driftSign * (fullWidth / 10) },
-                    animationSpec = tween(240, easing = PaperDecelerate),
-                ) + fadeOut(
-                    animationSpec = tween(190, easing = PaperAccelerate),
-                ),
+                targetContentEnter =
+                    scaleIn(
+                        initialScale = 0.97f,
+                        animationSpec = tween(240, easing = PaperDecelerate),
+                    ) +
+                        fadeIn(
+                            animationSpec = tween(200, easing = PaperDecelerate),
+                        ),
+                initialContentExit =
+                    scaleOut(
+                        targetScale = 0.92f,
+                        animationSpec = tween(240, easing = PaperDecelerate),
+                    ) +
+                        slideOutHorizontally(
+                            targetOffsetX = { fullWidth -> driftSign * (fullWidth / 10) },
+                            animationSpec = tween(240, easing = PaperDecelerate),
+                        ) +
+                        fadeOut(
+                            animationSpec = tween(190, easing = PaperAccelerate),
+                        ),
                 targetContentZIndex = 0f,
             )
         },
-        entryProvider = entryProvider {
-            entry<HomeRoute> {
-                HomeScreen(
-                    onLaunchPlay = { intent -> backStack.add(PlayRoute.from(intent)) },
-                    onOpenAcademy = { backStack.add(AcademyRoute) },
-                    onOpenArchive = { tabIdx -> backStack.add(ArchiveRoute(initialTabIndex = tabIdx)) },
-                    onOpenRecords = { backStack.add(RecordsRoute) },
-                )
-            }
+        entryProvider =
+            entryProvider {
+                entry<HomeRoute> {
+                    HomeScreen(
+                        onLaunchPlay = { intent -> backStack.add(PlayRoute.from(intent)) },
+                        onOpenAcademy = { backStack.add(AcademyRoute) },
+                        onOpenArchive = { tabIdx -> backStack.add(ArchiveRoute(initialTabIndex = tabIdx)) },
+                        onOpenRecords = { backStack.add(RecordsRoute) },
+                    )
+                }
 
-            entry<PlayRoute>(metadata = PlayRouteTransitions) { route ->
-                PlayScreen(
-                    launchIntent = route.toLaunchIntent(),
-                    onNavigateBack = popBack,
-                )
-            }
+                entry<PlayRoute>(metadata = PlayRouteTransitions) { route ->
+                    PlayScreen(
+                        launchIntent = route.toLaunchIntent(),
+                        onNavigateBack = popBack,
+                    )
+                }
 
-            entry<ArchiveRoute> { route ->
-                ArchiveScreen(
-                    initialTabIndex = route.initialTabIndex,
-                    onNavigateBack = popBack,
-                    onLaunchPlay = { intent -> backStack.add(PlayRoute.from(intent)) },
-                )
-            }
+                entry<ArchiveRoute> { route ->
+                    ArchiveScreen(
+                        initialTabIndex = route.initialTabIndex,
+                        onNavigateBack = popBack,
+                        onLaunchPlay = { intent -> backStack.add(PlayRoute.from(intent)) },
+                    )
+                }
 
-            entry<RecordsRoute> {
-                RecordsScreen(
-                    onNavigateBack = popBack,
-                    onOpenAcademy = { backStack.add(AcademyRoute) },
-                )
-            }
+                entry<RecordsRoute> {
+                    RecordsScreen(
+                        onNavigateBack = popBack,
+                        onOpenAcademy = { backStack.add(AcademyRoute) },
+                    )
+                }
 
-            entry<AcademyRoute> {
-                AcademyCatalogScreen(
-                    onNavigateBack = popBack,
-                    onOpenLesson = { lessonId -> backStack.add(LessonDetailRoute(lessonId)) },
-                )
-            }
+                entry<AcademyRoute> {
+                    AcademyCatalogScreen(
+                        onNavigateBack = popBack,
+                        onOpenLesson = { lessonId -> backStack.add(LessonDetailRoute(lessonId)) },
+                    )
+                }
 
-            entry<LessonDetailRoute> { route ->
-                LessonDetailScreen(
-                    lessonId = route.lessonId,
-                    onNavigateBack = popBack,
-                    onOpenNextLesson = { nextId ->
-                        if (backStack.isNotEmpty()) {
-                            backStack[backStack.lastIndex] = LessonDetailRoute(nextId)
-                        }
-                    },
-                )
-            }
-        },
+                entry<LessonDetailRoute> { route ->
+                    LessonDetailScreen(
+                        lessonId = route.lessonId,
+                        onNavigateBack = popBack,
+                        onOpenNextLesson = { nextId ->
+                            if (backStack.isNotEmpty()) {
+                                backStack[backStack.lastIndex] = LessonDetailRoute(nextId)
+                            }
+                        },
+                    )
+                }
+            },
     )
 }

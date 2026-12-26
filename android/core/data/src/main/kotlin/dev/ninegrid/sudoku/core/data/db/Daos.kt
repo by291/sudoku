@@ -48,7 +48,11 @@ interface MatchRecordDao {
         WHERE outcome = 'Won' AND variant = :variant AND difficulty = :difficulty AND seed = :seed
         """,
     )
-    suspend fun findBestWonSeconds(variant: String, difficulty: String, seed: Long): Int?
+    suspend fun findBestWonSeconds(
+        variant: String,
+        difficulty: String,
+        seed: Long,
+    ): Int?
 }
 
 @Dao

@@ -59,17 +59,19 @@ fun PlayTopBar(
 ) {
     val colors = LocalPaperInkColors.current
     val pillShape = RoundedCornerShape(999.dp)
-    val titleText = buildString {
-        if (isDaily) append("每日 · ")
-        append(VariantMetaCatalog.meta(variant).shortName)
-        append(" · ")
-        append(VariantMetaCatalog.difficultyLabel(difficulty))
-    }
+    val titleText =
+        buildString {
+            if (isDaily) append("每日 · ")
+            append(VariantMetaCatalog.meta(variant).shortName)
+            append(" · ")
+            append(VariantMetaCatalog.difficultyLabel(difficulty))
+        }
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
@@ -81,12 +83,13 @@ fun PlayTopBar(
         }
 
         Row(
-            modifier = Modifier
-                .clip(pillShape)
-                .background(colors.bgSurface)
-                .border(1.dp, colors.borderSubtle, pillShape)
-                .clickable(enabled = canInteract, onClick = onOpenInfoSheet)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier =
+                Modifier
+                    .clip(pillShape)
+                    .background(colors.bgSurface)
+                    .border(1.dp, colors.borderSubtle, pillShape)
+                    .clickable(enabled = canInteract, onClick = onOpenInfoSheet)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
@@ -107,11 +110,12 @@ fun PlayTopBar(
         Spacer(modifier = Modifier.weight(1f))
 
         Row(
-            modifier = Modifier
-                .clip(pillShape)
-                .background(colors.bgSurfaceAlt)
-                .clickable(enabled = canInteract, onClick = onTogglePause)
-                .padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+            modifier =
+                Modifier
+                    .clip(pillShape)
+                    .background(colors.bgSurfaceAlt)
+                    .clickable(enabled = canInteract, onClick = onTogglePause)
+                    .padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PlayClockText(elapsedSecondsFlow = elapsedSecondsFlow)

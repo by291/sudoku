@@ -28,7 +28,6 @@ import javax.inject.Inject
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-
     @Inject
     lateinit var preferencesDataSource: UserPreferencesDataSource
 
@@ -42,19 +41,21 @@ class MainActivity : ComponentActivity() {
             )
             var isPlayActive by remember { mutableStateOf(false) }
 
-            val isDark = when (prefs.themeMode) {
-                ThemeMode.System -> isSystemInDarkTheme()
-                ThemeMode.Light -> false
-                ThemeMode.Dark -> true
-            }
+            val isDark =
+                when (prefs.themeMode) {
+                    ThemeMode.System -> isSystemInDarkTheme()
+                    ThemeMode.Light -> false
+                    ThemeMode.Dark -> true
+                }
 
             // Sync transparent status & navigation bar icon contrast with active Paper & Ink palette.
             DisposableEffect(isDark) {
-                val style = if (isDark) {
-                    SystemBarStyle.dark(Color.TRANSPARENT)
-                } else {
-                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-                }
+                val style =
+                    if (isDark) {
+                        SystemBarStyle.dark(Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose {}
             }
@@ -76,7 +77,7 @@ class MainActivity : ComponentActivity() {
                 hapticsEnabled = prefs.hapticsEnabled,
             ) {
                 NineGridNavHost(
-                    onPlayScreenActiveChanged = { active -> isPlayActive = active },
+                    onPlayScreenActiveChange = { active -> isPlayActive = active },
                 )
             }
         }

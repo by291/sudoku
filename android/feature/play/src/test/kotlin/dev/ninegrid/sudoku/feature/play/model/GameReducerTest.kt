@@ -13,24 +13,97 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GameReducerTest {
-
     private fun twoEmptyPuzzle(seed: Long = 100L): Puzzle {
         // Valid classic completed board (standard shifted latin blocks).
-        val sol = listOf(
-            5, 3, 4, 6, 7, 8, 9, 1, 2,
-            6, 7, 2, 1, 9, 5, 3, 4, 8,
-            1, 9, 8, 3, 4, 2, 5, 6, 7,
-            8, 5, 9, 7, 6, 1, 4, 2, 3,
-            4, 2, 6, 8, 5, 3, 7, 9, 1,
-            7, 1, 3, 9, 2, 4, 8, 5, 6,
-            9, 6, 1, 5, 3, 7, 2, 8, 4,
-            2, 8, 7, 4, 1, 9, 6, 3, 5,
-            3, 4, 5, 2, 8, 6, 1, 7, 9,
-        )
-        val givens = sol.toMutableList().apply {
-            this[0] = 0 // true = 5
-            this[1] = 0 // true = 3
-        }
+        val sol =
+            listOf(
+                5,
+                3,
+                4,
+                6,
+                7,
+                8,
+                9,
+                1,
+                2,
+                6,
+                7,
+                2,
+                1,
+                9,
+                5,
+                3,
+                4,
+                8,
+                1,
+                9,
+                8,
+                3,
+                4,
+                2,
+                5,
+                6,
+                7,
+                8,
+                5,
+                9,
+                7,
+                6,
+                1,
+                4,
+                2,
+                3,
+                4,
+                2,
+                6,
+                8,
+                5,
+                3,
+                7,
+                9,
+                1,
+                7,
+                1,
+                3,
+                9,
+                2,
+                4,
+                8,
+                5,
+                6,
+                9,
+                6,
+                1,
+                5,
+                3,
+                7,
+                2,
+                8,
+                4,
+                2,
+                8,
+                7,
+                4,
+                1,
+                9,
+                6,
+                3,
+                5,
+                3,
+                4,
+                5,
+                2,
+                8,
+                6,
+                1,
+                7,
+                9,
+            )
+        val givens =
+            sol.toMutableList().apply {
+                this[0] = 0 // true = 5
+                this[1] = 0 // true = 3
+            }
         return Puzzle(
             variant = VariantKind.Classic,
             difficulty = Difficulty.Easy,
@@ -103,11 +176,12 @@ class GameReducerTest {
         // Fill cell 0 correctly first; cell 1 remains empty (true = 3).
         state = GameReducer.reduce(state, GameAction.InputDigit(5))
 
-        val hint = HintKind.LogicalPlacement(
-            primaryTechnique = TechniqueId.NakedSingle,
-            targetCell = 1,
-            value = 3,
-        )
+        val hint =
+            HintKind.LogicalPlacement(
+                primaryTechnique = TechniqueId.NakedSingle,
+                targetCell = 1,
+                value = 3,
+            )
         state = GameReducer.reduce(state, GameAction.SetHint(hint))
         assertEquals(1, state.hintsUsed)
         assertEquals(hint, state.activeHint)

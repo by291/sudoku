@@ -12,23 +12,32 @@ import dev.ninegrid.sudoku.core.model.VariantKind
  * Android clipboard and system ShareSheet utilities for copying, pasting, and sharing puzzle seeds.
  */
 object SeedShareHelper {
-
     /** Copies `#<seed>` into the Android system clipboard. */
-    fun copySeed(context: Context, seed: Long) {
+    fun copySeed(
+        context: Context,
+        seed: Long,
+    ) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText("NineGrid Seed", "#$seed"))
     }
 
     /** Launches the native Android ShareSheet with a formatted plain-text NineGrid seed payload. */
-    fun shareSeed(context: Context, variant: VariantKind, difficulty: Difficulty, seed: Long) {
+    fun shareSeed(
+        context: Context,
+        variant: VariantKind,
+        difficulty: Difficulty,
+        seed: Long,
+    ) {
         val payload = SeedCodec.formatShareText(variant, difficulty, seed)
-        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, payload)
-        }
-        val chooser = Intent.createChooser(sendIntent, "分享数独种子").apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
+        val sendIntent =
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, payload)
+            }
+        val chooser =
+            Intent.createChooser(sendIntent, "分享数独种子").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         context.startActivity(chooser)
     }
 

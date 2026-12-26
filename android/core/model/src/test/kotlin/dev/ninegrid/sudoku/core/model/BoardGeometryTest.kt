@@ -6,7 +6,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BoardGeometryTest {
-
     @Test
     fun `classic peers contain exactly 20 distinct neighbors`() {
         val peers = BoardGeometry.getPeerCells(VariantKind.Classic, cell = 40)
@@ -15,7 +14,7 @@ class BoardGeometryTest {
         assertFalse(40 in peers)
         assertTrue(0 !in peers)
         assertTrue(36 in peers) // Same row
-        assertTrue(4 in peers)  // Same col
+        assertTrue(4 in peers) // Same col
         assertTrue(30 in peers) // Same 3x3 box
     }
 
@@ -45,11 +44,12 @@ class BoardGeometryTest {
 
     @Test
     fun `jigsaw peers replace standard box with irregular region`() {
-        val peers = BoardGeometry.getPeerCells(
-            variant = VariantKind.Jigsaw,
-            cell = 0,
-            regions = VariantMetaCatalog.PREVIEW_JIGSAW_REGIONS,
-        )
+        val peers =
+            BoardGeometry.getPeerCells(
+                variant = VariantKind.Jigsaw,
+                cell = 0,
+                regions = VariantMetaCatalog.PREVIEW_JIGSAW_REGIONS,
+            )
 
         // Cell 12 (r=1, c=3) belongs to region 0 in PREVIEW_JIGSAW_REGIONS even though outside 3x3 box.
         assertTrue(12 in peers)
@@ -59,19 +59,21 @@ class BoardGeometryTest {
 
     @Test
     fun `killer conflicts detect duplicate cage digits and sum overflow`() {
-        val cages = listOf(
-            Cage(cells = listOf(0, 1), sum = 7),
-            Cage(cells = listOf(2, 3, 4), sum = 10),
-        )
+        val cages =
+            listOf(
+                Cage(cells = listOf(0, 1), sum = 7),
+                Cage(cells = listOf(2, 3, 4), sum = 10),
+            )
         val board = IntArray(81)
         board[0] = 5
         board[1] = 4 // Sum 9 > 7 -> both cells conflict
 
-        val conflicts = BoardGeometry.findConflictCells(
-            variant = VariantKind.Killer,
-            values = board,
-            cages = cages,
-        )
+        val conflicts =
+            BoardGeometry.findConflictCells(
+                variant = VariantKind.Killer,
+                values = board,
+                cages = cages,
+            )
 
         assertTrue(0 in conflicts)
         assertTrue(1 in conflicts)
@@ -84,11 +86,12 @@ class BoardGeometryTest {
         board[0] = 5
         board[80] = 9
 
-        val masks = BoardGeometry.computeCandidateMasks(
-            variant = VariantKind.Diagonal,
-            board = board,
-            overrides = mapOf(40 to listOf(1, 2)),
-        )
+        val masks =
+            BoardGeometry.computeCandidateMasks(
+                variant = VariantKind.Diagonal,
+                board = board,
+                overrides = mapOf(40 to listOf(1, 2)),
+            )
 
         // Cell 10 (r=1, c=1) lies on main diagonal with cells 0 (5) and 80 (9).
         assertEquals(0, masks[10] and (1 shl (5 - 1)))

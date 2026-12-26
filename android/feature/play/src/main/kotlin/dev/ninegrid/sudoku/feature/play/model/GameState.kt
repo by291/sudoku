@@ -46,7 +46,11 @@ data class GameState(
 
 /** Pure state-transition actions handled synchronously by [GameReducer]. */
 sealed interface GameAction {
-    data class LoadPuzzle(val puzzle: Puzzle, val isDaily: Boolean = false) : GameAction
+    data class LoadPuzzle(
+        val puzzle: Puzzle,
+        val isDaily: Boolean = false,
+    ) : GameAction
+
     data class RestoreSession(
         val puzzle: Puzzle,
         val values: List<Int>,
@@ -57,18 +61,44 @@ sealed interface GameAction {
         val isDaily: Boolean,
     ) : GameAction
 
-    data class SelectCell(val cell: Int?) : GameAction
-    data class TapCellWithLock(val cell: Int) : GameAction
-    data class InputDigit(val digit: Int, val asNote: Boolean? = null) : GameAction
-    data class ToggleDigitLock(val digit: Int?) : GameAction
+    data class SelectCell(
+        val cell: Int?,
+    ) : GameAction
+
+    data class TapCellWithLock(
+        val cell: Int,
+    ) : GameAction
+
+    data class InputDigit(
+        val digit: Int,
+        val asNote: Boolean? = null,
+    ) : GameAction
+
+    data class ToggleDigitLock(
+        val digit: Int?,
+    ) : GameAction
+
     data object EraseCell : GameAction
+
     data object ToggleNotesMode : GameAction
+
     data object ToggleAllNotes : GameAction
+
     data object Undo : GameAction
+
     data object Redo : GameAction
-    data class SetHint(val detail: HintKind) : GameAction
+
+    data class SetHint(
+        val detail: HintKind,
+    ) : GameAction
+
     data object ApplyHint : GameAction
+
     data object ClearHint : GameAction
+
     data object Tick : GameAction
-    data class SetPaused(val paused: Boolean) : GameAction
+
+    data class SetPaused(
+        val paused: Boolean,
+    ) : GameAction
 }

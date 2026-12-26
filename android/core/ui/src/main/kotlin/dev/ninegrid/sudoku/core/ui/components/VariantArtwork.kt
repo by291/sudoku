@@ -33,145 +33,148 @@ fun VariantArtwork(
     val colors = LocalPaperInkColors.current
 
     Spacer(
-        modifier = modifier
-            .size(size)
-            .drawWithCache {
-                val w = this.size.width
-                val h = this.size.height
-                val pad = w * 0.1f
-                val innerW = w - pad * 2f
-                val innerH = h - pad * 2f
-                val strokeThinPx = w * 0.055f
-                val strokeBoldPx = w * 0.08f
-                val tileRadius = CornerRadius(w * 0.22f, w * 0.22f)
-                val innerRadius = CornerRadius(w * 0.14f, w * 0.14f)
-                val thinStroke = Stroke(width = strokeThinPx)
-                val boldStroke = Stroke(width = strokeBoldPx)
-                val killerStroke = if (variant == VariantKind.Killer) {
-                    Stroke(
-                        width = strokeBoldPx,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(w * 0.11f, w * 0.08f)),
-                    )
-                } else {
-                    null
-                }
-                val jigsawStepPath = if (variant == VariantKind.Jigsaw) {
-                    val third = innerW / 3f
-                    Path().apply {
-                        moveTo(pad, pad + third)
-                        lineTo(pad + third * 2f, pad + third)
-                        lineTo(pad + third * 2f, pad)
-                    }
-                } else {
-                    null
-                }
-
-                onDrawBehind {
-                    drawRoundRect(
-                        color = colors.bgSurfaceAlt,
-                        topLeft = Offset.Zero,
-                        size = this.size,
-                        cornerRadius = tileRadius,
-                    )
-
-                    when (variant) {
-                        VariantKind.Classic -> {
-                            drawRoundRect(
-                                color = colors.inkPrimary,
-                                topLeft = Offset(pad, pad),
-                                size = Size(innerW, innerH),
-                                cornerRadius = innerRadius,
-                                style = boldStroke,
+        modifier =
+            modifier
+                .size(size)
+                .drawWithCache {
+                    val w = this.size.width
+                    val h = this.size.height
+                    val pad = w * 0.1f
+                    val innerW = w - pad * 2f
+                    val innerH = h - pad * 2f
+                    val strokeThinPx = w * 0.055f
+                    val strokeBoldPx = w * 0.08f
+                    val tileRadius = CornerRadius(w * 0.22f, w * 0.22f)
+                    val innerRadius = CornerRadius(w * 0.14f, w * 0.14f)
+                    val thinStroke = Stroke(width = strokeThinPx)
+                    val boldStroke = Stroke(width = strokeBoldPx)
+                    val killerStroke =
+                        if (variant == VariantKind.Killer) {
+                            Stroke(
+                                width = strokeBoldPx,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(w * 0.11f, w * 0.08f)),
                             )
-                            for (i in 1..2) {
-                                val x = pad + innerW * (i / 3f)
-                                val y = pad + innerH * (i / 3f)
-                                drawLine(colors.inkSecondary, Offset(x, pad), Offset(x, pad + innerH), strokeThinPx)
-                                drawLine(colors.inkSecondary, Offset(pad, y), Offset(pad + innerW, y), strokeThinPx)
-                            }
+                        } else {
+                            null
                         }
-
-                        VariantKind.Diagonal -> {
-                            drawLine(
-                                color = colors.accentGold,
-                                start = Offset(pad + strokeThinPx, pad + strokeThinPx),
-                                end = Offset(pad + innerW - strokeThinPx, pad + innerH - strokeThinPx),
-                                strokeWidth = strokeBoldPx,
-                                cap = StrokeCap.Round,
-                            )
-                            drawLine(
-                                color = colors.accentGold,
-                                start = Offset(pad + innerW - strokeThinPx, pad + strokeThinPx),
-                                end = Offset(pad + strokeThinPx, pad + innerH - strokeThinPx),
-                                strokeWidth = strokeBoldPx,
-                                cap = StrokeCap.Round,
-                            )
-                            drawRoundRect(
-                                color = colors.inkPrimary,
-                                topLeft = Offset(pad, pad),
-                                size = Size(innerW, innerH),
-                                cornerRadius = innerRadius,
-                                style = thinStroke,
-                            )
-                        }
-
-                        VariantKind.Killer -> {
-                            drawRoundRect(
-                                color = colors.accentCrimson,
-                                topLeft = Offset(pad, pad),
-                                size = Size(innerW, innerH),
-                                cornerRadius = innerRadius,
-                                style = killerStroke ?: boldStroke,
-                            )
-                            drawCircle(
-                                color = colors.accentCrimson,
-                                radius = w * 0.11f,
-                                center = Offset(pad + innerW * 0.34f, pad + innerH * 0.34f),
-                            )
-                        }
-
-                        VariantKind.Jigsaw -> {
+                    val jigsawStepPath =
+                        if (variant == VariantKind.Jigsaw) {
                             val third = innerW / 3f
-                            drawRect(
-                                color = colors.jigsawPalette[0].copy(alpha = 0.65f),
-                                topLeft = Offset(pad, pad),
-                                size = Size(third * 2f, third),
-                            )
-                            drawRect(
-                                color = colors.jigsawPalette[1].copy(alpha = 0.65f),
-                                topLeft = Offset(pad + third, pad + third),
-                                size = Size(third * 2f, third * 2f),
-                            )
-                            if (jigsawStepPath != null) {
-                                drawPath(jigsawStepPath, color = colors.inkPrimary, style = boldStroke)
+                            Path().apply {
+                                moveTo(pad, pad + third)
+                                lineTo(pad + third * 2f, pad + third)
+                                lineTo(pad + third * 2f, pad)
                             }
-                            drawRoundRect(
-                                color = colors.inkPrimary,
-                                topLeft = Offset(pad, pad),
-                                size = Size(innerW, innerH),
-                                cornerRadius = innerRadius,
-                                style = thinStroke,
-                            )
+                        } else {
+                            null
                         }
 
-                        VariantKind.AntiKnight -> {
-                            drawRoundRect(
-                                color = colors.inkSecondary.copy(alpha = 0.6f),
-                                topLeft = Offset(pad, pad),
-                                size = Size(innerW, innerH),
-                                cornerRadius = innerRadius,
-                                style = thinStroke,
-                            )
-                            val start = Offset(pad + innerW * 0.25f, pad + innerH * 0.75f)
-                            val corner = Offset(pad + innerW * 0.25f, pad + innerH * 0.28f)
-                            val end = Offset(pad + innerW * 0.72f, pad + innerH * 0.28f)
-                            drawLine(colors.accentViolet, start, corner, strokeBoldPx, cap = StrokeCap.Round)
-                            drawLine(colors.accentViolet, corner, end, strokeBoldPx, cap = StrokeCap.Round)
-                            drawCircle(colors.accentViolet, radius = w * 0.1f, center = start)
-                            drawCircle(colors.accentViolet, radius = w * 0.1f, center = end)
+                    onDrawBehind {
+                        drawRoundRect(
+                            color = colors.bgSurfaceAlt,
+                            topLeft = Offset.Zero,
+                            size = this.size,
+                            cornerRadius = tileRadius,
+                        )
+
+                        when (variant) {
+                            VariantKind.Classic -> {
+                                drawRoundRect(
+                                    color = colors.inkPrimary,
+                                    topLeft = Offset(pad, pad),
+                                    size = Size(innerW, innerH),
+                                    cornerRadius = innerRadius,
+                                    style = boldStroke,
+                                )
+                                for (i in 1..2) {
+                                    val x = pad + innerW * (i / 3f)
+                                    val y = pad + innerH * (i / 3f)
+                                    drawLine(colors.inkSecondary, Offset(x, pad), Offset(x, pad + innerH), strokeThinPx)
+                                    drawLine(colors.inkSecondary, Offset(pad, y), Offset(pad + innerW, y), strokeThinPx)
+                                }
+                            }
+
+                            VariantKind.Diagonal -> {
+                                drawLine(
+                                    color = colors.accentGold,
+                                    start = Offset(pad + strokeThinPx, pad + strokeThinPx),
+                                    end = Offset(pad + innerW - strokeThinPx, pad + innerH - strokeThinPx),
+                                    strokeWidth = strokeBoldPx,
+                                    cap = StrokeCap.Round,
+                                )
+                                drawLine(
+                                    color = colors.accentGold,
+                                    start = Offset(pad + innerW - strokeThinPx, pad + strokeThinPx),
+                                    end = Offset(pad + strokeThinPx, pad + innerH - strokeThinPx),
+                                    strokeWidth = strokeBoldPx,
+                                    cap = StrokeCap.Round,
+                                )
+                                drawRoundRect(
+                                    color = colors.inkPrimary,
+                                    topLeft = Offset(pad, pad),
+                                    size = Size(innerW, innerH),
+                                    cornerRadius = innerRadius,
+                                    style = thinStroke,
+                                )
+                            }
+
+                            VariantKind.Killer -> {
+                                drawRoundRect(
+                                    color = colors.accentCrimson,
+                                    topLeft = Offset(pad, pad),
+                                    size = Size(innerW, innerH),
+                                    cornerRadius = innerRadius,
+                                    style = killerStroke ?: boldStroke,
+                                )
+                                drawCircle(
+                                    color = colors.accentCrimson,
+                                    radius = w * 0.11f,
+                                    center = Offset(pad + innerW * 0.34f, pad + innerH * 0.34f),
+                                )
+                            }
+
+                            VariantKind.Jigsaw -> {
+                                val third = innerW / 3f
+                                drawRect(
+                                    color = colors.jigsawPalette[0].copy(alpha = 0.65f),
+                                    topLeft = Offset(pad, pad),
+                                    size = Size(third * 2f, third),
+                                )
+                                drawRect(
+                                    color = colors.jigsawPalette[1].copy(alpha = 0.65f),
+                                    topLeft = Offset(pad + third, pad + third),
+                                    size = Size(third * 2f, third * 2f),
+                                )
+                                if (jigsawStepPath != null) {
+                                    drawPath(jigsawStepPath, color = colors.inkPrimary, style = boldStroke)
+                                }
+                                drawRoundRect(
+                                    color = colors.inkPrimary,
+                                    topLeft = Offset(pad, pad),
+                                    size = Size(innerW, innerH),
+                                    cornerRadius = innerRadius,
+                                    style = thinStroke,
+                                )
+                            }
+
+                            VariantKind.AntiKnight -> {
+                                drawRoundRect(
+                                    color = colors.inkSecondary.copy(alpha = 0.6f),
+                                    topLeft = Offset(pad, pad),
+                                    size = Size(innerW, innerH),
+                                    cornerRadius = innerRadius,
+                                    style = thinStroke,
+                                )
+                                val start = Offset(pad + innerW * 0.25f, pad + innerH * 0.75f)
+                                val corner = Offset(pad + innerW * 0.25f, pad + innerH * 0.28f)
+                                val end = Offset(pad + innerW * 0.72f, pad + innerH * 0.28f)
+                                drawLine(colors.accentViolet, start, corner, strokeBoldPx, cap = StrokeCap.Round)
+                                drawLine(colors.accentViolet, corner, end, strokeBoldPx, cap = StrokeCap.Round)
+                                drawCircle(colors.accentViolet, radius = w * 0.1f, center = start)
+                                drawCircle(colors.accentViolet, radius = w * 0.1f, center = end)
+                            }
                         }
                     }
-                }
-            },
+                },
     )
 }

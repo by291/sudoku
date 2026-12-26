@@ -74,6 +74,7 @@ fun LessonDetailScreen(
     lessonId: String,
     onNavigateBack: () -> Unit,
     onOpenNextLesson: (String) -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: LessonDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -86,10 +87,11 @@ fun LessonDetailScreen(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.bgCanvas)
-            .safeDrawingPadding(),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(colors.bgCanvas)
+                .safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         val lesson = uiState.lesson
@@ -101,18 +103,20 @@ fun LessonDetailScreen(
         }
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 720.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 720.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Top bar
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -148,18 +152,20 @@ fun LessonDetailScreen(
                         imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = "已掌握",
                         tint = colors.accentJade,
-                        modifier = Modifier
-                            .padding(end = 10.dp)
-                            .size(20.dp),
+                        modifier =
+                            Modifier
+                                .padding(end = 10.dp)
+                                .size(20.dp),
                     )
                 }
             }
 
             // Demo / Drill mode switcher
             SingleChoiceSegmentedButtonRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
             ) {
                 SegmentedButton(
                     shape = SegmentedButtonDefaults.itemShape(0, 2),
@@ -197,10 +203,11 @@ fun LessonDetailScreen(
                         viewModel.onSelectDrillCell(cell)
                     }
                 },
-                modifier = Modifier
-                    .padding(horizontal = 14.dp)
-                    .widthIn(max = 460.dp)
-                    .align(Alignment.CenterHorizontally),
+                modifier =
+                    Modifier
+                        .padding(horizontal = 14.dp)
+                        .widthIn(max = 460.dp)
+                        .align(Alignment.CenterHorizontally),
             )
 
             // Mode-specific interactive panel below the board
@@ -257,19 +264,21 @@ private fun DemoPanel(
     val shape = RoundedCornerShape(14.dp)
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         // Current step explanation card
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(colors.bgSurface)
-                .border(1.dp, colors.borderSubtle, shape)
-                .padding(14.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(colors.bgSurface)
+                    .border(1.dp, colors.borderSubtle, shape)
+                    .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
@@ -331,12 +340,13 @@ private fun DemoPanel(
 
         // Collapsible Core Idea / When To Use / Mnemonic reference card
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(colors.bgSurfaceAlt)
-                .clickable(onClick = onToggleNotes)
-                .padding(12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(colors.bgSurfaceAlt)
+                    .clickable(onClick = onToggleNotes)
+                    .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
@@ -386,19 +396,21 @@ private fun DrillPanel(
     val shape = RoundedCornerShape(14.dp)
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (uiState.drillSolved) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .background(colors.accentJadeSoft)
-                    .border(1.dp, colors.accentJade.copy(alpha = 0.45f), shape)
-                    .padding(14.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(shape)
+                        .background(colors.accentJadeSoft)
+                        .border(1.dp, colors.accentJade.copy(alpha = 0.45f), shape)
+                        .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
@@ -437,12 +449,13 @@ private fun DrillPanel(
 
         // Prompt banner
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(colors.bgSurface)
-                .border(1.dp, colors.borderSubtle, shape)
-                .padding(14.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(colors.bgSurface)
+                    .border(1.dp, colors.borderSubtle, shape)
+                    .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             NineGridBadge(
@@ -492,9 +505,10 @@ private fun DrillPanel(
                         FilledTonalButton(
                             onClick = { onSubmitAction(selected, d) },
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                            modifier = Modifier
-                                .widthIn(min = 68.dp)
-                                .height(46.dp),
+                            modifier =
+                                Modifier
+                                    .widthIn(min = 68.dp)
+                                    .height(46.dp),
                         ) {
                             Text(text = "删 $d", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
@@ -513,13 +527,14 @@ private fun DrillPanel(
                 ) {
                     for (d in 1..9) {
                         Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.bgSurface)
-                                .border(1.dp, colors.borderSubtle, RoundedCornerShape(10.dp))
-                                .clickable { onSubmitAction(selected, d) },
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.bgSurface)
+                                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(10.dp))
+                                    .clickable { onSubmitAction(selected, d) },
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(

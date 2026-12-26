@@ -97,211 +97,229 @@ fun SudokuBoard(
     var boardSizePx by remember { mutableIntStateOf(0) }
 
     // Precompute the 81-entry exclusion peer table once per puzzle geometry.
-    val peerTable = remember(variant, regions, cages, readOnly) {
-        if (readOnly) null else BoardGeometry.buildPeerTable(variant, regions, cages)
-    }
+    val peerTable =
+        remember(variant, regions, cages, readOnly) {
+            if (readOnly) null else BoardGeometry.buildPeerTable(variant, regions, cages)
+        }
 
     // Flat 81-element lookup flags for active peer & knight-peer highlights (zero Set churn).
-    val selectedPeerFlags = remember(peerTable, selectedCell, readOnly) {
-        BooleanArray(81).also { flags ->
-            if (!readOnly && peerTable != null && selectedCell != null && selectedCell in 0..80) {
-                for (peer in peerTable[selectedCell]) {
-                    flags[peer] = true
-                }
-            }
-        }
-    }
-
-    val knightPeerFlags = remember(variant, selectedCell, readOnly) {
-        if (readOnly || variant != VariantKind.AntiKnight || selectedCell == null || selectedCell !in 0..80) {
-            null
-        } else {
+    val selectedPeerFlags =
+        remember(peerTable, selectedCell, readOnly) {
             BooleanArray(81).also { flags ->
-                for (kp in BoardGeometry.KNIGHT_PEER_TABLE[selectedCell]) {
-                    flags[kp] = true
+                if (!readOnly && peerTable != null && selectedCell != null && selectedCell in 0..80) {
+                    for (peer in peerTable[selectedCell]) {
+                        flags[peer] = true
+                    }
                 }
             }
         }
-    }
 
-    val activeSameDigit = remember(selectedCell, values, highlightedDigit, readOnly) {
-        if (readOnly) {
-            null
-        } else {
-            highlightedDigit
-                ?: selectedCell?.let { idx -> values.getOrElse(idx) { 0 }.takeIf { it in 1..9 } }
-        }
-    }
-
-    val jigsawEdges = remember(variant, regions) {
-        if (variant == VariantKind.Jigsaw && regions != null && regions.size == 81) {
-            BoardGeometryLayout.jigsawInteriorEdges(regions)
-        } else {
-            emptySet()
-        }
-    }
-
-    val killerCageData = remember(variant, cages) {
-        if (variant == VariantKind.Killer) {
-            cages.map { cage ->
-                CachedKillerCage(
-                    cage = cage,
-                    anchorCell = cage.cells.minOrNull() ?: -1,
-                    borders = BoardGeometryLayout.killerCageBorders(cage),
-                )
+    val knightPeerFlags =
+        remember(variant, selectedCell, readOnly) {
+            if (readOnly || variant != VariantKind.AntiKnight || selectedCell == null || selectedCell !in 0..80) {
+                null
+            } else {
+                BooleanArray(81).also { flags ->
+                    for (kp in BoardGeometry.KNIGHT_PEER_TABLE[selectedCell]) {
+                        flags[kp] = true
+                    }
+                }
             }
-        } else {
-            emptyList()
         }
-    }
+
+    val activeSameDigit =
+        remember(selectedCell, values, highlightedDigit, readOnly) {
+            if (readOnly) {
+                null
+            } else {
+                highlightedDigit
+                    ?: selectedCell?.let { idx -> values.getOrElse(idx) { 0 }.takeIf { it in 1..9 } }
+            }
+        }
+
+    val jigsawEdges =
+        remember(variant, regions) {
+            if (variant == VariantKind.Jigsaw && regions != null && regions.size == 81) {
+                BoardGeometryLayout.jigsawInteriorEdges(regions)
+            } else {
+                emptySet()
+            }
+        }
+
+    val killerCageData =
+        remember(variant, cages) {
+            if (variant == VariantKind.Killer) {
+                cages.map { cage ->
+                    CachedKillerCage(
+                        cage = cage,
+                        anchorCell = cage.cells.minOrNull() ?: -1,
+                        borders = BoardGeometryLayout.killerCageBorders(cage),
+                    )
+                }
+            } else {
+                emptyList()
+            }
+        }
 
     val valuesArray = remember(values) { IntArray(81) { values.getOrElse(it) { 0 } } }
 
     // Evaluate Killer cage violations once per `values` edit rather than inside `onDraw`.
-    val killerViolatedFlags = remember(killerCageData, valuesArray, readOnly) {
-        if (readOnly || killerCageData.isEmpty()) {
-            null
-        } else {
-            BooleanArray(killerCageData.size) { idx ->
-                BoardGeometryLayout.isKillerCageViolated(killerCageData[idx].cage, valuesArray)
+    val killerViolatedFlags =
+        remember(killerCageData, valuesArray, readOnly) {
+            if (readOnly || killerCageData.isEmpty()) {
+                null
+            } else {
+                BooleanArray(killerCageData.size) { idx ->
+                    BoardGeometryLayout.isKillerCageViolated(killerCageData[idx].cage, valuesArray)
+                }
             }
         }
-    }
 
-    val candidateHighlightMap = remember(overlay) {
-        overlay?.highlightCandidates
-            ?.associateBy { (it.cell shl 4) or it.digit }
-            .orEmpty()
-    }
+    val candidateHighlightMap =
+        remember(overlay) {
+            overlay
+                ?.highlightCandidates
+                ?.associateBy { (it.cell shl 4) or it.digit }
+                .orEmpty()
+        }
     val hasCandidateHighlights = candidateHighlightMap.isNotEmpty()
 
     val boardShape = RoundedCornerShape(if (readOnly) 6.dp else 8.dp)
     val outerBorderWidth = if (readOnly) 1.5.dp else 2.2.dp
 
-    val a11yDescription = remember(variant, selectedCell, values, conflicts, readOnly) {
-        if (readOnly) {
-            "${VariantMetaCatalog.meta(variant).name}预览棋盘"
-        } else if (selectedCell != null) {
-            val row = selectedCell / 9 + 1
-            val col = selectedCell % 9 + 1
-            val v = values.getOrElse(selectedCell) { 0 }
-            val state = when {
-                v == 0 -> "空格"
-                selectedCell in conflicts -> "数字 $v，存在冲突"
-                else -> "数字 $v"
+    val a11yDescription =
+        remember(variant, selectedCell, values, conflicts, readOnly) {
+            if (readOnly) {
+                "${VariantMetaCatalog.meta(variant).name}预览棋盘"
+            } else if (selectedCell != null) {
+                val row = selectedCell / 9 + 1
+                val col = selectedCell % 9 + 1
+                val v = values.getOrElse(selectedCell) { 0 }
+                val state =
+                    when {
+                        v == 0 -> "空格"
+                        selectedCell in conflicts -> "数字 $v，存在冲突"
+                        else -> "数字 $v"
+                    }
+                "${VariantMetaCatalog.meta(variant).name}棋盘，当前选中第 $row 行第 $col 列，$state"
+            } else {
+                "${VariantMetaCatalog.meta(variant).name}棋盘"
             }
-            "${VariantMetaCatalog.meta(variant).name}棋盘，当前选中第 $row 行第 $col 列，$state"
-        } else {
-            "${VariantMetaCatalog.meta(variant).name}棋盘"
         }
-    }
 
     // Single unified gesture handler: selects immediately on pointer-down (zero UP delay) and
     // smoothly tracks drag-scrubbing across cells without invoking double gesture arenas.
-    val touchModifier = if (readOnly) {
-        Modifier
-    } else {
-        Modifier.pointerInput(Unit) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                var lastCell = BoardGeometryLayout.pixelToCell(
-                    x = down.position.x,
-                    y = down.position.y,
-                    boardSizePx = size.width.toFloat(),
-                )
-                if (lastCell != null) {
-                    latestOnSelectCell(lastCell)
-                }
+    val touchModifier =
+        if (readOnly) {
+            Modifier
+        } else {
+            Modifier.pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var lastCell =
+                        BoardGeometryLayout.pixelToCell(
+                            x = down.position.x,
+                            y = down.position.y,
+                            boardSizePx = size.width.toFloat(),
+                        )
+                    if (lastCell != null) {
+                        latestOnSelectCell(lastCell)
+                    }
 
-                while (true) {
-                    val event = awaitPointerEvent()
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) break
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
 
-                    val currentCell = BoardGeometryLayout.pixelToCell(
-                        x = change.position.x,
-                        y = change.position.y,
-                        boardSizePx = size.width.toFloat(),
-                    )
-                    if (currentCell != null && currentCell != lastCell) {
-                        lastCell = currentCell
-                        latestOnSelectCell(currentCell)
+                        val currentCell =
+                            BoardGeometryLayout.pixelToCell(
+                                x = change.position.x,
+                                y = change.position.y,
+                                boardSizePx = size.width.toFloat(),
+                            )
+                        if (currentCell != null && currentCell != lastCell) {
+                            lastCell = currentCell
+                            latestOnSelectCell(currentCell)
+                        }
                     }
                 }
             }
         }
-    }
 
     val cellPx = if (boardSizePx > 0) boardSizePx / 9f else 0f
 
     // Pre-measure digits (1..9) and distinct Killer sums once per size/theme; highlight tones are
     // measured lazily only when an active hint/Academy overlay requests them.
-    val glyphAtlas = remember(
-        boardSizePx,
-        density.density,
-        density.fontScale,
-        colors,
-        readOnly,
-        variant,
-        cages,
-        hasCandidateHighlights,
-    ) {
-        if (cellPx <= 0f) {
-            null
-        } else {
-            buildBoardGlyphAtlas(
-                cellPx = cellPx,
-                density = density.density,
-                fontScale = density.fontScale,
-                colors = colors,
-                textMeasurer = textMeasurer,
-                readOnly = readOnly,
-                killerSums = if (variant == VariantKind.Killer) cages.map { it.sum }.distinct() else emptyList(),
-                includeCandidateHighlights = hasCandidateHighlights,
-            )
+    val glyphAtlas =
+        remember(
+            boardSizePx,
+            density.density,
+            density.fontScale,
+            colors,
+            readOnly,
+            variant,
+            cages,
+            hasCandidateHighlights,
+        ) {
+            if (cellPx <= 0f) {
+                null
+            } else {
+                buildBoardGlyphAtlas(
+                    cellPx = cellPx,
+                    density = density.density,
+                    fontScale = density.fontScale,
+                    colors = colors,
+                    textMeasurer = textMeasurer,
+                    readOnly = readOnly,
+                    killerSums = if (variant == VariantKind.Killer) cages.map { it.sum }.distinct() else emptyList(),
+                    includeCandidateHighlights = hasCandidateHighlights,
+                )
+            }
         }
-    }
 
     // Pre-build batched Killer cage Paths per cage once per geometry/size (zero drawLine loops).
-    val killerCagePaths = remember(killerCageData, boardSizePx) {
-        if (cellPx <= 0f || killerCageData.isEmpty()) {
-            emptyList()
-        } else {
-            val inset = (cellPx * 0.1f).coerceAtLeast(2f)
-            killerCageData.map { item -> buildKillerCagePath(item.borders, cellPx, inset) }
+    val killerCagePaths =
+        remember(killerCageData, boardSizePx) {
+            if (cellPx <= 0f || killerCageData.isEmpty()) {
+                emptyList()
+            } else {
+                val inset = (cellPx * 0.1f).coerceAtLeast(2f)
+                killerCageData.map { item -> buildKillerCagePath(item.borders, cellPx, inset) }
+            }
         }
-    }
 
     // Pre-build vector chain-link Paths once per overlay/size (zero native Path allocation in onDraw).
-    val cachedChainLinks = remember(overlay?.links, boardSizePx) {
-        val links = overlay?.links
-        if (cellPx <= 0f || links.isNullOrEmpty()) {
-            emptyList()
-        } else {
-            buildCachedChainLinks(links, cellPx)
+    val cachedChainLinks =
+        remember(overlay?.links, boardSizePx) {
+            val links = overlay?.links
+            if (cellPx <= 0f || links.isNullOrEmpty()) {
+                emptyList()
+            } else {
+                buildCachedChainLinks(links, cellPx)
+            }
         }
-    }
 
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .onSizeChanged { measured ->
-                val minSide = minOf(measured.width, measured.height)
-                if (minSide > 0 && minSide != boardSizePx) {
-                    boardSizePx = minSide
-                }
-            }
-            .shadow(elevation = if (readOnly) 2.dp else 6.dp, shape = boardShape, clip = false)
-            .clip(boardShape)
-            .border(width = outerBorderWidth, color = colors.gridThick, shape = boardShape)
-            .semantics { contentDescription = a11yDescription }
-            .then(touchModifier),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .onSizeChanged { measured ->
+                    val minSide = minOf(measured.width, measured.height)
+                    if (minSide > 0 && minSide != boardSizePx) {
+                        boardSizePx = minSide
+                    }
+                }.shadow(elevation = if (readOnly) 2.dp else 6.dp, shape = boardShape, clip = false)
+                .clip(boardShape)
+                .border(width = outerBorderWidth, color = colors.gridThick, shape = boardShape)
+                .semantics { contentDescription = a11yDescription }
+                .then(touchModifier),
     ) {
         Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {},
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {},
         ) {
             val drawBoardPx = size.minDimension
             val drawCellPx = drawBoardPx / 9f
@@ -435,14 +453,19 @@ private fun buildBoardGlyphAtlas(
     val noteFontSp = ((cellPx / spScale) * 0.23f).coerceIn(6f, 11f).sp
     val sumFontSp = ((cellPx / spScale) * 0.22f).coerceIn(6.5f, 10.5f).sp
 
-    fun measureDigits(color: Color, fontSize: TextUnit, weight: FontWeight): Array<TextLayoutResult> {
-        val style = TextStyle(
-            color = color,
-            fontSize = fontSize,
-            fontWeight = weight,
-            fontFamily = FontFamily.SansSerif,
-            fontFeatureSettings = "tnum",
-        )
+    fun measureDigits(
+        color: Color,
+        fontSize: TextUnit,
+        weight: FontWeight,
+    ): Array<TextLayoutResult> {
+        val style =
+            TextStyle(
+                color = color,
+                fontSize = fontSize,
+                fontWeight = weight,
+                fontFamily = FontFamily.SansSerif,
+                fontFeatureSettings = "tnum",
+            )
         return Array(9) { idx ->
             textMeasurer.measure((idx + 1).toString(), style = style)
         }
@@ -452,35 +475,38 @@ private fun buildBoardGlyphAtlas(
     val userDigits = measureDigits(colors.inkUser, digitFontSp, FontWeight.Medium)
     val errorDigits = measureDigits(colors.accentCrimson, digitFontSp, FontWeight.Medium)
 
-    val noteDigits = if (readOnly) {
-        givenDigits
-    } else {
-        measureDigits(colors.inkNote, noteFontSp, FontWeight.Medium)
-    }
+    val noteDigits =
+        if (readOnly) {
+            givenDigits
+        } else {
+            measureDigits(colors.inkNote, noteFontSp, FontWeight.Medium)
+        }
 
     // Measure 45 candidate-highlight glyphs lazily only when an overlay actually uses them.
-    val noteHighlightDigits = if (readOnly || !includeCandidateHighlights) {
-        emptyMap()
-    } else {
-        mapOf(
-            CandidateTone.Eliminate to measureDigits(colors.accentCrimson, noteFontSp, FontWeight.Bold),
-            CandidateTone.Answer to measureDigits(colors.accentJade, noteFontSp, FontWeight.Bold),
-            CandidateTone.Target to measureDigits(colors.accentJade, noteFontSp, FontWeight.Bold),
-            CandidateTone.Strong to measureDigits(colors.accentGold, noteFontSp, FontWeight.Bold),
-            CandidateTone.Focus to measureDigits(colors.accentPrimary, noteFontSp, FontWeight.Bold),
-        )
-    }
+    val noteHighlightDigits =
+        if (readOnly || !includeCandidateHighlights) {
+            emptyMap()
+        } else {
+            mapOf(
+                CandidateTone.Eliminate to measureDigits(colors.accentCrimson, noteFontSp, FontWeight.Bold),
+                CandidateTone.Answer to measureDigits(colors.accentJade, noteFontSp, FontWeight.Bold),
+                CandidateTone.Target to measureDigits(colors.accentJade, noteFontSp, FontWeight.Bold),
+                CandidateTone.Strong to measureDigits(colors.accentGold, noteFontSp, FontWeight.Bold),
+                CandidateTone.Focus to measureDigits(colors.accentPrimary, noteFontSp, FontWeight.Bold),
+            )
+        }
 
     val killerNormalSums = HashMap<Int, TextLayoutResult>(killerSums.size)
     val killerErrorSums = HashMap<Int, TextLayoutResult>(killerSums.size)
     if (killerSums.isNotEmpty() && cellPx >= 18f) {
-        val normalStyle = TextStyle(
-            color = colors.killerSumInk,
-            fontSize = sumFontSp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.SansSerif,
-            fontFeatureSettings = "tnum",
-        )
+        val normalStyle =
+            TextStyle(
+                color = colors.killerSumInk,
+                fontSize = sumFontSp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.SansSerif,
+                fontFeatureSettings = "tnum",
+            )
         val errorStyle = normalStyle.copy(color = colors.accentCrimson)
         for (sum in killerSums) {
             val label = sum.toString()
@@ -502,16 +528,18 @@ private fun buildBoardGlyphAtlas(
         noteHighlightDigits = noteHighlightDigits,
         killerNormalSums = killerNormalSums,
         killerErrorSums = killerErrorSums,
-        killerStroke = Stroke(
-            width = killerStrokePx,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dashLen, gapLen)),
-        ),
+        killerStroke =
+            Stroke(
+                width = killerStrokePx,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(dashLen, gapLen)),
+            ),
         chainStrongStroke = Stroke(width = chainStrokePx, cap = StrokeCap.Round),
-        chainWeakStroke = Stroke(
-            width = chainStrokePx,
-            cap = StrokeCap.Round,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)),
-        ),
+        chainWeakStroke =
+            Stroke(
+                width = chainStrokePx,
+                cap = StrokeCap.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)),
+            ),
     )
 }
 
@@ -519,84 +547,89 @@ private fun buildKillerCagePath(
     borders: Map<Int, BoardGeometryLayout.CellPerimeter>,
     cellPx: Float,
     inset: Float,
-): Path = Path().apply {
-    for ((cell, sides) in borders) {
-        val r = cell / 9
-        val c = cell % 9
-        val left = c * cellPx
-        val top = r * cellPx
-        val right = left + cellPx
-        val bottom = top + cellPx
+): Path =
+    Path().apply {
+        for ((cell, sides) in borders) {
+            val r = cell / 9
+            val c = cell % 9
+            val left = c * cellPx
+            val top = r * cellPx
+            val right = left + cellPx
+            val bottom = top + cellPx
 
-        val inL = if (sides.left) left + inset else left
-        val inR = if (sides.right) right - inset else right
-        val inT = if (sides.top) top + inset else top
-        val inB = if (sides.bottom) bottom - inset else bottom
+            val inL = if (sides.left) left + inset else left
+            val inR = if (sides.right) right - inset else right
+            val inT = if (sides.top) top + inset else top
+            val inB = if (sides.bottom) bottom - inset else bottom
 
-        if (sides.top) {
-            moveTo(inL, inT)
-            lineTo(inR, inT)
-        }
-        if (sides.bottom) {
-            moveTo(inL, inB)
-            lineTo(inR, inB)
-        }
-        if (sides.left) {
-            moveTo(inL, inT)
-            lineTo(inL, inB)
-        }
-        if (sides.right) {
-            moveTo(inR, inT)
-            lineTo(inR, inB)
+            if (sides.top) {
+                moveTo(inL, inT)
+                lineTo(inR, inT)
+            }
+            if (sides.bottom) {
+                moveTo(inL, inB)
+                lineTo(inR, inB)
+            }
+            if (sides.left) {
+                moveTo(inL, inT)
+                lineTo(inL, inB)
+            }
+            if (sides.right) {
+                moveTo(inR, inT)
+                lineTo(inR, inB)
+            }
         }
     }
-}
 
 private fun buildCachedChainLinks(
     links: List<ChainLink>,
     cellPx: Float,
-): List<CachedChainLink> = buildList(links.size) {
-    for ((index, link) in links.withIndex()) {
-        val start = anchorPoint(link.fromCell, link.fromDigit, cellPx)
-        val end = anchorPoint(link.toCell, link.toDigit, cellPx)
-        val dx = end.x - start.x
-        val dy = end.y - start.y
-        val dist = hypot(dx, dy)
-        if (dist < 4f) continue
+): List<CachedChainLink> =
+    buildList(links.size) {
+        for ((index, link) in links.withIndex()) {
+            val start = anchorPoint(link.fromCell, link.fromDigit, cellPx)
+            val end = anchorPoint(link.toCell, link.toDigit, cellPx)
+            val dx = end.x - start.x
+            val dy = end.y - start.y
+            val dist = hypot(dx, dy)
+            if (dist < 4f) continue
 
-        val curveSign = if (index % 2 == 0) 1f else -1f
-        val bend = (dist * 0.12f).coerceIn(6f, cellPx * 0.45f) * curveSign
-        val midX = (start.x + end.x) / 2f - (dy / dist) * bend
-        val midY = (start.y + end.y) / 2f + (dx / dist) * bend
+            val curveSign = if (index % 2 == 0) 1f else -1f
+            val bend = (dist * 0.12f).coerceIn(6f, cellPx * 0.45f) * curveSign
+            val midX = (start.x + end.x) / 2f - (dy / dist) * bend
+            val midY = (start.y + end.y) / 2f + (dx / dist) * bend
 
-        val path = Path().apply {
-            moveTo(start.x, start.y)
-            quadraticTo(midX, midY, end.x, end.y)
+            val path =
+                Path().apply {
+                    moveTo(start.x, start.y)
+                    quadraticTo(midX, midY, end.x, end.y)
+                }
+
+            val angle = atan2(end.y - midY, end.x - midX)
+            val headLen = (cellPx * 0.18f).coerceIn(6f, 11f)
+            val wing = 0.48f
+            val leftWing =
+                Offset(
+                    x = end.x - headLen * cos(angle - wing),
+                    y = end.y - headLen * sin(angle - wing),
+                )
+            val rightWing =
+                Offset(
+                    x = end.x - headLen * cos(angle + wing),
+                    y = end.y - headLen * sin(angle + wing),
+                )
+
+            add(
+                CachedChainLink(
+                    isStrong = link.style == ChainLinkStyle.Strong,
+                    path = path,
+                    end = end,
+                    leftWing = leftWing,
+                    rightWing = rightWing,
+                ),
+            )
         }
-
-        val angle = atan2(end.y - midY, end.x - midX)
-        val headLen = (cellPx * 0.18f).coerceIn(6f, 11f)
-        val wing = 0.48f
-        val leftWing = Offset(
-            x = end.x - headLen * cos(angle - wing),
-            y = end.y - headLen * sin(angle - wing),
-        )
-        val rightWing = Offset(
-            x = end.x - headLen * cos(angle + wing),
-            y = end.y - headLen * sin(angle + wing),
-        )
-
-        add(
-            CachedChainLink(
-                isStrong = link.style == ChainLinkStyle.Strong,
-                path = path,
-                end = end,
-                leftWing = leftWing,
-                rightWing = rightWing,
-            ),
-        )
     }
-}
 
 private fun DrawScope.drawVariantBackdrop(
     variant: VariantKind,
@@ -773,11 +806,12 @@ private fun DrawScope.drawKillerCages(
         val anchor = item.anchorCell
         if (anchor < 0) continue
 
-        val measured = if (violated) {
-            glyphAtlas.killerErrorSums[item.cage.sum]
-        } else {
-            glyphAtlas.killerNormalSums[item.cage.sum]
-        } ?: continue
+        val measured =
+            if (violated) {
+                glyphAtlas.killerErrorSums[item.cage.sum]
+            } else {
+                glyphAtlas.killerNormalSums[item.cage.sum]
+            } ?: continue
 
         val ar = anchor / 9
         val ac = anchor % 9
@@ -819,11 +853,12 @@ private fun DrawScope.drawDigitsAndNotes(
         if (value in 1..9) {
             val isGiven = givens.getOrElse(cell) { 0 } != 0
             val isError = !readOnly && (cell in conflicts || cell in wrongHintCells)
-            val measured = when {
-                isError -> glyphAtlas.errorDigits[value - 1]
-                isGiven -> glyphAtlas.givenDigits[value - 1]
-                else -> glyphAtlas.userDigits[value - 1]
-            }
+            val measured =
+                when {
+                    isError -> glyphAtlas.errorDigits[value - 1]
+                    isGiven -> glyphAtlas.givenDigits[value - 1]
+                    else -> glyphAtlas.userDigits[value - 1]
+                }
             val x = cellLeft + (cellPx - measured.size.width) / 2f
             val y = cellTop + (cellPx - measured.size.height) / 2f
             drawText(measured, topLeft = Offset(x, y))
@@ -842,12 +877,13 @@ private fun DrawScope.drawDigitsAndNotes(
                 val highlight = candidateHighlights[(cell shl 4) or d]
 
                 if (highlight != null) {
-                    val pillBg = when (highlight.tone) {
-                        CandidateTone.Eliminate -> colors.accentCrimsonSoft
-                        CandidateTone.Answer, CandidateTone.Target -> colors.accentJadeSoft
-                        CandidateTone.Strong -> colors.accentGoldSoft
-                        CandidateTone.Focus -> colors.accentPrimarySoft
-                    }
+                    val pillBg =
+                        when (highlight.tone) {
+                            CandidateTone.Eliminate -> colors.accentCrimsonSoft
+                            CandidateTone.Answer, CandidateTone.Target -> colors.accentJadeSoft
+                            CandidateTone.Strong -> colors.accentGoldSoft
+                            CandidateTone.Focus -> colors.accentPrimarySoft
+                        }
                     drawCircle(
                         color = pillBg,
                         radius = subCell * 0.44f,
@@ -855,9 +891,10 @@ private fun DrawScope.drawDigitsAndNotes(
                     )
                 }
 
-                val measured = highlight
-                    ?.let { glyphAtlas.noteHighlightDigits[it.tone]?.get(d - 1) }
-                    ?: glyphAtlas.noteDigits[d - 1]
+                val measured =
+                    highlight
+                        ?.let { glyphAtlas.noteHighlightDigits[it.tone]?.get(d - 1) }
+                        ?: glyphAtlas.noteDigits[d - 1]
 
                 drawText(
                     textLayoutResult = measured,
@@ -901,7 +938,11 @@ private fun DrawScope.drawCachedChainLinks(
     }
 }
 
-private fun anchorPoint(cell: Int, digit: Int?, cellPx: Float): Offset {
+private fun anchorPoint(
+    cell: Int,
+    digit: Int?,
+    cellPx: Float,
+): Offset {
     val r = cell / 9
     val c = cell % 9
     if (digit == null || digit !in 1..9) {

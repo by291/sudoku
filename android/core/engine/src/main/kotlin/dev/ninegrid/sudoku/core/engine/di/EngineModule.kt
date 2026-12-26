@@ -7,11 +7,11 @@ import dagger.hilt.components.SingletonComponent
 import dev.ninegrid.sudoku.core.engine.RustSudokuEngine
 import dev.ninegrid.sudoku.core.engine.SudokuEngine
 import dev.ninegrid.sudoku.core.engine.UniffiSudokuGateway
-import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import javax.inject.Singleton
 
 /**
  * Hilt DI module wiring the singleton [RustSudokuEngine] backed by strongly-typed UniFFI bindings.
@@ -19,7 +19,6 @@ import kotlinx.coroutines.SupervisorJob
 @Module
 @InstallIn(SingletonComponent::class)
 object EngineModule {
-
     @OptIn(ExperimentalCoroutinesApi::class)
     @Provides
     @Singleton

@@ -31,19 +31,20 @@ import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 @Composable
 fun PreferencesBottomSheet(
     preferences: UserPreferences,
-    onSetThemeMode: (ThemeMode) -> Unit,
-    onSetHapticsEnabled: (Boolean) -> Unit,
-    onSetKeepScreenOn: (Boolean) -> Unit,
-    onSetConflictHighlightEnabled: (Boolean) -> Unit,
-    onSetDigitLockEnabled: (Boolean) -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onHapticsChange: (Boolean) -> Unit,
+    onKeepScreenOnChange: (Boolean) -> Unit,
+    onConflictHighlightChange: (Boolean) -> Unit,
+    onDigitLockChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = LocalPaperInkColors.current
-    val themeOptions = listOf(
-        ThemeMode.System to "跟随系统",
-        ThemeMode.Light to "暖纸浅色",
-        ThemeMode.Dark to "深墨护眼",
-    )
+    val themeOptions =
+        listOf(
+            ThemeMode.System to "跟随系统",
+            ThemeMode.Light to "暖纸浅色",
+            ThemeMode.Dark to "深墨护眼",
+        )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -51,10 +52,11 @@ fun PreferencesBottomSheet(
         containerColor = colors.bgSurface,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
@@ -71,7 +73,7 @@ fun PreferencesBottomSheet(
                         SegmentedButton(
                             shape = SegmentedButtonDefaults.itemShape(index, themeOptions.size),
                             selected = preferences.themeMode == mode,
-                            onClick = { onSetThemeMode(mode) },
+                            onClick = { onThemeModeChange(mode) },
                         ) {
                             Text(label, style = MaterialTheme.typography.labelMedium)
                         }
@@ -85,28 +87,28 @@ fun PreferencesBottomSheet(
                 title = "长按数字锁定连填",
                 subtitle = "长按数字键锁定后，直接点击多个空格即可连续填入",
                 checked = preferences.digitLockEnabled,
-                onCheckedChange = onSetDigitLockEnabled,
+                onCheckedChange = onDigitLockChange,
             )
 
             PreferenceToggleRow(
                 title = "实时规则冲突提示",
                 subtitle = "重复数字或杀手笼子超和时以朱砂色标记",
                 checked = preferences.conflictHighlightEnabled,
-                onCheckedChange = onSetConflictHighlightEnabled,
+                onCheckedChange = onConflictHighlightChange,
             )
 
             PreferenceToggleRow(
                 title = "分层触感反馈",
                 subtitle = "选格、落子、冲突与通关提供轻重有别的震动手感",
                 checked = preferences.hapticsEnabled,
-                onCheckedChange = onSetHapticsEnabled,
+                onCheckedChange = onHapticsChange,
             )
 
             PreferenceToggleRow(
                 title = "对局时保持屏幕常亮",
                 subtitle = "深度思考高难度残局时防止自动息屏",
                 checked = preferences.keepScreenOn,
-                onCheckedChange = onSetKeepScreenOn,
+                onCheckedChange = onKeepScreenOnChange,
             )
         }
     }

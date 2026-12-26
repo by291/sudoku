@@ -20,11 +20,11 @@ import dev.ninegrid.sudoku.core.data.db.RoomTransactionRunner
 import dev.ninegrid.sudoku.core.data.db.SessionDao
 import dev.ninegrid.sudoku.core.data.db.StatBucketDao
 import dev.ninegrid.sudoku.core.data.db.TransactionRunner
-import javax.inject.Qualifier
-import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import javax.inject.Qualifier
+import javax.inject.Singleton
 
 /**
  * Qualifier for an application-lifetime [CoroutineScope] used by fire-and-forget persistence
@@ -40,7 +40,6 @@ annotation class ApplicationScope
 @Module
 @InstallIn(SingletonComponent::class)
 object DataModule {
-
     private const val PREFERENCES_FILE_NAME = "ninegrid_preferences"
 
     @Provides
@@ -50,19 +49,19 @@ object DataModule {
 
     @Provides
     @Singleton
-    fun provideDatabase(@ApplicationContext context: Context): NineGridDatabase {
-        return Room.databaseBuilder(
-            context,
-            NineGridDatabase::class.java,
-            NineGridDatabase.DATABASE_NAME,
-        ).build()
-    }
+    fun provideDatabase(
+        @ApplicationContext context: Context,
+    ): NineGridDatabase =
+        Room
+            .databaseBuilder(
+                context,
+                NineGridDatabase::class.java,
+                NineGridDatabase.DATABASE_NAME,
+            ).build()
 
     @Provides
     @Singleton
-    fun provideTransactionRunner(database: NineGridDatabase): TransactionRunner {
-        return RoomTransactionRunner(database)
-    }
+    fun provideTransactionRunner(database: NineGridDatabase): TransactionRunner = RoomTransactionRunner(database)
 
     @Provides
     fun provideSessionDao(database: NineGridDatabase): SessionDao = database.sessionDao()
@@ -77,18 +76,17 @@ object DataModule {
     fun provideStatBucketDao(database: NineGridDatabase): StatBucketDao = database.statBucketDao()
 
     @Provides
-    fun provideDailyCompletionDao(database: NineGridDatabase): DailyCompletionDao =
-        database.dailyCompletionDao()
+    fun provideDailyCompletionDao(database: NineGridDatabase): DailyCompletionDao = database.dailyCompletionDao()
 
     @Provides
-    fun provideLessonProgressDao(database: NineGridDatabase): LessonProgressDao =
-        database.lessonProgressDao()
+    fun provideLessonProgressDao(database: NineGridDatabase): LessonProgressDao = database.lessonProgressDao()
 
     @Provides
     @Singleton
-    fun providePreferencesDataStore(@ApplicationContext context: Context): DataStore<Preferences> {
-        return PreferenceDataStoreFactory.create(
+    fun providePreferencesDataStore(
+        @ApplicationContext context: Context,
+    ): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create(
             produceFile = { context.preferencesDataStoreFile(PREFERENCES_FILE_NAME) },
         )
-    }
 }

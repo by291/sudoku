@@ -17,6 +17,9 @@ serializationJson = "1.13.0"
 jna = "5.17.0"
 junit = "4.13.2"
 turbine = "1.2.1"
+spotless = "8.12.0"
+ktlint = "1.8.0"
+composeRules = "0.5.6"
 
 [libraries]
 # Build-logic compile-only Gradle plugin APIs
@@ -78,6 +81,7 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 
 # Internal build-logic convention plugins
 ninegrid-android-application = { id = "ninegrid.android.application" }

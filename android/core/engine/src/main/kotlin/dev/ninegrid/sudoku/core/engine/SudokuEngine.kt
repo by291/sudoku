@@ -13,7 +13,6 @@ import java.time.LocalDate
  * Asynchronous coroutine facade over the native Rust `sudoku-core` engine.
  */
 interface SudokuEngine {
-
     /**
      * Generates a uniquely solvable puzzle for `(variant, difficulty)`.
      *
@@ -27,7 +26,10 @@ interface SudokuEngine {
     ): EngineResult<Puzzle>
 
     /** Computes a stateless logical hint for [currentBoard] against [puzzle]. */
-    suspend fun getHint(puzzle: Puzzle, currentBoard: List<Int>): EngineResult<Hint>
+    suspend fun getHint(
+        puzzle: Puzzle,
+        currentBoard: List<Int>,
+    ): EngineResult<Hint>
 
     /** Solves [board] under `(variant, regions, cages)` and reports `solutionCount` in `{0, 1, 2}`. */
     suspend fun solvePuzzle(
@@ -44,7 +46,10 @@ interface SudokuEngine {
      * Schedules a low-priority background pre-generation for `(variant, difficulty)` so the
      * player's next unseeded game starts with zero perceived wait.
      */
-    fun prefetch(variant: VariantKind, difficulty: Difficulty)
+    fun prefetch(
+        variant: VariantKind,
+        difficulty: Difficulty,
+    )
 
     /**
      * Invalidates any currently in-flight [generatePuzzle] request so its result is discarded

@@ -132,13 +132,14 @@ private fun ActionChipButton(
     val border = if (active) colors.accentPrimary else colors.borderSubtle
 
     Column(
-        modifier = modifier
-            .alpha(if (enabled) 1f else 0.42f)
-            .clip(shape)
-            .background(bg)
-            .border(1.dp, border, shape)
-            .clickable(enabled = enabled && !loading, onClick = onClick)
-            .padding(vertical = 8.dp),
+        modifier =
+            modifier
+                .alpha(if (enabled) 1f else 0.42f)
+                .clip(shape)
+                .background(bg)
+                .border(1.dp, border, shape)
+                .clickable(enabled = enabled && !loading, onClick = onClick)
+                .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -183,13 +184,14 @@ fun PlayNumpad(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalPaperInkColors.current
-    val counts = remember(values) {
-        IntArray(10).also { arr ->
-            for (v in values) {
-                if (v in 1..9) arr[v] += 1
+    val counts =
+        remember(values) {
+            IntArray(10).also { arr ->
+                for (v in values) {
+                    if (v in 1..9) arr[v] += 1
+                }
             }
         }
-    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -216,11 +218,12 @@ fun PlayNumpad(
         }
 
         if (digitLockEnabled) {
-            val hintCopy = if (lockedDigit != null) {
-                "已锁定数字 $lockedDigit · 直接点击棋盘空格即可连填，再点数字键解除"
-            } else {
-                "提示：长按任意数字键可锁定连填"
-            }
+            val hintCopy =
+                if (lockedDigit != null) {
+                    "已锁定数字 $lockedDigit · 直接点击棋盘空格即可连填，再点数字键解除"
+                } else {
+                    "提示：长按任意数字键可锁定连填"
+                }
             Text(
                 text = hintCopy,
                 style = MaterialTheme.typography.labelSmall,
@@ -251,37 +254,41 @@ private fun NumpadDigitKey(
     val isCompleted = remaining == 0
     val shape = RoundedCornerShape(12.dp)
 
-    val bg = when {
-        isLocked -> colors.accentPrimary
-        isCompleted -> colors.bgSurfaceAlt.copy(alpha = 0.65f)
-        else -> colors.bgSurface
-    }
-    val fg = when {
-        isLocked -> MaterialTheme.colorScheme.onPrimary
-        isCompleted -> colors.inkMuted
-        notesMode -> colors.inkSecondary
-        else -> colors.inkUser
-    }
-    val border = when {
-        isLocked -> colors.accentPrimary
-        else -> colors.borderSubtle
-    }
+    val bg =
+        when {
+            isLocked -> colors.accentPrimary
+            isCompleted -> colors.bgSurfaceAlt.copy(alpha = 0.65f)
+            else -> colors.bgSurface
+        }
+    val fg =
+        when {
+            isLocked -> MaterialTheme.colorScheme.onPrimary
+            isCompleted -> colors.inkMuted
+            notesMode -> colors.inkSecondary
+            else -> colors.inkUser
+        }
+    val border =
+        when {
+            isLocked -> colors.accentPrimary
+            else -> colors.borderSubtle
+        }
 
     Box(
-        modifier = modifier
-            .height(54.dp)
-            .clip(shape)
-            .background(bg)
-            .border(width = if (isLocked) 1.5.dp else 1.dp, color = border, shape = shape)
-            .combinedClickable(
-                enabled = enabled,
-                onClick = { onDigitTap(digit) },
-                onLongClick = {
-                    if (digitLockEnabled) {
-                        onDigitLongPress(digit)
-                    }
-                },
-            ),
+        modifier =
+            modifier
+                .height(54.dp)
+                .clip(shape)
+                .background(bg)
+                .border(width = if (isLocked) 1.5.dp else 1.dp, color = border, shape = shape)
+                .combinedClickable(
+                    enabled = enabled,
+                    onClick = { onDigitTap(digit) },
+                    onLongClick = {
+                        if (digitLockEnabled) {
+                            onDigitLongPress(digit)
+                        }
+                    },
+                ),
         contentAlignment = Alignment.Center,
     ) {
         if (isLocked) {
@@ -289,10 +296,11 @@ private fun NumpadDigitKey(
                 imageVector = Icons.Rounded.Lock,
                 contentDescription = "已锁定连填",
                 tint = fg.copy(alpha = 0.85f),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(3.dp)
-                    .size(10.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(3.dp)
+                        .size(10.dp),
             )
         }
 

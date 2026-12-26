@@ -34,8 +34,11 @@ interface NineGridHaptics {
 /** No-op haptic implementation used when haptics are disabled or inside Compose Previews. */
 object NoOpNineGridHaptics : NineGridHaptics {
     override fun tick() = Unit
+
     override fun click() = Unit
+
     override fun reject() = Unit
+
     override fun confirm() = Unit
 }
 
@@ -43,7 +46,6 @@ private class ViewNineGridHaptics(
     private val view: View,
     private val enabled: Boolean,
 ) : NineGridHaptics {
-
     override fun tick() {
         if (!enabled) return
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -51,31 +53,34 @@ private class ViewNineGridHaptics(
 
     override fun click() {
         if (!enabled) return
-        val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            HapticFeedbackConstants.KEYBOARD_PRESS
-        } else {
-            HapticFeedbackConstants.VIRTUAL_KEY
-        }
+        val constant =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                HapticFeedbackConstants.KEYBOARD_PRESS
+            } else {
+                HapticFeedbackConstants.VIRTUAL_KEY
+            }
         view.performHapticFeedback(constant)
     }
 
     override fun reject() {
         if (!enabled) return
-        val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            HapticFeedbackConstants.REJECT
-        } else {
-            HapticFeedbackConstants.LONG_PRESS
-        }
+        val constant =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                HapticFeedbackConstants.REJECT
+            } else {
+                HapticFeedbackConstants.LONG_PRESS
+            }
         view.performHapticFeedback(constant)
     }
 
     override fun confirm() {
         if (!enabled) return
-        val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            HapticFeedbackConstants.CONFIRM
-        } else {
-            HapticFeedbackConstants.LONG_PRESS
-        }
+        val constant =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                HapticFeedbackConstants.CONFIRM
+            } else {
+                HapticFeedbackConstants.LONG_PRESS
+            }
         view.performHapticFeedback(constant)
     }
 }

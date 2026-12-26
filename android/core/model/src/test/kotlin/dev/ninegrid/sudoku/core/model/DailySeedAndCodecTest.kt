@@ -1,12 +1,11 @@
 package dev.ninegrid.sudoku.core.model
 
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
 
 class DailySeedAndCodecTest {
-
     @Test
     fun `daily seed golden vectors match Rust sudoku-core and Web dailySeed`() {
         data class Vector(
@@ -16,11 +15,12 @@ class DailySeedAndCodecTest {
             val expectedKillerExpertSeed: Long,
         )
 
-        val vectors = listOf(
-            Vector("2026-01-01", VariantKind.Classic, 546_568_534_011_506L, 1_074_510_690_744_134L),
-            Vector("2026-12-25", VariantKind.Jigsaw, 872_957_899_932_383L, 387_408_187_757_268L),
-            Vector("2026-12-26", VariantKind.AntiKnight, 448_607_352_125_436L, 510_430_019_604_473L),
-        )
+        val vectors =
+            listOf(
+                Vector("2026-01-01", VariantKind.Classic, 546_568_534_011_506L, 1_074_510_690_744_134L),
+                Vector("2026-12-25", VariantKind.Jigsaw, 872_957_899_932_383L, 387_408_187_757_268L),
+                Vector("2026-12-26", VariantKind.AntiKnight, 448_607_352_125_436L, 510_430_019_604_473L),
+            )
 
         for (v in vectors) {
             val (variant, difficulty) = DailySeed.featuredVariant(v.date)

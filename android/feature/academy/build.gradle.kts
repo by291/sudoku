@@ -42,9 +42,10 @@ android {
 androidComponents {
     onVariants { variant ->
         val taskName = "sync${variant.name.replaceFirstChar { it.uppercaseChar() }}AcademyAssets"
-        val syncTask = tasks.register<SyncAcademyAssetsTask>(taskName) {
-            sourceFile.set(rootProject.layout.projectDirectory.file("../shared/academy/lessons.json"))
-        }
+        val syncTask =
+            tasks.register<SyncAcademyAssetsTask>(taskName) {
+                sourceFile.set(rootProject.layout.projectDirectory.file("../shared/academy/lessons.json"))
+            }
 
         variant.sources.assets?.addGeneratedSourceDirectory(
             syncTask,

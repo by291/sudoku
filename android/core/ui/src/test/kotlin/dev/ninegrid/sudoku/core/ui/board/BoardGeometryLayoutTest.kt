@@ -9,7 +9,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BoardGeometryLayoutTest {
-
     @Test
     fun `pixelToCell maps valid board coordinates and rejects out-of-bounds taps`() {
         val boardSize = 900f
@@ -32,14 +31,14 @@ class BoardGeometryLayoutTest {
         val cell0 = borders.getValue(0)
         assertTrue(cell0.top)
         assertTrue(cell0.left)
-        assertFalse(cell0.right)  // Shared with cell 1
+        assertFalse(cell0.right) // Shared with cell 1
         assertFalse(cell0.bottom) // Shared with cell 9
 
         val cell1 = borders.getValue(1)
         assertTrue(cell1.top)
         assertTrue(cell1.right)
         assertTrue(cell1.bottom)
-        assertFalse(cell1.left)   // Shared with cell 0
+        assertFalse(cell1.left) // Shared with cell 0
     }
 
     @Test
@@ -49,22 +48,25 @@ class BoardGeometryLayoutTest {
         val partialOk = IntArray(81).apply { this[0] = 3 }
         assertFalse(BoardGeometryLayout.isKillerCageViolated(cage, partialOk))
 
-        val duplicate = IntArray(81).apply {
-            this[0] = 4
-            this[1] = 4
-        }
+        val duplicate =
+            IntArray(81).apply {
+                this[0] = 4
+                this[1] = 4
+            }
         assertTrue(BoardGeometryLayout.isKillerCageViolated(cage, duplicate))
 
-        val overflow = IntArray(81).apply {
-            this[0] = 5
-            this[1] = 6
-        }
+        val overflow =
+            IntArray(81).apply {
+                this[0] = 5
+                this[1] = 6
+            }
         assertTrue(BoardGeometryLayout.isKillerCageViolated(cage, overflow))
 
-        val exactMatch = IntArray(81).apply {
-            this[0] = 3
-            this[1] = 5
-        }
+        val exactMatch =
+            IntArray(81).apply {
+                this[0] = 3
+                this[1] = 5
+            }
         assertFalse(BoardGeometryLayout.isKillerCageViolated(cage, exactMatch))
     }
 

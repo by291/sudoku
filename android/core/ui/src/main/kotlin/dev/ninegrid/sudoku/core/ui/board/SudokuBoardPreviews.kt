@@ -23,14 +23,16 @@ import dev.ninegrid.sudoku.core.ui.theme.NineGridTheme
 @Composable
 private fun PreviewClassicLightBoard() {
     NineGridTheme(themeMode = ThemeMode.Light) {
-        val notes = MutableList(81) { 0 }.apply {
-            this[3] = (1 shl 1) or (1 shl 5)
-            this[11] = (1 shl 1) or (1 shl 6)
-        }
+        val notes =
+            MutableList(81) { 0 }.apply {
+                this[3] = (1 shl 1) or (1 shl 5)
+                this[11] = (1 shl 1) or (1 shl 6)
+            }
         Box(
-            modifier = Modifier
-                .background(LocalPaperInkColors.current.bgCanvas)
-                .padding(16.dp),
+            modifier =
+                Modifier
+                    .background(LocalPaperInkColors.current.bgCanvas)
+                    .padding(16.dp),
         ) {
             SudokuBoard(
                 variant = VariantKind.Classic,
@@ -38,16 +40,19 @@ private fun PreviewClassicLightBoard() {
                 values = VariantMetaCatalog.SAMPLE_CLASSIC_BOARD,
                 notes = notes,
                 selectedCell = 40,
-                overlay = BoardOverlaySpec(
-                    highlightCells = mapOf(3 to CellHighlightTone.Focus, 11 to CellHighlightTone.Target),
-                    highlightCandidates = listOf(
-                        CandidateHighlight(cell = 3, digit = 2, tone = CandidateTone.Eliminate),
-                        CandidateHighlight(cell = 11, digit = 2, tone = CandidateTone.Target),
+                overlay =
+                    BoardOverlaySpec(
+                        highlightCells = mapOf(3 to CellHighlightTone.Focus, 11 to CellHighlightTone.Target),
+                        highlightCandidates =
+                            listOf(
+                                CandidateHighlight(cell = 3, digit = 2, tone = CandidateTone.Eliminate),
+                                CandidateHighlight(cell = 11, digit = 2, tone = CandidateTone.Target),
+                            ),
+                        links =
+                            listOf(
+                                ChainLink(3, 2, 11, 2, ChainLinkStyle.Strong),
+                            ),
                     ),
-                    links = listOf(
-                        ChainLink(3, 2, 11, 2, ChainLinkStyle.Strong),
-                    ),
-                ),
             )
         }
     }
@@ -58,9 +63,10 @@ private fun PreviewClassicLightBoard() {
 private fun PreviewKillerDarkBoard() {
     NineGridTheme(themeMode = ThemeMode.Dark) {
         Box(
-            modifier = Modifier
-                .background(LocalPaperInkColors.current.bgCanvas)
-                .padding(16.dp),
+            modifier =
+                Modifier
+                    .background(LocalPaperInkColors.current.bgCanvas)
+                    .padding(16.dp),
         ) {
             SudokuBoard(
                 variant = VariantKind.Killer,
@@ -78,9 +84,10 @@ private fun PreviewKillerDarkBoard() {
 private fun PreviewJigsawLightBoard() {
     NineGridTheme(themeMode = ThemeMode.Light) {
         Box(
-            modifier = Modifier
-                .background(LocalPaperInkColors.current.bgCanvas)
-                .padding(16.dp),
+            modifier =
+                Modifier
+                    .background(LocalPaperInkColors.current.bgCanvas)
+                    .padding(16.dp),
         ) {
             SudokuBoard(
                 variant = VariantKind.Jigsaw,

@@ -82,10 +82,10 @@ import dev.ninegrid.sudoku.core.ui.components.VariantArtwork
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 import dev.ninegrid.sudoku.core.ui.theme.MonoTabularStyle
 import dev.ninegrid.sudoku.feature.archive.components.BookmarkNoteBottomSheet
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.launch
 
 private val SHORT_DATETIME_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("MM.dd HH:mm")
 private val FULL_DATETIME_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm")
@@ -114,6 +114,7 @@ private fun formatArchiveTimestamp(epochMillis: Long): String {
 fun ArchiveScreen(
     onNavigateBack: () -> Unit,
     onLaunchPlay: (PlayLaunchIntent) -> Unit,
+    modifier: Modifier = Modifier,
     initialTabIndex: Int = 0,
     viewModel: ArchiveViewModel = hiltViewModel(),
 ) {
@@ -127,24 +128,28 @@ fun ArchiveScreen(
     var editingBookmark by remember { mutableStateOf<BookmarkedPuzzle?>(null) }
 
     Scaffold(
+        modifier = modifier,
         containerColor = colors.bgCanvas,
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 720.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 720.dp),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = onNavigateBack) {
@@ -184,11 +189,12 @@ fun ArchiveScreen(
                         onRemove = { bm ->
                             viewModel.removeBookmark(bm)
                             scope.launch {
-                                val res = snackbarHostState.showSnackbar(
-                                    message = "已取消收藏 #${bm.seed}",
-                                    actionLabel = "撤销",
-                                    duration = SnackbarDuration.Short,
-                                )
+                                val res =
+                                    snackbarHostState.showSnackbar(
+                                        message = "已取消收藏 #${bm.seed}",
+                                        actionLabel = "撤销",
+                                        duration = SnackbarDuration.Short,
+                                    )
                                 if (res == SnackbarResult.ActionPerformed) {
                                     viewModel.restoreBookmark(bm)
                                 }
@@ -280,12 +286,13 @@ private fun BookmarksTabContent(
             val bestSeconds = item.bestSeconds
 
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .background(colors.bgSurface)
-                    .border(1.dp, colors.borderSubtle, shape)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(shape)
+                        .background(colors.bgSurface)
+                        .border(1.dp, colors.borderSubtle, shape)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 // Row 1: Unified header matching History cards (artwork + title/subtitle on left, status/time on right)
@@ -325,12 +332,13 @@ private fun BookmarksTabContent(
 
                 // Editable note strip
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(colors.bgSurfaceAlt)
-                        .clickable { onEditNote(item) }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(colors.bgSurfaceAlt)
+                            .clickable { onEditNote(item) }
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -418,10 +426,11 @@ private fun HistoryTabContent(
     Column(modifier = Modifier.fillMaxSize()) {
         // Single unified filter row (variant dropdown pill + status pills) — eliminates "double forehead"
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -429,24 +438,25 @@ private fun HistoryTabContent(
                 val variantSelected = uiState.variantFilter != null
                 val dropdownShape = RoundedCornerShape(999.dp)
                 Row(
-                    modifier = Modifier
-                        .clip(dropdownShape)
-                        .background(if (variantSelected) colors.inkPrimary else colors.bgSurface)
-                        .border(
-                            width = 1.dp,
-                            color = if (variantSelected) colors.inkPrimary else colors.borderSubtle,
-                            shape = dropdownShape,
-                        )
-                        .clickable { variantMenuExpanded = true }
-                        .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                    modifier =
+                        Modifier
+                            .clip(dropdownShape)
+                            .background(if (variantSelected) colors.inkPrimary else colors.bgSurface)
+                            .border(
+                                width = 1.dp,
+                                color = if (variantSelected) colors.inkPrimary else colors.borderSubtle,
+                                shape = dropdownShape,
+                            ).clickable { variantMenuExpanded = true }
+                            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
                         text = uiState.variantFilter?.let { VariantMetaCatalog.meta(it).shortName } ?: "全部玩法",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = if (variantSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        ),
+                        style =
+                            MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (variantSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            ),
                         color = if (variantSelected) colors.bgBoard else colors.inkPrimary,
                     )
                     Icon(
@@ -482,40 +492,43 @@ private fun HistoryTabContent(
             }
 
             Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(16.dp)
-                    .background(colors.borderSubtle),
+                modifier =
+                    Modifier
+                        .width(1.dp)
+                        .height(16.dp)
+                        .background(colors.borderSubtle),
             )
 
             for (status in ArchiveStatusFilter.entries) {
                 val selected = uiState.statusFilter == status
                 val pillShape = RoundedCornerShape(999.dp)
-                val shortLabel = when (status) {
-                    ArchiveStatusFilter.All -> "全部"
-                    ArchiveStatusFilter.Won -> "已通关"
-                    ArchiveStatusFilter.Abandoned -> "未完成"
-                    ArchiveStatusFilter.Daily -> "每日"
-                }
+                val shortLabel =
+                    when (status) {
+                        ArchiveStatusFilter.All -> "全部"
+                        ArchiveStatusFilter.Won -> "已通关"
+                        ArchiveStatusFilter.Abandoned -> "未完成"
+                        ArchiveStatusFilter.Daily -> "每日"
+                    }
 
                 Box(
-                    modifier = Modifier
-                        .clip(pillShape)
-                        .background(if (selected) colors.inkPrimary else colors.bgSurface)
-                        .border(
-                            width = 1.dp,
-                            color = if (selected) colors.inkPrimary else colors.borderSubtle,
-                            shape = pillShape,
-                        )
-                        .clickable { onSelectStatus(status) }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier =
+                        Modifier
+                            .clip(pillShape)
+                            .background(if (selected) colors.inkPrimary else colors.bgSurface)
+                            .border(
+                                width = 1.dp,
+                                color = if (selected) colors.inkPrimary else colors.borderSubtle,
+                                shape = pillShape,
+                            ).clickable { onSelectStatus(status) }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = shortLabel,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        ),
+                        style =
+                            MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            ),
                         color = if (selected) colors.bgBoard else colors.inkSecondary,
                     )
                 }
@@ -525,11 +538,12 @@ private fun HistoryTabContent(
         if (uiState.filteredHistory.isEmpty()) {
             EmptyArchiveCard(
                 title = if (uiState.hasActiveFilter) "当前筛选下没有对局记录" else "还没有历史对局",
-                description = if (uiState.hasActiveFilter) {
-                    "换个玩法或状态条件看看，或重置全部筛选。"
-                } else {
-                    "通关后的对局以及中途放弃的有进度对局，都会自动归档在这里（最多保留近 100 条）。"
-                },
+                description =
+                    if (uiState.hasActiveFilter) {
+                        "换个玩法或状态条件看看，或重置全部筛选。"
+                    } else {
+                        "通关后的对局以及中途放弃的有进度对局，都会自动归档在这里（最多保留近 100 条）。"
+                    },
                 actionLabel = if (uiState.hasActiveFilter) "重置筛选" else null,
                 onAction = onResetFilters,
             )
@@ -543,17 +557,19 @@ private fun HistoryTabContent(
             items(uiState.filteredHistory, key = { it.id }) { match ->
                 val shape = RoundedCornerShape(14.dp)
                 val starred = BookmarkedPuzzle.keyOf(match.variant, match.difficulty, match.seed) in uiState.bookmarkedKeys
-                val finishedLabel = remember(match.finishedAt, match.date) {
-                    if (match.finishedAt > 0L) formatArchiveTimestamp(match.finishedAt) else DailySeed.formatShortDate(match.date)
-                }
+                val finishedLabel =
+                    remember(match.finishedAt, match.date) {
+                        if (match.finishedAt > 0L) formatArchiveTimestamp(match.finishedAt) else DailySeed.formatShortDate(match.date)
+                    }
 
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(shape)
-                        .background(colors.bgSurface)
-                        .border(1.dp, colors.borderSubtle, shape)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(shape)
+                            .background(colors.bgSurface)
+                            .border(1.dp, colors.borderSubtle, shape)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     // Row 1: Variant & difficulty on left, prominent outcome + clock on right
@@ -595,11 +611,12 @@ private fun HistoryTabContent(
 
                         ArchiveStatusMetric(
                             primaryText = DailySeed.formatClock(match.seconds),
-                            statusLabel = if (match.outcome == MatchOutcome.Won) {
-                                "已通关"
-                            } else {
-                                "进度 ${match.progressPct ?: 0}%"
-                            },
+                            statusLabel =
+                                if (match.outcome == MatchOutcome.Won) {
+                                    "已通关"
+                                } else {
+                                    "进度 ${match.progressPct ?: 0}%"
+                                },
                             highlighted = match.outcome == MatchOutcome.Won,
                         )
                     }
@@ -661,10 +678,11 @@ private fun ArchiveStatusMetric(
     ) {
         Text(
             text = primaryText,
-            style = MonoTabularStyle.copy(
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-            ),
+            style =
+                MonoTabularStyle.copy(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
             color = if (highlighted) colors.accentJade else colors.inkSecondary,
         )
         Row(
@@ -672,10 +690,11 @@ private fun ArchiveStatusMetric(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(if (highlighted) colors.accentJade else colors.inkMuted),
+                modifier =
+                    Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(if (highlighted) colors.accentJade else colors.inkMuted),
             )
             Text(
                 text = statusLabel,
@@ -695,10 +714,11 @@ private fun ArchiveSeedCopyPill(
     val colors = LocalPaperInkColors.current
 
     Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onCopySeed)
-            .padding(horizontal = 4.dp, vertical = 4.dp),
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onCopySeed)
+                .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -727,12 +747,13 @@ private fun ArchiveActionPill(
     val shape = RoundedCornerShape(9.dp)
 
     Row(
-        modifier = Modifier
-            .clip(shape)
-            .background(colors.bgSurfaceAlt)
-            .border(1.dp, colors.borderSubtle, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier =
+            Modifier
+                .clip(shape)
+                .background(colors.bgSurfaceAlt)
+                .border(1.dp, colors.borderSubtle, shape)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -760,13 +781,14 @@ private fun EmptyArchiveCard(
     val colors = LocalPaperInkColors.current
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(24.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.bgSurface)
-            .border(1.dp, colors.borderSubtle, RoundedCornerShape(16.dp))
-            .padding(24.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(colors.bgSurface)
+                .border(1.dp, colors.borderSubtle, RoundedCornerShape(16.dp))
+                .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

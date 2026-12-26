@@ -9,14 +9,15 @@ import org.gradle.kotlin.dsl.configure
  * so geometry, solver math, and wire serialization run in millisecond JVM unit tests.
  */
 class NineGridJvmLibraryConventionPlugin : Plugin<Project> {
-    override fun apply(target: Project) = with(target) {
-        pluginManager.apply("org.jetbrains.kotlin.jvm")
+    override fun apply(target: Project) =
+        with(target) {
+            pluginManager.apply("org.jetbrains.kotlin.jvm")
 
-        extensions.configure<JavaPluginExtension> {
-            sourceCompatibility = JavaVersion.VERSION_17
-            targetCompatibility = JavaVersion.VERSION_17
+            extensions.configure<JavaPluginExtension> {
+                sourceCompatibility = JavaVersion.VERSION_17
+                targetCompatibility = JavaVersion.VERSION_17
+            }
+
+            configureKotlinJvmTarget()
         }
-
-        configureKotlinJvmTarget()
-    }
 }

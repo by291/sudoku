@@ -9,9 +9,6 @@ import dev.ninegrid.sudoku.core.model.Puzzle
 import dev.ninegrid.sudoku.core.model.SeedCodec
 import dev.ninegrid.sudoku.core.model.SolveResult
 import dev.ninegrid.sudoku.core.model.VariantKind
-import java.time.LocalDate
-import java.util.concurrent.atomic.AtomicLong
-import kotlin.random.Random
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -19,6 +16,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.random.Random
 
 /**
  * Production [SudokuEngine] backed by `crates/sudoku-ffi` via Mozilla UniFFI binary `RustBuffer`
@@ -37,7 +37,6 @@ class RustSudokuEngine(
     private val prefetchScope: CoroutineScope,
     private val prefetchDispatcher: CoroutineDispatcher = generationDispatcher,
 ) : SudokuEngine {
-
     private val generationSeq = AtomicLong(0L)
     private val prefetchSeq = AtomicLong(0L)
     private val prefetchMutex = Mutex()
@@ -70,9 +69,10 @@ class RustSudokuEngine(
         }
 
         val resolvedSeed = seed ?: randomSafeSeed()
-        val result = withContext(generationDispatcher) {
-            gateway.generatePuzzle(variant, difficulty, resolvedSeed)
-        }
+        val result =
+            withContext(generationDispatcher) {
+                gateway.generatePuzzle(variant, difficulty, resolvedSeed)
+            }
 
         if (generationSeq.get() != seq) {
             return EngineResult.Cancelled
@@ -81,29 +81,31 @@ class RustSudokuEngine(
         return result
     }
 
-    override suspend fun getHint(puzzle: Puzzle, currentBoard: List<Int>): EngineResult<Hint> {
-        return withContext(hintDispatcher) {
+    override suspend fun getHint(
+        puzzle: Puzzle,
+        currentBoard: List<Int>,
+    ): EngineResult<Hint> =
+        withContext(hintDispatcher) {
             gateway.getHint(puzzle, currentBoard)
         }
-    }
 
     override suspend fun solvePuzzle(
         variant: VariantKind,
         board: List<Int>,
         regions: List<Int>?,
         cages: List<Cage>,
-    ): EngineResult<SolveResult> {
-        return withContext(hintDispatcher) {
+    ): EngineResult<SolveResult> =
+        withContext(hintDispatcher) {
             gateway.solvePuzzle(variant, board, regions, cages)
         }
-    }
 
     override suspend fun getDailyChallengeInfo(date: LocalDate): DailyChallengeInfo {
         val dateStr = DailySeed.formatDate(date)
 
-        val result = withContext(hintDispatcher) {
-            gateway.computeDailyInfo(dateStr)
-        }
+        val result =
+            withContext(hintDispatcher) {
+                gateway.computeDailyInfo(dateStr)
+            }
 
         return when (result) {
             is EngineResult.Success -> result.value
@@ -111,31 +113,36 @@ class RustSudokuEngine(
         }
     }
 
-    override fun prefetch(variant: VariantKind, difficulty: Difficulty) {
+    override fun prefetch(
+        variant: VariantKind,
+        difficulty: Difficulty,
+    ) {
         val key = PrefetchKey(variant, difficulty)
         val seq = prefetchSeq.incrementAndGet()
         prefetchJob?.cancel()
 
-        prefetchJob = prefetchScope.launch(prefetchDispatcher) {
-            if (prefetchSeq.get() != seq) return@launch
+        prefetchJob =
+            prefetchScope.launch(prefetchDispatcher) {
+                if (prefetchSeq.get() != seq) return@launch
 
-            val alreadyCached = prefetchMutex.withLock {
-                cachedSlot == key && cachedPuzzle != null
-            }
-            if (alreadyCached || prefetchSeq.get() != seq) return@launch
+                val alreadyCached =
+                    prefetchMutex.withLock {
+                        cachedSlot == key && cachedPuzzle != null
+                    }
+                if (alreadyCached || prefetchSeq.get() != seq) return@launch
 
-            val result = gateway.generatePuzzle(variant, difficulty, randomSafeSeed())
+                val result = gateway.generatePuzzle(variant, difficulty, randomSafeSeed())
 
-            // Guard against a superseded blocking native call overwriting a newer cache slot.
-            if (result is EngineResult.Success && prefetchSeq.get() == seq) {
-                prefetchMutex.withLock {
-                    if (prefetchSeq.get() == seq) {
-                        cachedSlot = key
-                        cachedPuzzle = result.value
+                // Guard against a superseded blocking native call overwriting a newer cache slot.
+                if (result is EngineResult.Success && prefetchSeq.get() == seq) {
+                    prefetchMutex.withLock {
+                        if (prefetchSeq.get() == seq) {
+                            cachedSlot = key
+                            cachedPuzzle = result.value
+                        }
                     }
                 }
             }
-        }
     }
 
     override fun cancelPendingGeneration() {
@@ -148,7 +155,10 @@ class RustSudokuEngine(
         prefetchJob = null
     }
 
-    private suspend fun consumePrefetched(variant: VariantKind, difficulty: Difficulty): Puzzle? {
+    private suspend fun consumePrefetched(
+        variant: VariantKind,
+        difficulty: Difficulty,
+    ): Puzzle? {
         val key = PrefetchKey(variant, difficulty)
         return prefetchMutex.withLock {
             if (cachedSlot == key && cachedPuzzle != null) {
@@ -162,7 +172,5 @@ class RustSudokuEngine(
         }
     }
 
-    private fun randomSafeSeed(): Long {
-        return Random.nextLong(1L, SeedCodec.MAX_SAFE_SEED + 1L)
-    }
+    private fun randomSafeSeed(): Long = Random.nextLong(1L, SeedCodec.MAX_SAFE_SEED + 1L)
 }

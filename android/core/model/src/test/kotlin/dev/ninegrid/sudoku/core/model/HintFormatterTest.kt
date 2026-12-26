@@ -7,20 +7,20 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class HintFormatterTest {
-
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
     fun `formats direct and prerequisite logical hints in Chinese`() {
-        val direct = HintKind.LogicalPlacement(
-            primaryTechnique = TechniqueId.HiddenSingle,
-            prerequisiteTechniques = emptyList(),
-            focusCells = listOf(0, 1, 2),
-            targetCell = 10,
-            value = 4,
-            eliminations = emptyList(),
-            links = emptyList(),
-        )
+        val direct =
+            HintKind.LogicalPlacement(
+                primaryTechnique = TechniqueId.HiddenSingle,
+                prerequisiteTechniques = emptyList(),
+                focusCells = listOf(0, 1, 2),
+                targetCell = 10,
+                value = 4,
+                eliminations = emptyList(),
+                links = emptyList(),
+            )
         assertEquals(
             "观察高亮区域，利用「排除法」可以直接确定第 2 行第 2 列的数字。",
             HintFormatter.formatLogicalHintSummary(direct),
@@ -30,23 +30,25 @@ class HintFormatterTest {
         assertEquals(CellHighlightTone.Focus, directOverlay!!.highlightCells[0])
         assertEquals(CellHighlightTone.Target, directOverlay.highlightCells[10])
 
-        val chained = HintKind.LogicalPlacement(
-            primaryTechnique = TechniqueId.NakedSingle,
-            prerequisiteTechniques = listOf(TechniqueId.XYWing),
-            focusCells = listOf(1, 2),
-            targetCell = 2,
-            value = 9,
-            eliminations = listOf(HintElimination(cell = 3, digit = 4)),
-            links = listOf(
-                HintLink(
-                    fromCell = 1,
-                    fromDigit = 4,
-                    toCell = 2,
-                    toDigit = null,
-                    strong = true,
-                ),
-            ),
-        )
+        val chained =
+            HintKind.LogicalPlacement(
+                primaryTechnique = TechniqueId.NakedSingle,
+                prerequisiteTechniques = listOf(TechniqueId.XYWing),
+                focusCells = listOf(1, 2),
+                targetCell = 2,
+                value = 9,
+                eliminations = listOf(HintElimination(cell = 3, digit = 4)),
+                links =
+                    listOf(
+                        HintLink(
+                            fromCell = 1,
+                            fromDigit = 4,
+                            toCell = 2,
+                            toDigit = null,
+                            strong = true,
+                        ),
+                    ),
+            )
         assertEquals(
             "先结合「XY-Wing 翼型排除」删去 1 处候选数，再用「唯一余数法」即可确定第 1 行第 3 列的数字。",
             HintFormatter.formatLogicalHintSummary(chained),
@@ -61,7 +63,8 @@ class HintFormatterTest {
 
     @Test
     fun `decodes camelCase Rust Hint JSON envelope cleanly`() {
-        val raw = """
+        val raw =
+            """
             {
               "detail": {
                 "kind": "LogicalPlacement",
@@ -74,7 +77,7 @@ class HintFormatterTest {
                 "links": [{"fromCell": 1, "fromDigit": 4, "toCell": 2, "toDigit": null, "strong": true}]
               }
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val hint = json.decodeFromString<Hint>(raw)
         val detail = hint.detail as HintKind.LogicalPlacement

@@ -70,6 +70,7 @@ import dev.ninegrid.sudoku.core.ui.theme.MonoTabularStyle
 fun RecordsScreen(
     onNavigateBack: () -> Unit,
     onOpenAcademy: () -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: RecordsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -77,24 +78,27 @@ fun RecordsScreen(
     var inspectedDate by remember { mutableStateOf<String?>(null) }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.bgCanvas)
-            .safeDrawingPadding(),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(colors.bgCanvas)
+                .safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 720.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 28.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 720.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onNavigateBack) {
@@ -113,10 +117,11 @@ fun RecordsScreen(
 
             // Dual Mastery Rings Row (equal height via IntrinsicSize.Max)
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Max)
-                    .padding(horizontal = 16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max)
+                        .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 MasteryRingCard(
@@ -124,9 +129,10 @@ fun RecordsScreen(
                     current = uiState.conqueredSlots,
                     total = 20,
                     ringColor = colors.accentPrimary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                 )
                 MasteryRingCard(
                     label = "技巧掌握",
@@ -134,47 +140,52 @@ fun RecordsScreen(
                     total = ACADEMY_LESSON_COUNT,
                     ringColor = colors.accentJade,
                     onClick = onOpenAcademy,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                 )
             }
 
             // KPI Metrics Row (equal height and baseline-aligned numeric values)
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Max)
-                    .padding(horizontal = 16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max)
+                        .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 MetricTile(
                     label = "累计通关",
                     value = uiState.totalSolved.toString(),
                     badgeText = null,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                 )
                 MetricTile(
                     label = "最快通关",
                     value = uiState.fastestSeconds?.let { DailySeed.formatClock(it) } ?: "—",
                     badgeText = uiState.fastestVariant?.let { VariantMetaCatalog.meta(it).shortName },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                 )
             }
 
             // 28-Day Daily Challenge Stamp Footprint
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(colors.bgSurface)
-                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(16.dp))
-                    .padding(16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.bgSurface)
+                        .border(1.dp, colors.borderSubtle, RoundedCornerShape(16.dp))
+                        .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
@@ -185,9 +196,16 @@ fun RecordsScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("每日挑战足迹", style = MaterialTheme.typography.titleMedium, color = colors.inkPrimary)
                         Text(
-                            text = inspectedDate?.let { d ->
-                                "$d · ${if (d in uiState.dailyCompletedSet) "已完成" else if (d == uiState.todayDate) "今日待挑战" else "未挑战"}"
-                            } ?: "近 28 天 · 点击印章查看日期",
+                            text =
+                                inspectedDate?.let { d ->
+                                    "$d · ${if (d in uiState.dailyCompletedSet) {
+                                        "已完成"
+                                    } else if (d == uiState.todayDate) {
+                                        "今日待挑战"
+                                    } else {
+                                        "未挑战"
+                                    }}"
+                                } ?: "近 28 天 · 点击印章查看日期",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.inkSecondary,
                         )
@@ -210,21 +228,22 @@ fun RecordsScreen(
                                 val cellShape = RoundedCornerShape(7.dp)
 
                                 Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .aspectRatio(1f)
-                                        .clip(cellShape)
-                                        .background(if (isDone) colors.accentGold else colors.bgSurfaceAlt)
-                                        .border(
-                                            width = if (isToday || isInspected) 1.5.dp else 0.75.dp,
-                                            color = when {
-                                                isInspected -> colors.accentPrimary
-                                                isToday -> colors.accentGold
-                                                else -> colors.borderSubtle
-                                            },
-                                            shape = cellShape,
-                                        )
-                                        .clickable { inspectedDate = dateStr },
+                                    modifier =
+                                        Modifier
+                                            .weight(1f)
+                                            .aspectRatio(1f)
+                                            .clip(cellShape)
+                                            .background(if (isDone) colors.accentGold else colors.bgSurfaceAlt)
+                                            .border(
+                                                width = if (isToday || isInspected) 1.5.dp else 0.75.dp,
+                                                color =
+                                                    when {
+                                                        isInspected -> colors.accentPrimary
+                                                        isToday -> colors.accentGold
+                                                        else -> colors.borderSubtle
+                                                    },
+                                                shape = cellShape,
+                                            ).clickable { inspectedDate = dateStr },
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
@@ -241,21 +260,23 @@ fun RecordsScreen(
 
             // 5×4 Variant Conquest Matrix (uniform 74.dp slot height across solved & unsolved tiers)
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(colors.bgSurface)
-                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(16.dp))
-                    .padding(16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.bgSurface)
+                        .border(1.dp, colors.borderSubtle, RoundedCornerShape(16.dp))
+                        .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text("五变体征服图鉴", style = MaterialTheme.typography.titleMedium, color = colors.inkPrimary)
 
                 for (meta in VariantMetaCatalog.variants) {
-                    val conquered = VariantMetaCatalog.difficulties.count { d ->
-                        (uiState.statsByKey[StatBucket.keyOf(meta.kind, d)]?.completedCount ?: 0) > 0
-                    }
+                    val conquered =
+                        VariantMetaCatalog.difficulties.count { d ->
+                            (uiState.statsByKey[StatBucket.keyOf(meta.kind, d)]?.completedCount ?: 0) > 0
+                        }
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
@@ -276,10 +297,11 @@ fun RecordsScreen(
                                 for (d in VariantMetaCatalog.difficulties) {
                                     val done = (uiState.statsByKey[StatBucket.keyOf(meta.kind, d)]?.completedCount ?: 0) > 0
                                     Box(
-                                        modifier = Modifier
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(if (done) colors.accentJade else colors.gridThin),
+                                        modifier =
+                                            Modifier
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(if (done) colors.accentJade else colors.gridThin),
                                     )
                                 }
                                 Text(
@@ -300,17 +322,17 @@ fun RecordsScreen(
                                 val tileShape = RoundedCornerShape(10.dp)
 
                                 Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(74.dp)
-                                        .clip(tileShape)
-                                        .background(if (done) colors.accentJadeSoft else colors.bgSurfaceAlt)
-                                        .border(
-                                            width = 0.75.dp,
-                                            color = if (done) colors.accentJade.copy(alpha = 0.35f) else colors.borderSubtle,
-                                            shape = tileShape,
-                                        )
-                                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                                    modifier =
+                                        Modifier
+                                            .weight(1f)
+                                            .height(74.dp)
+                                            .clip(tileShape)
+                                            .background(if (done) colors.accentJadeSoft else colors.bgSurfaceAlt)
+                                            .border(
+                                                width = 0.75.dp,
+                                                color = if (done) colors.accentJade.copy(alpha = 0.35f) else colors.borderSubtle,
+                                                shape = tileShape,
+                                            ).padding(horizontal = 4.dp, vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center,
                                 ) {
@@ -322,10 +344,11 @@ fun RecordsScreen(
                                     Spacer(modifier = Modifier.height(3.dp))
                                     Text(
                                         text = if (done) DailySeed.formatClock(bucket.bestSeconds ?: 0) else "—",
-                                        style = MonoTabularStyle.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp,
-                                        ),
+                                        style =
+                                            MonoTabularStyle.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 12.sp,
+                                            ),
                                         color = if (done) colors.accentJade else colors.inkMuted,
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
@@ -355,20 +378,22 @@ private fun MasteryRingCard(
 ) {
     val colors = LocalPaperInkColors.current
     // Defer state read into Canvas onDraw so the 500ms ring animation runs purely in Draw phase.
-    val ratioState = animateFloatAsState(
-        targetValue = if (total > 0) (current.toFloat() / total).coerceIn(0f, 1f) else 0f,
-        animationSpec = tween(durationMillis = 500),
-        label = "masteryRing",
-    )
+    val ratioState =
+        animateFloatAsState(
+            targetValue = if (total > 0) (current.toFloat() / total).coerceIn(0f, 1f) else 0f,
+            animationSpec = tween(durationMillis = 500),
+            label = "masteryRing",
+        )
     val shape = RoundedCornerShape(16.dp)
 
     Row(
-        modifier = modifier
-            .clip(shape)
-            .background(colors.bgSurface)
-            .border(1.dp, colors.borderSubtle, shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(14.dp),
+        modifier =
+            modifier
+                .clip(shape)
+                .background(colors.bgSurface)
+                .border(1.dp, colors.borderSubtle, shape)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -394,11 +419,12 @@ private fun MasteryRingCard(
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = current.toString(),
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        fontFeatureSettings = "tnum",
-                    ),
+                    style =
+                        MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
                     color = colors.inkPrimary,
                     modifier = Modifier.alignByBaseline(),
                 )
@@ -425,18 +451,20 @@ private fun MetricTile(
     val shape = RoundedCornerShape(16.dp)
 
     Column(
-        modifier = modifier
-            .clip(shape)
-            .background(colors.bgSurface)
-            .border(1.dp, colors.borderSubtle, shape)
-            .padding(14.dp),
+        modifier =
+            modifier
+                .clip(shape)
+                .background(colors.bgSurface)
+                .border(1.dp, colors.borderSubtle, shape)
+                .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Reserve uniform header height whether or not a variant badge is displayed.
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 22.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 22.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -447,11 +475,12 @@ private fun MetricTile(
         }
         Text(
             text = value,
-            style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                fontFeatureSettings = "tnum",
-            ),
+            style =
+                MaterialTheme.typography.headlineSmall.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum",
+                ),
             color = colors.inkPrimary,
         )
     }

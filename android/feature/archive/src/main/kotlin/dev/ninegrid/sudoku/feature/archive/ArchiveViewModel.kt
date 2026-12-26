@@ -9,16 +9,18 @@ import dev.ninegrid.sudoku.core.model.Difficulty
 import dev.ninegrid.sudoku.core.model.MatchOutcome
 import dev.ninegrid.sudoku.core.model.MatchRecord
 import dev.ninegrid.sudoku.core.model.VariantKind
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 /** Filter axis over match outcome / Daily Challenge status in History tab. */
-enum class ArchiveStatusFilter(val label: String) {
+enum class ArchiveStatusFilter(
+    val label: String,
+) {
     All("全部状态"),
     Won("已通关"),
     Abandoned("未完成"),
@@ -42,78 +44,89 @@ data class ArchiveUiState(
  * ViewModel powering the Match Archive screen (`收藏夹` + filterable 100-entry `历史记录`).
  */
 @HiltViewModel
-class ArchiveViewModel @Inject constructor(
-    private val recordsRepository: RecordsRepository,
-) : ViewModel() {
+class ArchiveViewModel
+    @Inject
+    constructor(
+        private val recordsRepository: RecordsRepository,
+    ) : ViewModel() {
+        private val variantFilterFlow = MutableStateFlow<VariantKind?>(null)
+        private val statusFilterFlow = MutableStateFlow(ArchiveStatusFilter.All)
 
-    private val variantFilterFlow = MutableStateFlow<VariantKind?>(null)
-    private val statusFilterFlow = MutableStateFlow(ArchiveStatusFilter.All)
+        val uiState: StateFlow<ArchiveUiState> =
+            combine(
+                recordsRepository.observeBookmarks(),
+                recordsRepository.observeHistory(),
+                variantFilterFlow,
+                statusFilterFlow,
+            ) { bookmarks, history, variantFilter, statusFilter ->
+                val filtered =
+                    history.filter { match ->
+                        val variantOk = variantFilter == null || match.variant == variantFilter
+                        val statusOk =
+                            when (statusFilter) {
+                                ArchiveStatusFilter.All -> true
+                                ArchiveStatusFilter.Won -> match.outcome == MatchOutcome.Won
+                                ArchiveStatusFilter.Abandoned -> match.outcome == MatchOutcome.Abandoned
+                                ArchiveStatusFilter.Daily -> match.isDaily
+                            }
+                        variantOk && statusOk
+                    }
 
-    val uiState: StateFlow<ArchiveUiState> = combine(
-        recordsRepository.observeBookmarks(),
-        recordsRepository.observeHistory(),
-        variantFilterFlow,
-        statusFilterFlow,
-    ) { bookmarks, history, variantFilter, statusFilter ->
-        val filtered = history.filter { match ->
-            val variantOk = variantFilter == null || match.variant == variantFilter
-            val statusOk = when (statusFilter) {
-                ArchiveStatusFilter.All -> true
-                ArchiveStatusFilter.Won -> match.outcome == MatchOutcome.Won
-                ArchiveStatusFilter.Abandoned -> match.outcome == MatchOutcome.Abandoned
-                ArchiveStatusFilter.Daily -> match.isDaily
+                ArchiveUiState(
+                    bookmarks = bookmarks,
+                    history = history,
+                    filteredHistory = filtered,
+                    bookmarkedKeys = bookmarks.mapTo(HashSet(bookmarks.size)) { it.key },
+                    variantFilter = variantFilter,
+                    statusFilter = statusFilter,
+                )
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000L),
+                initialValue = ArchiveUiState(),
+            )
+
+        fun setVariantFilter(variant: VariantKind?) {
+            variantFilterFlow.value = variant
+        }
+
+        fun setStatusFilter(status: ArchiveStatusFilter) {
+            statusFilterFlow.value = status
+        }
+
+        fun resetFilters() {
+            variantFilterFlow.value = null
+            statusFilterFlow.value = ArchiveStatusFilter.All
+        }
+
+        fun toggleBookmark(
+            variant: VariantKind,
+            difficulty: Difficulty,
+            seed: Long,
+        ) {
+            viewModelScope.launch {
+                recordsRepository.toggleBookmark(variant, difficulty, seed)
             }
-            variantOk && statusOk
         }
 
-        ArchiveUiState(
-            bookmarks = bookmarks,
-            history = history,
-            filteredHistory = filtered,
-            bookmarkedKeys = bookmarks.mapTo(HashSet(bookmarks.size)) { it.key },
-            variantFilter = variantFilter,
-            statusFilter = statusFilter,
-        )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000L),
-        initialValue = ArchiveUiState(),
-    )
+        fun updateBookmarkNote(
+            key: String,
+            note: String,
+        ) {
+            viewModelScope.launch {
+                recordsRepository.updateBookmarkNote(key, note)
+            }
+        }
 
-    fun setVariantFilter(variant: VariantKind?) {
-        variantFilterFlow.value = variant
-    }
+        fun removeBookmark(bookmark: BookmarkedPuzzle) {
+            viewModelScope.launch {
+                recordsRepository.removeBookmark(bookmark.key)
+            }
+        }
 
-    fun setStatusFilter(status: ArchiveStatusFilter) {
-        statusFilterFlow.value = status
-    }
-
-    fun resetFilters() {
-        variantFilterFlow.value = null
-        statusFilterFlow.value = ArchiveStatusFilter.All
-    }
-
-    fun toggleBookmark(variant: VariantKind, difficulty: Difficulty, seed: Long) {
-        viewModelScope.launch {
-            recordsRepository.toggleBookmark(variant, difficulty, seed)
+        fun restoreBookmark(bookmark: BookmarkedPuzzle) {
+            viewModelScope.launch {
+                recordsRepository.restoreBookmark(bookmark)
+            }
         }
     }
-
-    fun updateBookmarkNote(key: String, note: String) {
-        viewModelScope.launch {
-            recordsRepository.updateBookmarkNote(key, note)
-        }
-    }
-
-    fun removeBookmark(bookmark: BookmarkedPuzzle) {
-        viewModelScope.launch {
-            recordsRepository.removeBookmark(bookmark.key)
-        }
-    }
-
-    fun restoreBookmark(bookmark: BookmarkedPuzzle) {
-        viewModelScope.launch {
-            recordsRepository.restoreBookmark(bookmark)
-        }
-    }
-}

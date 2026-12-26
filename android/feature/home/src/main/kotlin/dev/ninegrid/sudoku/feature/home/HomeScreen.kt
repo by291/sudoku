@@ -95,6 +95,7 @@ fun HomeScreen(
     onOpenAcademy: () -> Unit,
     onOpenArchive: (initialTabIndex: Int) -> Unit,
     onOpenRecords: () -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -104,9 +105,10 @@ fun HomeScreen(
     var showPreferences by remember { mutableStateOf(false) }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.bgCanvas),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(colors.bgCanvas),
     ) {
         // Subtle radial-masked paper desk grid backdrop (zero offscreen GPU texture)
         DeskGridBackdrop(
@@ -116,26 +118,29 @@ fun HomeScreen(
         )
 
         BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding(),
         ) {
             val viewportHeight = maxHeight
 
             // Vertically balanced main stage (falls back to smooth scrolling on compact/landscape screens)
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 460.dp)
-                        .heightIn(min = viewportHeight)
-                        .padding(horizontal = 28.dp)
-                        .padding(top = 56.dp, bottom = 24.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 460.dp)
+                            .heightIn(min = viewportHeight)
+                            .padding(horizontal = 28.dp)
+                            .padding(top = 56.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
                     // Editorial baseline wordmark (`NineGrid  九格`)
@@ -146,26 +151,28 @@ fun HomeScreen(
                     ) {
                         Text(
                             text = "NineGrid",
-                            style = TextStyle(
-                                fontFamily = FontFamily.SansSerif,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 38.sp,
-                                lineHeight = 40.sp,
-                                letterSpacing = (-1.1).sp,
-                            ),
+                            style =
+                                TextStyle(
+                                    fontFamily = FontFamily.SansSerif,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 38.sp,
+                                    lineHeight = 40.sp,
+                                    letterSpacing = (-1.1).sp,
+                                ),
                             color = colors.inkPrimary,
                             modifier = Modifier.alignByBaseline(),
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = "九格",
-                            style = TextStyle(
-                                fontFamily = FontFamily.Serif,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 21.sp,
-                                lineHeight = 24.sp,
-                                letterSpacing = 4.sp,
-                            ),
+                            style =
+                                TextStyle(
+                                    fontFamily = FontFamily.Serif,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 21.sp,
+                                    lineHeight = 24.sp,
+                                    letterSpacing = 4.sp,
+                                ),
                             color = colors.inkSecondary,
                             modifier = Modifier.alignByBaseline(),
                         )
@@ -235,27 +242,40 @@ fun HomeScreen(
                                     )
                                 } else {
                                     Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(colors.accentGold),
+                                        modifier =
+                                            Modifier
+                                                .size(6.dp)
+                                                .clip(CircleShape)
+                                                .background(colors.accentGold),
                                     )
                                 }
                             },
                             metaContent = {
-                                val dailyMetaText = when {
-                                    uiState.dailyCompleted -> "已完成"
-                                    uiState.hasDailyInProgress && uiState.dailySessionElapsedSeconds != null ->
-                                        "进行中 · ${DailySeed.formatClock(uiState.dailySessionElapsedSeconds!!)}"
-                                    uiState.hasDailyInProgress -> "进行中"
-                                    else -> DailySeed.formatShortDate(uiState.todayInfo.date)
-                                }
+                                val dailyMetaText =
+                                    when {
+                                        uiState.dailyCompleted -> {
+                                            "已完成"
+                                        }
+
+                                        uiState.hasDailyInProgress && uiState.dailySessionElapsedSeconds != null -> {
+                                            "进行中 · ${DailySeed.formatClock(uiState.dailySessionElapsedSeconds!!)}"
+                                        }
+
+                                        uiState.hasDailyInProgress -> {
+                                            "进行中"
+                                        }
+
+                                        else -> {
+                                            DailySeed.formatShortDate(uiState.todayInfo.date)
+                                        }
+                                    }
                                 Text(
                                     text = dailyMetaText,
-                                    style = MonoTabularStyle.copy(
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    ),
+                                    style =
+                                        MonoTabularStyle.copy(
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        ),
                                     color = if (uiState.dailyCompleted) colors.accentJade else colors.accentGold,
                                 )
                             },
@@ -277,11 +297,12 @@ fun HomeScreen(
                         EditorialMenuRow(
                             label = "技巧学院",
                             metaContent = {
-                                val academyMeta = if (uiState.masteredLessonCount > 0) {
-                                    "${uiState.masteredLessonCount} / $ACADEMY_LESSON_COUNT 课"
-                                } else {
-                                    "$ACADEMY_LESSON_COUNT 课"
-                                }
+                                val academyMeta =
+                                    if (uiState.masteredLessonCount > 0) {
+                                        "${uiState.masteredLessonCount} / $ACADEMY_LESSON_COUNT 课"
+                                    } else {
+                                        "$ACADEMY_LESSON_COUNT 课"
+                                    }
                                 Text(
                                     text = academyMeta,
                                     style = MonoTabularStyle.copy(fontSize = 12.sp),
@@ -335,9 +356,10 @@ fun HomeScreen(
             // Quiet single-icon corner bar pinned independently at top-end (mirrors Web `.cornerBar`)
             IconButton(
                 onClick = { showPreferences = true },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 6.dp, end = 12.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 6.dp, end = 12.dp),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Settings,
@@ -362,11 +384,11 @@ fun HomeScreen(
     if (showPreferences) {
         PreferencesBottomSheet(
             preferences = uiState.preferences,
-            onSetThemeMode = viewModel::setThemeMode,
-            onSetHapticsEnabled = viewModel::setHapticsEnabled,
-            onSetKeepScreenOn = viewModel::setKeepScreenOn,
-            onSetConflictHighlightEnabled = viewModel::setConflictHighlightEnabled,
-            onSetDigitLockEnabled = viewModel::setDigitLockEnabled,
+            onThemeModeChange = viewModel::setThemeMode,
+            onHapticsChange = viewModel::setHapticsEnabled,
+            onKeepScreenOnChange = viewModel::setKeepScreenOn,
+            onConflictHighlightChange = viewModel::setConflictHighlightEnabled,
+            onDigitLockChange = viewModel::setDigitLockEnabled,
             onDismiss = { showPreferences = false },
         )
     }
@@ -396,36 +418,39 @@ private fun DeskGridBackdrop(
     modifier: Modifier = Modifier,
 ) {
     Spacer(
-        modifier = modifier.drawWithCache {
-            val spacing = 52.dp.toPx()
-            val strokePx = 1.dp.toPx()
-            val vignette = Brush.radialGradient(
-                colorStops = arrayOf(
-                    0.0f to Color.Transparent,
-                    0.55f to fadeColor.copy(alpha = 0.25f),
-                    0.85f to fadeColor.copy(alpha = 0.88f),
-                    1.0f to fadeColor,
-                ),
-                center = Offset(size.width * 0.5f, size.height * 0.42f),
-                radius = size.minDimension * 0.85f,
-            )
+        modifier =
+            modifier.drawWithCache {
+                val spacing = 52.dp.toPx()
+                val strokePx = 1.dp.toPx()
+                val vignette =
+                    Brush.radialGradient(
+                        colorStops =
+                            arrayOf(
+                                0.0f to Color.Transparent,
+                                0.55f to fadeColor.copy(alpha = 0.25f),
+                                0.85f to fadeColor.copy(alpha = 0.88f),
+                                1.0f to fadeColor,
+                            ),
+                        center = Offset(size.width * 0.5f, size.height * 0.42f),
+                        radius = size.minDimension * 0.85f,
+                    )
 
-            onDrawBehind {
-                var x = spacing
-                while (x < size.width) {
-                    drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = strokePx)
-                    x += spacing
+                onDrawBehind {
+                    var x = spacing
+                    while (x < size.width) {
+                        drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = strokePx)
+                        x += spacing
+                    }
+
+                    var y = spacing
+                    while (y < size.height) {
+                        drawLine(lineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = strokePx)
+                        y += spacing
+                    }
+
+                    drawRect(brush = vignette)
                 }
-
-                var y = spacing
-                while (y < size.height) {
-                    drawLine(lineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = strokePx)
-                    y += spacing
-                }
-
-                drawRect(brush = vignette)
-            }
-        },
+            },
     )
 }
 
@@ -447,29 +472,32 @@ private fun HeroDecorativeBoard(
     var activeCell by remember { mutableIntStateOf(40) }
     var boardPx by remember { mutableIntStateOf(0) }
 
-    val heroGlyphs = remember(boardPx, density.density, density.fontScale, colors) {
-        if (boardPx <= 0) {
-            null
-        } else {
-            val cellSize = boardPx / 9f
-            val digitSp = with(density) { (cellSize * 0.56f).toSp() }
-            fun measureRow(color: Color): Array<TextLayoutResult> {
-                val style = TextStyle(
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = digitSp,
-                    color = color,
+    val heroGlyphs =
+        remember(boardPx, density.density, density.fontScale, colors) {
+            if (boardPx <= 0) {
+                null
+            } else {
+                val cellSize = boardPx / 9f
+                val digitSp = with(density) { (cellSize * 0.56f).toSp() }
+
+                fun measureRow(color: Color): Array<TextLayoutResult> {
+                    val style =
+                        TextStyle(
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = digitSp,
+                            color = color,
+                        )
+                    return Array(9) { idx -> textMeasurer.measure((idx + 1).toString(), style = style) }
+                }
+                HeroBoardGlyphs(
+                    primary = measureRow(colors.inkPrimary),
+                    user = measureRow(colors.inkUser),
+                    sameDigit = measureRow(colors.accentGold),
+                    selected = measureRow(colors.bgBoard),
                 )
-                return Array(9) { idx -> textMeasurer.measure((idx + 1).toString(), style = style) }
             }
-            HeroBoardGlyphs(
-                primary = measureRow(colors.inkPrimary),
-                user = measureRow(colors.inkUser),
-                sameDigit = measureRow(colors.accentGold),
-                selected = measureRow(colors.bgBoard),
-            )
         }
-    }
 
     val activeRow = activeCell / 9
     val activeCol = activeCell % 9
@@ -477,37 +505,35 @@ private fun HeroDecorativeBoard(
     val activeDigit = VariantMetaCatalog.SAMPLE_CLASSIC_BOARD[activeCell]
 
     Box(
-        modifier = modifier
-            .aspectRatio(1f)
-            .onSizeChanged { measured ->
-                val minSide = minOf(measured.width, measured.height)
-                if (minSide > 0 && minSide != boardPx) {
-                    boardPx = minSide
-                }
-            }
-            .graphicsLayer {
-                rotationZ = -4.5f
-            }
-            .shadow(
-                elevation = if (colors.isDark) 24.dp else 18.dp,
-                shape = boardShape,
-                ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.16f),
-                spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.65f else 0.18f),
-            )
-            .clip(boardShape)
-            .background(colors.bgBoard)
-            .border(2.dp, colors.gridThick, boardShape)
-            .semantics { contentDescription = "NineGrid 装饰数独棋盘" }
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    val cellSize = size.width / 9f
-                    if (cellSize > 0f) {
-                        val c = (offset.x / cellSize).toInt().coerceIn(0, 8)
-                        val r = (offset.y / cellSize).toInt().coerceIn(0, 8)
-                        activeCell = r * 9 + c
+        modifier =
+            modifier
+                .aspectRatio(1f)
+                .onSizeChanged { measured ->
+                    val minSide = minOf(measured.width, measured.height)
+                    if (minSide > 0 && minSide != boardPx) {
+                        boardPx = minSide
                     }
-                }
-            },
+                }.graphicsLayer {
+                    rotationZ = -4.5f
+                }.shadow(
+                    elevation = if (colors.isDark) 24.dp else 18.dp,
+                    shape = boardShape,
+                    ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.16f),
+                    spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.65f else 0.18f),
+                ).clip(boardShape)
+                .background(colors.bgBoard)
+                .border(2.dp, colors.gridThick, boardShape)
+                .semantics { contentDescription = "NineGrid 装饰数独棋盘" }
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        val cellSize = size.width / 9f
+                        if (cellSize > 0f) {
+                            val c = (offset.x / cellSize).toInt().coerceIn(0, 8)
+                            val r = (offset.y / cellSize).toInt().coerceIn(0, 8)
+                            activeCell = r * 9 + c
+                        }
+                    }
+                },
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val cellSize = size.width / 9f
@@ -524,12 +550,13 @@ private fun HeroDecorativeBoard(
                 val isSameDigit = !isSelected && activeDigit != 0 && digit == activeDigit
                 val isPeer = !isSelected && !isSameDigit && (r == activeRow || c == activeCol || b == activeBox)
 
-                val fillColor = when {
-                    isSelected -> colors.inkPrimary
-                    isSameDigit -> colors.accentGoldSoft
-                    isPeer -> colors.accentPrimarySoft
-                    else -> Color.Transparent
-                }
+                val fillColor =
+                    when {
+                        isSelected -> colors.inkPrimary
+                        isSameDigit -> colors.accentGoldSoft
+                        isPeer -> colors.accentPrimarySoft
+                        else -> Color.Transparent
+                    }
 
                 if (fillColor != Color.Transparent) {
                     drawRect(
@@ -563,18 +590,20 @@ private fun HeroDecorativeBoard(
                 val isSelected = idx == activeCell
                 val isSameDigit = !isSelected && activeDigit != 0 && digit == activeDigit
 
-                val measured = when {
-                    isSelected -> glyphs.selected[digit - 1]
-                    isSameDigit -> glyphs.sameDigit[digit - 1]
-                    idx in HERO_USER_CELLS -> glyphs.user[digit - 1]
-                    else -> glyphs.primary[digit - 1]
-                }
+                val measured =
+                    when {
+                        isSelected -> glyphs.selected[digit - 1]
+                        isSameDigit -> glyphs.sameDigit[digit - 1]
+                        idx in HERO_USER_CELLS -> glyphs.user[digit - 1]
+                        else -> glyphs.primary[digit - 1]
+                    }
                 drawText(
                     textLayoutResult = measured,
-                    topLeft = Offset(
-                        x = c * cellSize + (cellSize - measured.size.width) / 2f,
-                        y = r * cellSize + (cellSize - measured.size.height) / 2f,
-                    ),
+                    topLeft =
+                        Offset(
+                            x = c * cellSize + (cellSize - measured.size.width) / 2f,
+                            y = r * cellSize + (cellSize - measured.size.height) / 2f,
+                        ),
                 )
             }
         }
@@ -599,12 +628,13 @@ private fun PrimaryInkButton(
     val shape = RoundedCornerShape(14.dp)
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(colors.inkPrimary)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 16.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(colors.inkPrimary)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 22.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -642,22 +672,24 @@ private fun SecondaryPaperButton(
     val shape = RoundedCornerShape(14.dp)
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(colors.bgSurface)
-            .border(1.dp, colors.borderSubtle, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(colors.bgSurface)
+                .border(1.dp, colors.borderSubtle, shape)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 22.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-            ),
+            style =
+                MaterialTheme.typography.titleSmall.copy(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
             color = colors.inkPrimary,
         )
 
@@ -674,19 +706,20 @@ private fun SecondaryPaperButton(
 @Composable
 private fun EditorialMenuRow(
     label: String,
-    enabled: Boolean = true,
-    labelTrailing: (@Composable () -> Unit)? = null,
     metaContent: @Composable () -> Unit,
     onClick: () -> Unit,
+    enabled: Boolean = true,
+    labelTrailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalPaperInkColors.current
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.72f)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .alpha(if (enabled) 1f else 0.72f)
+                .clickable(enabled = enabled, onClick = onClick)
+                .padding(horizontal = 4.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -696,10 +729,11 @@ private fun EditorialMenuRow(
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                ),
+                style =
+                    MaterialTheme.typography.titleSmall.copy(
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
                 color = colors.inkSecondary,
             )
             labelTrailing?.invoke()

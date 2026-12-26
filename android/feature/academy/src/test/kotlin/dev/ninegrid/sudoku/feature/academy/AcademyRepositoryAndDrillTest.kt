@@ -7,7 +7,6 @@ import dev.ninegrid.sudoku.core.model.ACADEMY_LESSON_COUNT
 import dev.ninegrid.sudoku.core.model.BoardGeometry
 import dev.ninegrid.sudoku.core.model.LessonTier
 import dev.ninegrid.sudoku.core.model.TechniqueLesson
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -25,10 +24,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AcademyRepositoryAndDrillTest {
-
     private val mainDispatcher = StandardTestDispatcher()
 
     @Before
@@ -73,43 +72,47 @@ class AcademyRepositoryAndDrillTest {
     }
 
     @Test
-    fun `drill completes on ANY single valid target hit and persists lesson mastery`() = runTest(mainDispatcher) {
-        val raw = resolveSharedLessonsFile().readText(Charsets.UTF_8)
-        val lessons = AcademyCurriculumParser.parseLessons(raw)
-        val multiTargetLesson = lessons.first { it.drill.targets.size > 1 }
+    fun `drill completes on ANY single valid target hit and persists lesson mastery`() =
+        runTest(mainDispatcher) {
+            val raw = resolveSharedLessonsFile().readText(Charsets.UTF_8)
+            val lessons = AcademyCurriculumParser.parseLessons(raw)
+            val multiTargetLesson = lessons.first { it.drill.targets.size > 1 }
 
-        val progressDao = FakeLessonProgressDao()
-        val progressRepo = AcademyProgressRepository(progressDao)
-        val curriculumRepo = object : AcademyCurriculumSource {
-            override suspend fun loadLessons(): List<TechniqueLesson> = lessons
+            val progressDao = FakeLessonProgressDao()
+            val progressRepo = AcademyProgressRepository(progressDao)
+            val curriculumRepo =
+                object : AcademyCurriculumSource {
+                    override suspend fun loadLessons(): List<TechniqueLesson> = lessons
+                }
+
+            val vm = LessonDetailViewModel(curriculumRepo, progressRepo, backgroundScope)
+            vm.loadLesson(multiTargetLesson.id)
+            runCurrent()
+
+            vm.setMode(LessonViewMode.Drill)
+
+            // Wrong tap records error feedback and does NOT complete the drill.
+            val wrongTarget = multiTargetLesson.drill.targets.first()
+            val wrongDigit = (1..9).first { d -> multiTargetLesson.drill.targets.none { it.cell == wrongTarget.cell && it.digit == d } }
+            vm.submitDrillAction(wrongTarget.cell, wrongDigit)
+            runCurrent()
+            assertFalse(vm.uiState.value.drillSolved)
+            assertTrue(vm.uiState.value.drillFeedbackError != null)
+
+            // Hitting ANY single valid target completes the drill and persists mastery.
+            val validHit = multiTargetLesson.drill.targets.last()
+            vm.submitDrillAction(validHit.cell, validHit.digit)
+            runCurrent()
+
+            assertTrue(vm.uiState.value.drillSolved)
+            assertTrue(multiTargetLesson.id in progressRepo.observeCompletedLessons().first())
         }
-
-        val vm = LessonDetailViewModel(curriculumRepo, progressRepo, backgroundScope)
-        vm.loadLesson(multiTargetLesson.id)
-        runCurrent()
-
-        vm.setMode(LessonViewMode.Drill)
-
-        // Wrong tap records error feedback and does NOT complete the drill.
-        val wrongTarget = multiTargetLesson.drill.targets.first()
-        val wrongDigit = (1..9).first { d -> multiTargetLesson.drill.targets.none { it.cell == wrongTarget.cell && it.digit == d } }
-        vm.submitDrillAction(wrongTarget.cell, wrongDigit)
-        runCurrent()
-        assertFalse(vm.uiState.value.drillSolved)
-        assertTrue(vm.uiState.value.drillFeedbackError != null)
-
-        // Hitting ANY single valid target completes the drill and persists mastery.
-        val validHit = multiTargetLesson.drill.targets.last()
-        vm.submitDrillAction(validHit.cell, validHit.digit)
-        runCurrent()
-
-        assertTrue(vm.uiState.value.drillSolved)
-        assertTrue(multiTargetLesson.id in progressRepo.observeCompletedLessons().first())
-    }
 
     private class FakeLessonProgressDao : LessonProgressDao {
         private val ids = MutableStateFlow<Set<String>>(emptySet())
+
         override fun observeCompletedIds(): Flow<List<String>> = ids.map { it.sorted() }
+
         override suspend fun upsert(entity: LessonProgressEntity) {
             ids.value = ids.value + entity.lessonId
         }

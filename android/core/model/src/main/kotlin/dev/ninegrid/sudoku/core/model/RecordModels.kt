@@ -47,9 +47,11 @@ data class BookmarkedPuzzle(
         const val MAX_NOTE_LENGTH = 80
 
         /** Canonical deduplication key matching Web `bookmarkKey(variant, difficulty, seed)`. */
-        fun keyOf(variant: VariantKind, difficulty: Difficulty, seed: Long): String {
-            return "${variant.name}:${difficulty.name}:$seed"
-        }
+        fun keyOf(
+            variant: VariantKind,
+            difficulty: Difficulty,
+            seed: Long,
+        ): String = "${variant.name}:${difficulty.name}:$seed"
     }
 }
 
@@ -65,9 +67,10 @@ data class StatBucket(
 ) {
     companion object {
         /** Canonical key matching Web `statKey(variant, difficulty)`. */
-        fun keyOf(variant: VariantKind, difficulty: Difficulty): String {
-            return "${variant.name}:${difficulty.name}"
-        }
+        fun keyOf(
+            variant: VariantKind,
+            difficulty: Difficulty,
+        ): String = "${variant.name}:${difficulty.name}"
     }
 }
 

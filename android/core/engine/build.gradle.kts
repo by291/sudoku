@@ -7,7 +7,7 @@ android {
     namespace = "dev.ninegrid.sudoku.core.engine"
 }
 
-/**
+/*
  * Generates strongly-typed UniFFI Kotlin bindings and compiles `crates/sudoku-ffi` into
  * Android `.so` libraries across arm64-v8a, armeabi-v7a, and x86_64 via `cargo-ndk`.
  */

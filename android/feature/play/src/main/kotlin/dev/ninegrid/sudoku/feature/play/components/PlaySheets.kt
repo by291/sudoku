@@ -69,10 +69,11 @@ fun GameInfoBottomSheet(
         containerColor = colors.bgSurface,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
@@ -113,11 +114,12 @@ fun GameInfoBottomSheet(
             )
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.bgSurfaceAlt)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.bgSurfaceAlt)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text("本局失误：$mistakes", style = MaterialTheme.typography.bodySmall, color = colors.inkPrimary)
@@ -160,10 +162,11 @@ fun GameInfoBottomSheet(
                     onNewGame()
                 },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = colors.accentCrimsonSoft,
-                    contentColor = colors.accentCrimson,
-                ),
+                colors =
+                    ButtonDefaults.filledTonalButtonColors(
+                        containerColor = colors.accentCrimsonSoft,
+                        contentColor = colors.accentCrimson,
+                    ),
             ) {
                 Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.size(6.dp))
@@ -201,10 +204,11 @@ fun VictoryBottomSheet(
         containerColor = colors.bgSurface,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 22.dp)
-                .padding(bottom = 30.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp)
+                    .padding(bottom = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -228,12 +232,13 @@ fun VictoryBottomSheet(
             }
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.bgSurfaceAlt)
-                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(14.dp))
-                    .padding(vertical = 14.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.bgSurfaceAlt)
+                        .border(1.dp, colors.borderSubtle, RoundedCornerShape(14.dp))
+                        .padding(vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 VictoryStat("用时", DailySeed.formatClock(elapsedSeconds))
@@ -301,7 +306,10 @@ fun VictoryBottomSheet(
 }
 
 @Composable
-private fun VictoryStat(label: String, value: String) {
+private fun VictoryStat(
+    label: String,
+    value: String,
+) {
     val colors = LocalPaperInkColors.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(

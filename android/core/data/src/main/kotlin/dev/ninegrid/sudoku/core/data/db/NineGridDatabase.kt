@@ -16,9 +16,7 @@ interface TransactionRunner {
 class RoomTransactionRunner(
     private val database: NineGridDatabase,
 ) : TransactionRunner {
-    override suspend fun <T> runInTransaction(block: suspend () -> T): T {
-        return database.withTransaction { block() }
-    }
+    override suspend fun <T> runInTransaction(block: suspend () -> T): T = database.withTransaction { block() }
 }
 
 /**
@@ -39,10 +37,15 @@ class RoomTransactionRunner(
 )
 abstract class NineGridDatabase : RoomDatabase() {
     abstract fun sessionDao(): SessionDao
+
     abstract fun matchRecordDao(): MatchRecordDao
+
     abstract fun bookmarkDao(): BookmarkDao
+
     abstract fun statBucketDao(): StatBucketDao
+
     abstract fun dailyCompletionDao(): DailyCompletionDao
+
     abstract fun lessonProgressDao(): LessonProgressDao
 
     companion object {

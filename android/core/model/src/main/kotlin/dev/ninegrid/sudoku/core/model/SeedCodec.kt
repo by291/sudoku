@@ -7,7 +7,6 @@ package dev.ninegrid.sudoku.core.model
  * between Web (JS safe integers) and Android (`Long` / Rust `u64`) are always lossless.
  */
 object SeedCodec {
-
     /** Maximum lossless 50-bit positive seed shared across Web and Android. */
     const val MAX_SAFE_SEED: Long = (1L shl 50) - 1L
 
@@ -23,10 +22,11 @@ object SeedCodec {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return null
 
-        val digitToken = when {
-            PLAIN_DIGITS_REGEX.matches(trimmed) -> trimmed
-            else -> HASH_SEED_REGEX.find(trimmed)?.groupValues?.get(1) ?: return null
-        }
+        val digitToken =
+            when {
+                PLAIN_DIGITS_REGEX.matches(trimmed) -> trimmed
+                else -> HASH_SEED_REGEX.find(trimmed)?.groupValues?.get(1) ?: return null
+            }
 
         val parsed = digitToken.toLongOrNull() ?: return null
         if (parsed !in 1L..MAX_SAFE_SEED) {
@@ -37,7 +37,11 @@ object SeedCodec {
     }
 
     /** Formats a human-readable plain-text seed payload suitable for Android `ShareSheet`. */
-    fun formatShareText(variant: VariantKind, difficulty: Difficulty, seed: Long): String {
+    fun formatShareText(
+        variant: VariantKind,
+        difficulty: Difficulty,
+        seed: Long,
+    ): String {
         val variantName = VariantMetaCatalog.meta(variant).name
         val difficultyName = VariantMetaCatalog.difficultyLabel(difficulty)
         return "NineGrid · $variantName（$difficultyName）#$seed"
