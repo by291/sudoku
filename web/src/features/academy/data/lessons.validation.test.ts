@@ -124,4 +124,20 @@ describe('Techniques Academy mathematical validation (real wasm-bindgen Rust sol
       }
     }
   });
+
+  it('keeps shared/academy/lessons.json synchronized with ACADEMY_LESSONS for Android parity', () => {
+    const sharedPath = path.resolve(process.cwd(), '../shared/academy/lessons.json');
+    expect(fs.existsSync(sharedPath), 'Run `pnpm export:academy` to generate shared JSON').toBe(
+      true,
+    );
+
+    const parsed = JSON.parse(fs.readFileSync(sharedPath, 'utf8'));
+    const expected = ACADEMY_LESSONS.map((lesson) => ({
+      ...lesson,
+      variant: lesson.variant ?? 'Classic',
+      showAllCandidates: lesson.showAllCandidates ?? false,
+    }));
+
+    expect(parsed).toEqual(expected);
+  });
 });

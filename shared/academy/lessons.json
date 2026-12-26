@@ -1,0 +1,6293 @@
+[
+  {
+    "id": "hidden-single-box",
+    "order": 1,
+    "tier": "beginner",
+    "name": "宫内排除法",
+    "englishName": "Hidden Single in Box",
+    "coreIdea": "盯住一个数字，利用周边行列已出现的同数字把某个 3×3 宫里 8 个位置全部划掉，剩下的唯一空格必填该数。",
+    "whenToUse": "开局最先使用！从盘面上出现次数最多的数字（如已出现 4–6 次的数字）逐一扫宫。",
+    "mnemonic": "先挑高频数，横竖拉射线，宫内留一格，直接落下去。",
+    "demoBoard": "021000000409000005506008400060510209200090600010000053173080000805600092600100387",
+    "steps": [
+      {
+        "title": "第一步：锁定观察目标（第 2 宫与数字 1）",
+        "explanation": "先把目光聚焦在上方中间的第 2 宫（R1–R3、C4–C6）。这一宫还没有填入数字 1，我们看看其它行列里的 1 能把哪些格排除掉。",
+        "highlightCells": {
+          "3": "primary",
+          "4": "primary",
+          "5": "primary",
+          "12": "primary",
+          "13": "primary",
+          "14": "primary",
+          "21": "primary",
+          "22": "primary",
+          "23": "primary"
+        }
+      },
+      {
+        "title": "第二步：行列射线交叉排除",
+        "explanation": "R1C3 的 1 封锁了第 1 行；R4C5 的 1 封锁了第 5 列；R9C4 的 1 封锁了第 4 列。再加上 R3C6 已有数字 8，第 2 宫里几乎所有空格都不能填 1。",
+        "highlightCells": {
+          "2": "secondary",
+          "3": "primary",
+          "4": "primary",
+          "5": "primary",
+          "12": "primary",
+          "13": "primary",
+          "14": "primary",
+          "21": "primary",
+          "22": "primary",
+          "23": "primary",
+          "31": "secondary",
+          "75": "secondary"
+        },
+        "links": [
+          {
+            "fromCell": 2,
+            "toCell": 5,
+            "style": "weak"
+          },
+          {
+            "fromCell": 31,
+            "toCell": 4,
+            "style": "weak"
+          },
+          {
+            "fromCell": 75,
+            "toCell": 3,
+            "style": "weak"
+          }
+        ]
+      },
+      {
+        "title": "第三步：宫内唯一落点确定",
+        "explanation": "整个第 2 宫只剩下 R2C6 这一个合法位置可以放 1！无需关心这格还能填哪些候选数，直接确定 R2C6 = 1。",
+        "highlightCells": {
+          "3": "primary",
+          "4": "primary",
+          "5": "primary",
+          "12": "primary",
+          "13": "primary",
+          "14": "target",
+          "21": "primary",
+          "22": "primary",
+          "23": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 14,
+            "digit": 1,
+            "tone": "answer"
+          }
+        ],
+        "placement": {
+          "cell": 14,
+          "digit": 1
+        }
+      }
+    ],
+    "drill": {
+      "board": "000510270040030008007002050008090407100053096000070031020064700854700010000100940",
+      "prompt": "观察上方中间的第 2 宫（R1–R3、C4–C6），结合周边已有的数字 7，找出第 2 宫里数字 7 的唯一落点并点击它！",
+      "mode": "place",
+      "highlightCells": {
+        "3": "primary",
+        "4": "primary",
+        "5": "primary",
+        "12": "primary",
+        "13": "primary",
+        "14": "primary",
+        "21": "primary",
+        "22": "primary",
+        "23": "primary"
+      },
+      "targets": [
+        {
+          "cell": 14,
+          "digit": 7
+        }
+      ],
+      "successExplanation": "答对了！R1C8、R3C3、R6C5 和 R8C4 的 7 联手封锁了第 2 宫其它所有空格，因此 R2C6 必为 7。"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "hidden-single-line",
+    "order": 2,
+    "tier": "beginner",
+    "name": "行列排除法",
+    "englishName": "Hidden Single in Row / Col",
+    "coreIdea": "不只盯着宫看——有时某个数字在宫内还有多个空位，但在某一行或某一列中却只剩唯一一格能放下它。",
+    "whenToUse": "宫内排除暂时扫不出直接落子时，立刻把视角切到“已填数字较多的行与列”。",
+    "mnemonic": "宫里看不清，转头看行列；缺数逐个试，独苗就是它。",
+    "demoBoard": "021000000409000005506008400060510209200090600010000053173080000805600092600100387",
+    "steps": [
+      {
+        "title": "第一步：聚焦第 3 行（R3）与缺席数字 9",
+        "explanation": "观察第 3 行（R3C1–R3C9），目前还缺数字 9。如果在第 2 宫单独看，9 仍有多个可能位置，所以我们按“整行”视角排查。",
+        "highlightCells": {
+          "18": "primary",
+          "19": "primary",
+          "20": "primary",
+          "21": "primary",
+          "22": "primary",
+          "23": "primary",
+          "24": "primary",
+          "25": "primary",
+          "26": "primary"
+        }
+      },
+      {
+        "title": "第二步：用同宫与同列已有的 9 逐格排除",
+        "explanation": "R2C3 的 9 排除了第 1 宫的 R3C2；R5C5 的 9 排除了第 5 列的 R3C5；R4C9 和 R8C8 的 9 排除了第 8、9 列的 R3C8 与 R3C9。",
+        "highlightCells": {
+          "11": "secondary",
+          "18": "primary",
+          "19": "primary",
+          "20": "primary",
+          "21": "primary",
+          "22": "primary",
+          "23": "primary",
+          "24": "primary",
+          "25": "primary",
+          "26": "primary",
+          "35": "secondary",
+          "40": "secondary",
+          "70": "secondary"
+        },
+        "links": [
+          {
+            "fromCell": 40,
+            "toCell": 22,
+            "style": "weak"
+          },
+          {
+            "fromCell": 70,
+            "toCell": 25,
+            "style": "weak"
+          },
+          {
+            "fromCell": 35,
+            "toCell": 26,
+            "style": "weak"
+          }
+        ]
+      },
+      {
+        "title": "第三步：第 3 行唯一落点确定",
+        "explanation": "排查完整个第 3 行，数字 9 只剩下 R3C4 这一格可以落脚，因此直接确定 R3C4 = 9！",
+        "highlightCells": {
+          "18": "primary",
+          "19": "primary",
+          "20": "primary",
+          "21": "target",
+          "22": "primary",
+          "23": "primary",
+          "24": "primary",
+          "25": "primary",
+          "26": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 21,
+            "digit": 9,
+            "tone": "answer"
+          }
+        ],
+        "placement": {
+          "cell": 21,
+          "digit": 9
+        }
+      }
+    ],
+    "drill": {
+      "board": "000510270040030008007002050008090407100053096000070031020064700854700010000100940",
+      "prompt": "观察第 1 行（R1C1–R1C9），利用同列和同宫已有的数字 4，找出第 1 行里数字 4 的唯一落点并点击！",
+      "mode": "place",
+      "highlightCells": {
+        "0": "primary",
+        "1": "primary",
+        "2": "primary",
+        "3": "primary",
+        "4": "primary",
+        "5": "primary",
+        "6": "primary",
+        "7": "primary",
+        "8": "primary"
+      },
+      "targets": [
+        {
+          "cell": 8,
+          "digit": 4
+        }
+      ],
+      "successExplanation": "精准命中！R2C2 封锁了第 1 宫，R7C6 封锁了第 6 列，因此第 1 行只有 R1C9 能放 4。"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "naked-single",
+    "order": 3,
+    "tier": "beginner",
+    "name": "唯一余数法",
+    "englishName": "Naked Single",
+    "coreIdea": "反过来盯住某一个空格：数一数它所在的行、列、宫一共出现过哪 8 个数字，剩下的那 1 个数字别无选择。",
+    "whenToUse": "当某一格的行、列、宫三方数字都很密集，或者排除法卡壳时，定点盘点“密集交叉格”。",
+    "mnemonic": "盯紧一格数一到九，行、列、宫里看个够；八数俱全只缺一，非它莫属不用愁。",
+    "demoBoard": "021000000409000005506008400060510209200090600010000053173080000805600092600100387",
+    "steps": [
+      {
+        "title": "第一步：锁定高密度交叉格 R3C2",
+        "explanation": "看位于第 3 行、第 2 列、第 1 宫交汇处的 R3C2。它周围的已知数字非常丰富，很适合做一次“1 到 9 点名”。",
+        "highlightCells": {
+          "19": "target"
+        }
+      },
+      {
+        "title": "第二步：汇总同行、同列、同宫已出现的 8 个数字",
+        "explanation": "第 1 宫已有 {1, 2, 4, 5, 6, 9}；第 2 列补充了 {7}（R7C2）；第 3 行补充了 {8}（R3C6）。合起来已经占掉了 1, 2, 4, 5, 6, 7, 8, 9 共 8 个数字！",
+        "highlightCells": {
+          "0": "primary",
+          "1": "primary",
+          "2": "primary",
+          "9": "primary",
+          "10": "primary",
+          "11": "primary",
+          "18": "primary",
+          "19": "target",
+          "20": "primary",
+          "23": "secondary",
+          "55": "secondary"
+        }
+      },
+      {
+        "title": "第三步：仅剩唯一候选数 3",
+        "explanation": "1 到 9 中唯独数字 3 没有出现在 R3C2 的同行、同列或同宫里，因此 R3C2 的唯一余数必为 3！",
+        "highlightCells": {
+          "19": "target"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 19,
+            "digit": 3,
+            "tone": "answer"
+          }
+        ],
+        "placement": {
+          "cell": 19,
+          "digit": 3
+        }
+      }
+    ],
+    "drill": {
+      "board": "000510270040030008007002050008090407100053096000070031020064700854700010000100940",
+      "prompt": "盘点高亮格 R5C3（第 5 行第 3 列）所在行、列、宫已经出现的所有数字，点出它唯一剩下的候选数！",
+      "mode": "place",
+      "highlightCells": {
+        "38": "target"
+      },
+      "targets": [
+        {
+          "cell": 38,
+          "digit": 2
+        }
+      ],
+      "successExplanation": "漂亮！R5C3 所在行已有 {1,3,5,6,9}，所在列补上 {4,7,8}，1–9 凑齐了 8 个数，唯一余数就是 2！"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "pointing",
+    "order": 4,
+    "tier": "intermediate",
+    "name": "区块摒除（宫指行列）",
+    "englishName": "Pointing Pair / Triple",
+    "coreIdea": "即使暂时确定不了某数具体在哪一格，只要它在某个宫里全挤在同一行（或同一列），就能顺着那条线清除宫外同线的候选数。",
+    "whenToUse": "基础排除走不动、开始使用候选数笔记时，这是性价比最高的第一个进阶消元技巧。",
+    "mnemonic": "宫里某数排一线，不用确定哪一格；顺线直扫宫外面，同行同列全剔除。",
+    "demoBoard": "679081050300964870008005906536849127980120560200650098000510000003490205800000000",
+    "steps": [
+      {
+        "title": "第一步：观察左上角第 1 宫的候选数 4",
+        "explanation": "查看第 1 宫（R1–R3、C1–C3）。受周边数字影响，整个第 1 宫内只有 R3C1 和 R3C2 这两格还保留候选数 4。",
+        "highlightCells": {
+          "0": "primary",
+          "1": "primary",
+          "2": "primary",
+          "9": "primary",
+          "10": "primary",
+          "11": "primary",
+          "18": "primary",
+          "19": "primary",
+          "20": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 18,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 19,
+            "digit": 4,
+            "tone": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第二步：两格共处第 3 行，形成指向区块",
+        "explanation": "不管第 1 宫的 4 最终落在 R3C1 还是 R3C2，它都一定会占掉第 3 行的 4！这两格就像一束激光射向第 3 行宫外区域。",
+        "highlightCells": {
+          "18": "secondary",
+          "19": "secondary",
+          "20": "primary",
+          "21": "primary",
+          "22": "primary",
+          "23": "primary",
+          "24": "primary",
+          "25": "primary",
+          "26": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 18,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 19,
+            "digit": 4,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 18,
+            "fromDigit": 4,
+            "toCell": 25,
+            "toDigit": 4,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：划掉第 3 行宫外的候选数 4",
+        "explanation": "因此第 3 行落在第 1 宫以外的 R3C8 绝不可能再填 4，果断划掉 R3C8 中的候选数 4！",
+        "highlightCells": {
+          "18": "secondary",
+          "19": "secondary",
+          "25": "target"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 18,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 19,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 25,
+            "digit": 4,
+            "tone": "eliminate"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 19,
+            "fromDigit": 4,
+            "toCell": 25,
+            "toDigit": 4,
+            "style": "strong"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 25,
+            "digit": 4
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "006957480598342007047861950809706045463509000005408009901674030602183094004295006",
+      "prompt": "第 1 宫内数字 1 仅出现在 R1C1 与 R1C2（均在第 1 行）。请点击第 1 行宫外应当被划掉的候选数 1！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "0": "secondary",
+        "1": "secondary"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 0,
+          "digit": 1,
+          "tone": "strong"
+        },
+        {
+          "cell": 1,
+          "digit": 1,
+          "tone": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 8,
+          "digit": 1
+        }
+      ],
+      "successExplanation": "完全正确！第 1 宫的 1 锁定在第 1 行前两格，因此同行的 R1C9 不再可能为 1，直接剔除。"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "claiming",
+    "order": 5,
+    "tier": "intermediate",
+    "name": "区块摒除（行列锁宫）",
+    "englishName": "Box-Line Reduction / Claiming",
+    "coreIdea": "与上一课刚好互为逆向：当某一行（或列）里某数字的全部候选位置都落在同一个宫内时，就能清除该宫里其它行的同数字候选。",
+    "whenToUse": "逐行或逐列扫描候选数时，留意某数字是否“全部蜷缩在单个 3×3 宫内”。",
+    "mnemonic": "整行某数聚一宫，宫里必被它占坑；该宫别行别再留，多余候选一扫空。",
+    "demoBoard": "679081050300964870008005906536849127980120560200650098000510000003490205800000000",
+    "steps": [
+      {
+        "title": "第一步：检查第 1 行中数字 4 的全部去处",
+        "explanation": "横看整个第 1 行（R1C1–R1C9），可以填入数字 4 的空格只有 R1C7 和 R1C9 这两处。",
+        "highlightCells": {
+          "0": "primary",
+          "1": "primary",
+          "2": "primary",
+          "3": "primary",
+          "4": "primary",
+          "5": "primary",
+          "6": "primary",
+          "7": "primary",
+          "8": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 6,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 8,
+            "digit": 4,
+            "tone": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第二步：两格全部落在右上角第 3 宫",
+        "explanation": "因为第 1 行必须有且仅有一个 4，而它的全部落点都在第 3 宫内，所以第 3 宫的 4 已被第 1 行“承包”了！",
+        "highlightCells": {
+          "6": "secondary",
+          "7": "primary",
+          "8": "secondary",
+          "15": "primary",
+          "16": "primary",
+          "17": "primary",
+          "24": "primary",
+          "25": "primary",
+          "26": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 6,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 8,
+            "digit": 4,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 6,
+            "fromDigit": 4,
+            "toCell": 8,
+            "toDigit": 4,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：清除第 3 宫其它行的候选数 4",
+        "explanation": "既然第 3 宫的 4 肯定在第 1 行，那么第 3 宫第 3 行的 R3C8 就绝不能再留候选数 4，直接划掉！",
+        "highlightCells": {
+          "6": "secondary",
+          "8": "secondary",
+          "25": "target"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 6,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 8,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 25,
+            "digit": 4,
+            "tone": "eliminate"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 25,
+            "digit": 4
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "006957480598342007047861950809706045463509000005408009901674030602183094004295006",
+      "prompt": "第 2 行中数字 1 的全部候选格（R2C7、R2C8）都落在第 3 宫内。请点击第 3 宫其它行中应当被划掉的候选数 1！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "15": "secondary",
+        "16": "secondary"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 15,
+          "digit": 1,
+          "tone": "strong"
+        },
+        {
+          "cell": 16,
+          "digit": 1,
+          "tone": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 8,
+          "digit": 1
+        }
+      ],
+      "successExplanation": "答对了！第 2 行把第 3 宫的 1 锁定在 R2C7/R2C8，因此同宫第 1 行的 R1C9 必须划掉 1。"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "naked-pair",
+    "order": 6,
+    "tier": "intermediate",
+    "name": "显性数对",
+    "englishName": "Naked Pair",
+    "coreIdea": "同一行、列或宫中，如果恰有两个空格都只剩完全相同的两个候选数 {A, B}，那么 A 和 B 就被这两格锁死，同区域其它格都不能再出现 A 或 B。",
+    "whenToUse": "记完候选数后，优先扫视每一行、每一列、每一宫里“只有 2 个候选数的双值格”。",
+    "mnemonic": "两格同怀两数对，彼此互补不相让；同行同列同宫里，别格见它全划光。",
+    "demoBoard": "679081050300964870008005906536849127980120560200650098000510000003490205800000000",
+    "steps": [
+      {
+        "title": "第一步：审视第 6 列（C6）的双值格",
+        "explanation": "沿着第 6 列（R1C6–R9C6）向下扫视，注意 R5C6 和 R6C6 这两格的候选数。",
+        "highlightCells": {
+          "5": "primary",
+          "14": "primary",
+          "23": "primary",
+          "32": "primary",
+          "41": "primary",
+          "50": "primary",
+          "59": "primary",
+          "68": "primary",
+          "77": "primary"
+        }
+      },
+      {
+        "title": "第二步：发现 {3, 7} 显性数对",
+        "explanation": "R5C6 只剩候选数 {3, 7}，R6C6 也只剩完全相同的 {3, 7}！无论谁填 3 谁填 7，数字 3 和 7 都已彻底被这两格瓜分。",
+        "highlightCells": {
+          "5": "primary",
+          "14": "primary",
+          "23": "primary",
+          "32": "primary",
+          "41": "secondary",
+          "50": "secondary",
+          "59": "primary",
+          "68": "primary",
+          "77": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 41,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 41,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 50,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 50,
+            "digit": 7,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 41,
+            "toCell": 50,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：清除第 6 列其它格中的 3 与 7",
+        "explanation": "因此第 6 列其余空格（R7C6、R8C6、R9C6）里的候选数 3 和 7 全部不合法，一口气划掉 5 个多余候选数！",
+        "highlightCells": {
+          "41": "secondary",
+          "50": "secondary",
+          "59": "target",
+          "68": "target",
+          "77": "target"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 41,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 41,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 50,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 50,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 59,
+            "digit": 3,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 59,
+            "digit": 7,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 68,
+            "digit": 7,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 77,
+            "digit": 3,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 77,
+            "digit": 7,
+            "tone": "eliminate"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 59,
+            "digit": 3
+          },
+          {
+            "cell": 59,
+            "digit": 7
+          },
+          {
+            "cell": 68,
+            "digit": 7
+          },
+          {
+            "cell": 77,
+            "digit": 3
+          },
+          {
+            "cell": 77,
+            "digit": 7
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "468739152053006987709008634071000896905860371806000005000600500600300010500081760",
+      "prompt": "第 6 行的 R6C7 与 R6C8 构成显性数对 {2, 4}。请点击同行的任意一个应被划掉的候选数 2 或 4！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "51": "secondary",
+        "52": "secondary"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 51,
+          "digit": 2,
+          "tone": "strong"
+        },
+        {
+          "cell": 51,
+          "digit": 4,
+          "tone": "strong"
+        },
+        {
+          "cell": 52,
+          "digit": 2,
+          "tone": "strong"
+        },
+        {
+          "cell": 52,
+          "digit": 4,
+          "tone": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 46,
+          "digit": 2
+        },
+        {
+          "cell": 46,
+          "digit": 4
+        },
+        {
+          "cell": 48,
+          "digit": 2
+        },
+        {
+          "cell": 48,
+          "digit": 4
+        },
+        {
+          "cell": 49,
+          "digit": 2
+        },
+        {
+          "cell": 49,
+          "digit": 4
+        },
+        {
+          "cell": 50,
+          "digit": 2
+        },
+        {
+          "cell": 50,
+          "digit": 4
+        }
+      ],
+      "successExplanation": "干得漂亮！R6C7 与 R6C8 锁死了第 6 行的 2 和 4，同行其它 4 个空格里的 2、4 都可以一并清理掉。"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "hidden-pair",
+    "order": 7,
+    "tier": "intermediate",
+    "name": "隐性数对",
+    "englishName": "Hidden Pair",
+    "coreIdea": "在同一行、列或宫中，如果两个数字 {A, B} 各自都只出现在完全相同的两格里（即使这两格还夹杂其它候选数），那这两格里的其余杂数全都要删掉。",
+    "whenToUse": "盘面候选数还很密、肉眼看不到双值格时，按数字逐一统计出现位置，常能挖出“藏在杂数里的数对”。",
+    "mnemonic": "两数同栖两格中，其余杂数皆是空；外头不删删里头，一眼瘦身变双值。",
+    "demoBoard": "679081050300964870008005906536849127980120560200650098000510000003490205800000000",
+    "steps": [
+      {
+        "title": "第一步：按数字检查第 7 列（C7）",
+        "explanation": "观察第 7 列（R1C7–R9C7）。目前这一列的空格里候选数不少，我们按数字逐个点名看看 6 和 7 能放在哪几格。",
+        "highlightCells": {
+          "6": "primary",
+          "15": "primary",
+          "24": "primary",
+          "33": "primary",
+          "42": "primary",
+          "51": "primary",
+          "60": "primary",
+          "69": "primary",
+          "78": "primary"
+        }
+      },
+      {
+        "title": "第二步：发现 6 和 7 只共同出现在 R7C7 与 R9C7",
+        "explanation": "第 7 列中，数字 6 只能放进 R7C7 或 R9C7；数字 7 也只能放进 R7C7 或 R9C7！两个数字抢占了这两格，容不下任何第三者。",
+        "highlightCells": {
+          "6": "primary",
+          "15": "primary",
+          "24": "primary",
+          "33": "primary",
+          "42": "primary",
+          "51": "primary",
+          "60": "secondary",
+          "69": "primary",
+          "78": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 60,
+            "digit": 6,
+            "tone": "strong"
+          },
+          {
+            "cell": 60,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 78,
+            "digit": 6,
+            "tone": "strong"
+          },
+          {
+            "cell": 78,
+            "digit": 7,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 60,
+            "toCell": 78,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：清除这两格内除 {6, 7} 外的全部杂数",
+        "explanation": "把 R7C7 和 R9C7 中混杂的候选数 3、4 全部划掉，这两格立刻变干净为 {6, 7}，后续极易引发连锁突破！",
+        "highlightCells": {
+          "60": "target",
+          "78": "target"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 60,
+            "digit": 6,
+            "tone": "strong"
+          },
+          {
+            "cell": 60,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 78,
+            "digit": 6,
+            "tone": "strong"
+          },
+          {
+            "cell": 78,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 60,
+            "digit": 3,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 60,
+            "digit": 4,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 78,
+            "digit": 3,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 78,
+            "digit": 4,
+            "tone": "eliminate"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 60,
+            "digit": 3
+          },
+          {
+            "cell": 60,
+            "digit": 4
+          },
+          {
+            "cell": 78,
+            "digit": 3
+          },
+          {
+            "cell": 78,
+            "digit": 4
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "468739152053006987709008634071000896905860371806000005000600500600300010500081760",
+      "prompt": "第 6 行中，数字 1 和 9 只共同出现在 R6C4 与 R6C5 两格。请点击这两格中任意一个必须删掉的“杂数”候选！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "48": "secondary",
+        "49": "secondary"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 48,
+          "digit": 1,
+          "tone": "strong"
+        },
+        {
+          "cell": 48,
+          "digit": 9,
+          "tone": "strong"
+        },
+        {
+          "cell": 49,
+          "digit": 1,
+          "tone": "strong"
+        },
+        {
+          "cell": 49,
+          "digit": 9,
+          "tone": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 48,
+          "digit": 2
+        },
+        {
+          "cell": 48,
+          "digit": 4
+        },
+        {
+          "cell": 49,
+          "digit": 2
+        },
+        {
+          "cell": 49,
+          "digit": 4
+        },
+        {
+          "cell": 49,
+          "digit": 7
+        }
+      ],
+      "successExplanation": "准确！隐性数对 {1, 9} 独占了 R6C4 与 R6C5，它们格内其余的 2、4、7 都无法存活。"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "naked-triple",
+    "order": 8,
+    "tier": "intermediate",
+    "name": "显性三数组",
+    "englishName": "Naked Triple",
+    "coreIdea": "同一行、列或宫内，若有 3 个空格的候选数并集恰好只有 3 个数字 {A, B, C}（不必每格都齐全 3 个！如 {A,B}、{B,C}、{A,C} 也算），则同区域其余格都能删去 A、B、C。",
+    "whenToUse": "数对找完依然僵持时，把注意力放宽到“3 格合起来只含 3 种数字”的组合。",
+    "mnemonic": "三格合并只三数，不必每格都凑齐；三数锁定这三格，余格见它全清除。",
+    "demoBoard": "009070100020061030081530400208015004500020001100380725010203006040008013000100009",
+    "steps": [
+      {
+        "title": "第一步：观察第 1 行（R1）的候选数分布",
+        "explanation": "扫视第 1 行所有空格，重点留意候选数很少的 R1C4、R1C6 和 R1C9 这三格。",
+        "highlightCells": {
+          "0": "primary",
+          "1": "primary",
+          "2": "primary",
+          "3": "primary",
+          "4": "primary",
+          "5": "primary",
+          "6": "primary",
+          "7": "primary",
+          "8": "primary"
+        }
+      },
+      {
+        "title": "第二步：三格并集恰好锁定 {2, 4, 8}",
+        "explanation": "R1C4 仅含 {4, 8}，R1C6 仅含 {2, 4}，R1C9 仅含 {2, 8}！虽然每格只有 2 个数，但三格合起来总共只涉及 {2, 4, 8} 这 3 个数字，构成完美的显性三数组。",
+        "highlightCells": {
+          "0": "primary",
+          "1": "primary",
+          "2": "primary",
+          "3": "secondary",
+          "4": "primary",
+          "5": "secondary",
+          "6": "primary",
+          "7": "primary",
+          "8": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 3,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 3,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 5,
+            "digit": 2,
+            "tone": "strong"
+          },
+          {
+            "cell": 5,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 8,
+            "digit": 2,
+            "tone": "strong"
+          },
+          {
+            "cell": 8,
+            "digit": 8,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 3,
+            "toCell": 5,
+            "style": "strong"
+          },
+          {
+            "fromCell": 5,
+            "toCell": 8,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：清除第 1 行其它格中的 2、4、8",
+        "explanation": "既然 2、4、8 必被这三格瓜分，第 1 行其余格里的 R1C1(4) 和 R1C8(8) 立即失效，果断划除！",
+        "highlightCells": {
+          "0": "target",
+          "3": "secondary",
+          "5": "secondary",
+          "7": "target",
+          "8": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 3,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 3,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 5,
+            "digit": 2,
+            "tone": "strong"
+          },
+          {
+            "cell": 5,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 8,
+            "digit": 2,
+            "tone": "strong"
+          },
+          {
+            "cell": 8,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 0,
+            "digit": 4,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 7,
+            "digit": 8,
+            "tone": "eliminate"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 0,
+            "digit": 4
+          },
+          {
+            "cell": 7,
+            "digit": 8
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "200900080000268030500001240803600020602400800901820070700090062006082307320006018",
+      "prompt": "第 2 列的 R4C2、R5C2、R6C2 三格合起来只包含 {4, 5, 7}。请点击第 2 列其余格中任意一个应删掉的 4、5 或 7！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "28": "secondary",
+        "37": "secondary",
+        "46": "secondary"
+      },
+      "targets": [
+        {
+          "cell": 1,
+          "digit": 4
+        },
+        {
+          "cell": 1,
+          "digit": 7
+        },
+        {
+          "cell": 10,
+          "digit": 4
+        },
+        {
+          "cell": 10,
+          "digit": 7
+        },
+        {
+          "cell": 19,
+          "digit": 7
+        },
+        {
+          "cell": 55,
+          "digit": 4
+        },
+        {
+          "cell": 55,
+          "digit": 5
+        },
+        {
+          "cell": 64,
+          "digit": 4
+        },
+        {
+          "cell": 64,
+          "digit": 5
+        }
+      ],
+      "successExplanation": "敏锐！三格锁住 {4, 5, 7} 后，同列上下其余 5 个空格里的 4、5、7 全部都能一网打尽。"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "x-wing",
+    "order": 9,
+    "tier": "advanced",
+    "name": "X-Wing（矩形排除）",
+    "englishName": "X-Wing",
+    "coreIdea": "某个数字在两行里都恰好只有 2 个落点，且恰好对齐在相同的两列上，形成矩形四角——那这两列的该数字已被这两行占满，两列其余行全可删除。",
+    "whenToUse": "高难局中逐个高亮单个数字，专门寻找“某行只剩 2 处候选”的成对强链行（或列）。",
+    "mnemonic": "两行各仅两落点，对齐两列成矩形；对角互锁占两列，纵列余格全消清。",
+    "demoBoard": "679081050300964870008005906536849127980120560200650098000510000003490205800000000",
+    "steps": [
+      {
+        "title": "第一步：高亮数字 7，寻找只剩 2 个落点的行",
+        "explanation": "查看第 5 行（R5）和第 6 行（R6）中数字 7 的全部可能位置：第 5 行只能在 C3/C6，第 6 行也只能在 C3/C6！",
+        "highlightCells": {
+          "36": "primary",
+          "37": "primary",
+          "38": "primary",
+          "39": "primary",
+          "40": "primary",
+          "41": "primary",
+          "42": "primary",
+          "43": "primary",
+          "44": "primary",
+          "45": "primary",
+          "46": "primary",
+          "47": "primary",
+          "48": "primary",
+          "49": "primary",
+          "50": "primary",
+          "51": "primary",
+          "52": "primary",
+          "53": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 38,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 41,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 47,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 50,
+            "digit": 7,
+            "tone": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第二步：四角互锁形成 X 形对角关系",
+        "explanation": "第 5、6 行都必须各放一个 7：要么是左上 R5C3 + 右下 R6C6，要么是右上 R5C6 + 左下 R6C3。无论哪种方案，第 3 列和第 6 列的 7 都已经被这两行用掉了！",
+        "highlightCells": {
+          "38": "secondary",
+          "41": "secondary",
+          "47": "secondary",
+          "50": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 38,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 41,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 47,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 50,
+            "digit": 7,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 38,
+            "fromDigit": 7,
+            "toCell": 41,
+            "toDigit": 7,
+            "style": "strong"
+          },
+          {
+            "fromCell": 47,
+            "fromDigit": 7,
+            "toCell": 50,
+            "toDigit": 7,
+            "style": "strong"
+          },
+          {
+            "fromCell": 38,
+            "fromDigit": 7,
+            "toCell": 50,
+            "toDigit": 7,
+            "style": "weak"
+          },
+          {
+            "fromCell": 41,
+            "fromDigit": 7,
+            "toCell": 47,
+            "toDigit": 7,
+            "style": "weak"
+          }
+        ]
+      },
+      {
+        "title": "第三步：清除第 3 列与第 6 列其余行的 7",
+        "explanation": "因此第 3 列（R7C3、R9C3）和第 6 列（R7C6、R8C6、R9C6）里多余的候选数 7 全部可以划除！",
+        "highlightCells": {
+          "38": "secondary",
+          "41": "secondary",
+          "47": "secondary",
+          "50": "secondary",
+          "56": "target",
+          "59": "target",
+          "68": "target",
+          "74": "target",
+          "77": "target"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 38,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 41,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 47,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 50,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 56,
+            "digit": 7,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 59,
+            "digit": 7,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 68,
+            "digit": 7,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 74,
+            "digit": 7,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 77,
+            "digit": 7,
+            "tone": "eliminate"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 56,
+            "digit": 7
+          },
+          {
+            "cell": 59,
+            "digit": 7
+          },
+          {
+            "cell": 68,
+            "digit": 7
+          },
+          {
+            "cell": 74,
+            "digit": 7
+          },
+          {
+            "cell": 77,
+            "digit": 7
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "006957480598342007047861950809706045463509000005408009901674030602183094004295006",
+      "prompt": "数字 1 在第 2 行与第 9 行构成 X-Wing（四角 R2C7、R2C8、R9C7、R9C8）。请点击第 7 或第 8 列其余行中任意一个应删除的候选数 1！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "15": "secondary",
+        "16": "secondary",
+        "78": "secondary",
+        "79": "secondary"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 15,
+          "digit": 1,
+          "tone": "strong"
+        },
+        {
+          "cell": 16,
+          "digit": 1,
+          "tone": "strong"
+        },
+        {
+          "cell": 78,
+          "digit": 1,
+          "tone": "strong"
+        },
+        {
+          "cell": 79,
+          "digit": 1,
+          "tone": "strong"
+        }
+      ],
+      "links": [
+        {
+          "fromCell": 15,
+          "fromDigit": 1,
+          "toCell": 16,
+          "toDigit": 1,
+          "style": "strong"
+        },
+        {
+          "fromCell": 78,
+          "fromDigit": 1,
+          "toCell": 79,
+          "toDigit": 1,
+          "style": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 33,
+          "digit": 1
+        },
+        {
+          "cell": 42,
+          "digit": 1
+        },
+        {
+          "cell": 43,
+          "digit": 1
+        },
+        {
+          "cell": 51,
+          "digit": 1
+        },
+        {
+          "cell": 52,
+          "digit": 1
+        }
+      ],
+      "successExplanation": "太棒了！X-Wing 把第 7、8 列的数字 1 牢牢锁死在第 2 行和第 9 行，中间几行里的 1 全部可以清除。"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "xy-wing",
+    "order": 10,
+    "tier": "advanced",
+    "name": "XY-Wing（翼型排除）",
+    "englishName": "XY-Wing / Y-Wing",
+    "coreIdea": "找一个双值枢轴格 {X, Y} 和它能看到的两个双值翼格 {X, Z}、{Y, Z}：不管枢轴选 X 还是 Y，两翼里必有一格变成 Z，所以同时看见两翼的格子绝不能填 Z。",
+    "whenToUse": "盘面双值格很多、但单个数字的 X-Wing 找不到时，XY-Wing 是最快打开缺口的多数字神器。",
+    "mnemonic": "一枢带两翼，三数两两配；无论枢选谁，双翼必出 Z，共视格删 Z。",
+    "demoBoard": "000080040000109008500000200030800602000207000200090014850000000020000100347916825",
+    "steps": [
+      {
+        "title": "第一步：锁定枢轴格 R6C6 = {3, 5}",
+        "explanation": "先看居中位置的双值格 R6C6，它只能填 3 或 5。我们把它当作整个推理的“枢轴（Pivot）”。",
+        "highlightCells": {
+          "50": "focus"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 50,
+            "digit": 3,
+            "tone": "focus"
+          },
+          {
+            "cell": 50,
+            "digit": 5,
+            "tone": "focus"
+          }
+        ]
+      },
+      {
+        "title": "第二步：寻找共享数字 4 的两翼",
+        "explanation": "顺着 R6C6 所在的第 6 列找到翼格 R3C6 = {3, 4}；顺着它所在的第 5 宫找到翼格 R4C5 = {5, 4}。三格合用 {3, 4, 5}，且两翼共同指向数字 Z = 4！",
+        "highlightCells": {
+          "23": "secondary",
+          "31": "secondary",
+          "50": "focus"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 50,
+            "digit": 3,
+            "tone": "focus"
+          },
+          {
+            "cell": 50,
+            "digit": 5,
+            "tone": "focus"
+          },
+          {
+            "cell": 23,
+            "digit": 3,
+            "tone": "focus"
+          },
+          {
+            "cell": 23,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 31,
+            "digit": 5,
+            "tone": "focus"
+          },
+          {
+            "cell": 31,
+            "digit": 4,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 50,
+            "fromDigit": 3,
+            "toCell": 23,
+            "toDigit": 3,
+            "style": "weak"
+          },
+          {
+            "fromCell": 50,
+            "fromDigit": 5,
+            "toCell": 31,
+            "toDigit": 5,
+            "style": "weak"
+          }
+        ]
+      },
+      {
+        "title": "第三步：分情况验证——两翼必有一格为 4",
+        "explanation": "若 R6C6 = 3，则同列翼格 R3C6 必为 4；若 R6C6 = 5，则同宫翼格 R4C5 必为 4。无论哪种情况，R3C6 和 R4C5 之间至少有一个是 4！",
+        "highlightCells": {
+          "23": "secondary",
+          "31": "secondary",
+          "50": "focus"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 23,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 31,
+            "digit": 4,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 50,
+            "toCell": 23,
+            "style": "strong"
+          },
+          {
+            "fromCell": 50,
+            "toCell": 31,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第四步：删除两翼共同可见格中的 4",
+        "explanation": "R2C5、R3C5 和 R4C6 同时能看见 R3C6 与 R4C5 两翼，因此这三格绝不可能为 4，全部划掉！",
+        "highlightCells": {
+          "13": "target",
+          "22": "target",
+          "23": "secondary",
+          "31": "secondary",
+          "32": "target",
+          "50": "focus"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 23,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 31,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 13,
+            "digit": 4,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 22,
+            "digit": 4,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 32,
+            "digit": 4,
+            "tone": "eliminate"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 50,
+            "toCell": 23,
+            "style": "strong"
+          },
+          {
+            "fromCell": 50,
+            "toCell": 31,
+            "style": "strong"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 13,
+            "digit": 4
+          },
+          {
+            "cell": 22,
+            "digit": 4
+          },
+          {
+            "cell": 32,
+            "digit": 4
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "840003070000800000070060000060002509000040360090530702000004200523900010006000000",
+      "prompt": "枢轴 R6C8={4,8} 带着翼格 R6C1={1,4} 与 R5C9={1,8}（共同数字 Z=1）。请点击同时能看见两翼的某个格里的候选数 1 将其删掉！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "44": "secondary",
+        "45": "secondary",
+        "52": "focus"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 52,
+          "digit": 4,
+          "tone": "focus"
+        },
+        {
+          "cell": 52,
+          "digit": 8,
+          "tone": "focus"
+        },
+        {
+          "cell": 45,
+          "digit": 1,
+          "tone": "strong"
+        },
+        {
+          "cell": 44,
+          "digit": 1,
+          "tone": "strong"
+        }
+      ],
+      "links": [
+        {
+          "fromCell": 52,
+          "toCell": 45,
+          "style": "strong"
+        },
+        {
+          "fromCell": 52,
+          "toCell": 44,
+          "style": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 36,
+          "digit": 1
+        },
+        {
+          "cell": 37,
+          "digit": 1
+        },
+        {
+          "cell": 38,
+          "digit": 1
+        }
+      ],
+      "successExplanation": "精准！R5C1–R5C3 既与 R5C9 同行，又与 R6C1 同处第 4 宫，因此它们同时看见两翼，候选数 1 必然被排除！"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "swordfish",
+    "order": 11,
+    "tier": "advanced",
+    "name": "Swordfish（三链列）",
+    "englishName": "Swordfish",
+    "coreIdea": "X-Wing 的 3×3 升级版：某数字在 3 行里的所有候选位置，加起来总共只落在 3 列之内（每行 2–3 格即可），则这 3 列的其余行全都能删掉该数字。",
+    "whenToUse": "高手局中单个数字的 X-Wing 不成立，但有 3 行该数字的落点都压缩在相同的 3 列里。",
+    "mnemonic": "三行候选取并集，恰好落进三列里；三列已被三行占，余行该数全剔除。",
+    "demoBoard": "009070100020061030081530400208015004500020001100380725010203006040008013000100009",
+    "steps": [
+      {
+        "title": "第一步：聚焦数字 8 在第 5、7、9 行的落点",
+        "explanation": "查看数字 8：第 5 行只能在 C7/C8；第 7 行只能在 C1/C7/C8；第 9 行也只能在 C1/C7/C8。",
+        "highlightCells": {
+          "42": "secondary",
+          "43": "secondary",
+          "54": "secondary",
+          "60": "secondary",
+          "61": "secondary",
+          "72": "secondary",
+          "78": "secondary",
+          "79": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 42,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 43,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 54,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 60,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 61,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 72,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 78,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 79,
+            "digit": 8,
+            "tone": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第二步：三行恰好只占用 C1、C7、C8 三列",
+        "explanation": "第 5、7、9 这三行一共需要放入 3 个数字 8，而它们全部被限制在第 1、7、8 这三列之内——所以这三列的 8 已经完全被这三行瓜分完毕！",
+        "highlightCells": {
+          "42": "secondary",
+          "43": "secondary",
+          "54": "secondary",
+          "60": "secondary",
+          "61": "secondary",
+          "72": "secondary",
+          "78": "secondary",
+          "79": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 42,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 43,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 54,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 60,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 61,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 72,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 78,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 79,
+            "digit": 8,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 42,
+            "fromDigit": 8,
+            "toCell": 43,
+            "toDigit": 8,
+            "style": "strong"
+          },
+          {
+            "fromCell": 54,
+            "fromDigit": 8,
+            "toCell": 61,
+            "toDigit": 8,
+            "style": "strong"
+          },
+          {
+            "fromCell": 72,
+            "fromDigit": 8,
+            "toCell": 79,
+            "toDigit": 8,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：清除 C1、C7、C8 其余行的候选数 8",
+        "explanation": "沿着第 7 列与第 8 列往上看，不属于第 5/7/9 行的 R1C8 和 R2C7 中残留的候选数 8 全部不成立，立刻划掉！",
+        "highlightCells": {
+          "7": "target",
+          "15": "target",
+          "42": "secondary",
+          "43": "secondary",
+          "54": "secondary",
+          "60": "secondary",
+          "61": "secondary",
+          "72": "secondary",
+          "78": "secondary",
+          "79": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 42,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 43,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 54,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 60,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 61,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 72,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 78,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 79,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 7,
+            "digit": 8,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 15,
+            "digit": 8,
+            "tone": "eliminate"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 7,
+            "digit": 8
+          },
+          {
+            "cell": 15,
+            "digit": 8
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "000508103108020004005040006501300009000000075280054631802009007406000008903000062",
+      "prompt": "数字 3 在第 2、3、5 行全部落在第 1、2、6 列构成 Swordfish。请找出这三列其余行中被清除的候选数 3 并点击它！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "10": "secondary",
+        "14": "secondary",
+        "18": "secondary",
+        "19": "secondary",
+        "23": "secondary",
+        "36": "secondary",
+        "37": "secondary"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 10,
+          "digit": 3,
+          "tone": "strong"
+        },
+        {
+          "cell": 14,
+          "digit": 3,
+          "tone": "strong"
+        },
+        {
+          "cell": 18,
+          "digit": 3,
+          "tone": "strong"
+        },
+        {
+          "cell": 19,
+          "digit": 3,
+          "tone": "strong"
+        },
+        {
+          "cell": 23,
+          "digit": 3,
+          "tone": "strong"
+        },
+        {
+          "cell": 36,
+          "digit": 3,
+          "tone": "strong"
+        },
+        {
+          "cell": 37,
+          "digit": 3,
+          "tone": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 68,
+          "digit": 3
+        }
+      ],
+      "successExplanation": "高手眼光！第 6 列除了构成三链列的第 2、3 行之外，底部 R8C6 的 3 被直接清除。"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "unique-rectangle",
+    "order": 12,
+    "tier": "advanced",
+    "name": "唯一矩形（Type 1）",
+    "englishName": "Unique Rectangle Type 1",
+    "coreIdea": "正规数独必有唯一解！如果横跨恰好 2 个宫的矩形四角里，有三格都是纯双值 {A, B}，第四格含 {A, B, ...}，那第四格绝不能选 A 或 B，否则四角可互换产生双解。",
+    "whenToUse": "盘面中出现成对相同双值格横跨两宫时，顺着对齐行列检查第四个角。",
+    "mnemonic": "四角跨两宫，三格纯数对；第四若选它，双解必违背，果断删数对！",
+    "demoBoard": "590060230020935000010820956904000080200386000001009000109752064700000000002690517",
+    "steps": [
+      {
+        "title": "第一步：识别横跨第 7 宫与第 9 宫的矩形四角",
+        "explanation": "关注 R7C2、R7C7、R8C2、R8C7 这四个格子：它们构成矩形，并且严格横跨恰好 2 个宫（左下第 7 宫与右下第 9 宫）。",
+        "highlightCells": {
+          "55": "secondary",
+          "60": "secondary",
+          "64": "target",
+          "69": "secondary"
+        },
+        "links": [
+          {
+            "fromCell": 55,
+            "toCell": 60,
+            "style": "strong"
+          },
+          {
+            "fromCell": 60,
+            "toCell": 69,
+            "style": "strong"
+          },
+          {
+            "fromCell": 69,
+            "toCell": 64,
+            "style": "weak"
+          },
+          {
+            "fromCell": 64,
+            "toCell": 55,
+            "style": "weak"
+          }
+        ]
+      },
+      {
+        "title": "第二步：三格是纯双值 {3, 8}，形成“致命模式”威胁",
+        "explanation": "R7C2、R7C7 和 R8C7 三个角都只剩候选数 {3, 8}！假设第四角 R8C2 也填了 3 或 8，那么这四格的 3 与 8 就可以随意对调，导致整道题出现两个合法解，违背唯一解原则！",
+        "highlightCells": {
+          "55": "secondary",
+          "60": "secondary",
+          "64": "target",
+          "69": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 55,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 55,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 60,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 60,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 69,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 69,
+            "digit": 8,
+            "tone": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：在第四角 R8C2 中果断删去 3 和 8",
+        "explanation": "为了避免产生双解，R8C2 必须选择除 {3, 8} 之外的其它候选数，因此直接划掉 R8C2 里的 3 和 8！",
+        "highlightCells": {
+          "55": "secondary",
+          "60": "secondary",
+          "64": "target",
+          "69": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 55,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 55,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 60,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 60,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 69,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 69,
+            "digit": 8,
+            "tone": "strong"
+          },
+          {
+            "cell": 64,
+            "digit": 3,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 64,
+            "digit": 8,
+            "tone": "eliminate"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 64,
+            "digit": 3
+          },
+          {
+            "cell": 64,
+            "digit": 8
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "016700000935100070072950060690275000583001720720008006268519347349827615157040892",
+      "prompt": "R4C3、R4C7、R6C3 三角均为纯双值 {1, 4}，与第四角 R6C7 组成跨两宫的唯一矩形。请点击 R6C7 中应当删除的 1 或 4！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "29": "secondary",
+        "33": "secondary",
+        "47": "secondary",
+        "51": "target"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 29,
+          "digit": 1,
+          "tone": "strong"
+        },
+        {
+          "cell": 29,
+          "digit": 4,
+          "tone": "strong"
+        },
+        {
+          "cell": 33,
+          "digit": 1,
+          "tone": "strong"
+        },
+        {
+          "cell": 33,
+          "digit": 4,
+          "tone": "strong"
+        },
+        {
+          "cell": 47,
+          "digit": 1,
+          "tone": "strong"
+        },
+        {
+          "cell": 47,
+          "digit": 4,
+          "tone": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 51,
+          "digit": 1
+        },
+        {
+          "cell": 51,
+          "digit": 4
+        }
+      ],
+      "successExplanation": "漂亮！划掉 R6C7 的 1 和 4 后，避免了第 4、6 宫的致命双解矩形，局面立刻豁然开朗。"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "skyscraper",
+    "order": 13,
+    "tier": "master",
+    "name": "摩天楼（单数链）",
+    "englishName": "Skyscraper",
+    "coreIdea": "像“歪掉一边的 X-Wing”：某数字在两行都只有 2 个落点，其中一端对齐在同一列（底座），另一端错开（两座楼顶）。底座互斥导致两座楼顶至少有一座为真，共视格全删！",
+    "whenToUse": "找 X-Wing 差一点对齐时不要放弃！只要一端对齐、另一端错开，马上检查两座楼顶的共同可见格。",
+    "mnemonic": "两行双点一端齐，底座相克必有一；楼顶至少一为真，共视目标全消除。",
+    "demoBoard": "679081050300964870008005906536849127980120560200650098000510000003490205800000000",
+    "steps": [
+      {
+        "title": "第一步：找到数字 7 的两条双点行（强链）",
+        "explanation": "查看数字 7：第 5 行只在 R5C3 与 R5C6；第 8 行只在 R8C1 与 R8C6。两条行内各自构成“非此即彼”的强链。",
+        "highlightCells": {
+          "38": "focus",
+          "41": "secondary",
+          "63": "focus",
+          "68": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 38,
+            "digit": 7,
+            "tone": "focus"
+          },
+          {
+            "cell": 41,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 63,
+            "digit": 7,
+            "tone": "focus"
+          },
+          {
+            "cell": 68,
+            "digit": 7,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 38,
+            "fromDigit": 7,
+            "toCell": 41,
+            "toDigit": 7,
+            "style": "strong"
+          },
+          {
+            "fromCell": 63,
+            "fromDigit": 7,
+            "toCell": 68,
+            "toDigit": 7,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第二步：底座 R5C6 与 R8C6 同列互斥（弱链）",
+        "explanation": "右侧两个底座 R5C6 和 R8C6 同在第 6 列，不可能同时为 7！因此至少有一个底座不是 7——这就强迫它所在行的另一端（楼顶 R5C3 或 R8C1）必须填 7！",
+        "highlightCells": {
+          "38": "focus",
+          "41": "secondary",
+          "63": "focus",
+          "68": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 38,
+            "digit": 7,
+            "tone": "focus"
+          },
+          {
+            "cell": 41,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 63,
+            "digit": 7,
+            "tone": "focus"
+          },
+          {
+            "cell": 68,
+            "digit": 7,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 38,
+            "fromDigit": 7,
+            "toCell": 41,
+            "toDigit": 7,
+            "style": "strong"
+          },
+          {
+            "fromCell": 41,
+            "fromDigit": 7,
+            "toCell": 68,
+            "toDigit": 7,
+            "style": "weak"
+          },
+          {
+            "fromCell": 68,
+            "fromDigit": 7,
+            "toCell": 63,
+            "toDigit": 7,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：清除两座楼顶共同可见格的 7",
+        "explanation": "既然楼顶 R5C3 和 R8C1 之间至少有一个是 7，那么同时看见它俩的 R7C3 和 R9C3（与 R5C3 同列、与 R8C1 同处第 7 宫）绝不能为 7，直接划除！",
+        "highlightCells": {
+          "38": "focus",
+          "41": "secondary",
+          "56": "target",
+          "63": "focus",
+          "68": "secondary",
+          "74": "target"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 38,
+            "digit": 7,
+            "tone": "focus"
+          },
+          {
+            "cell": 63,
+            "digit": 7,
+            "tone": "focus"
+          },
+          {
+            "cell": 56,
+            "digit": 7,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 74,
+            "digit": 7,
+            "tone": "eliminate"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 38,
+            "fromDigit": 7,
+            "toCell": 41,
+            "toDigit": 7,
+            "style": "strong"
+          },
+          {
+            "fromCell": 41,
+            "fromDigit": 7,
+            "toCell": 68,
+            "toDigit": 7,
+            "style": "weak"
+          },
+          {
+            "fromCell": 68,
+            "fromDigit": 7,
+            "toCell": 63,
+            "toDigit": 7,
+            "style": "strong"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 56,
+            "digit": 7
+          },
+          {
+            "cell": 74,
+            "digit": 7
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "902081643300006201061203507197300865020060139603910472538600914246139758719800326",
+      "prompt": "数字 5 在第 1 行(R1C2-R1C4)与第 6 行(R6C2-R6C6)以第 2 列为底座组成摩天楼，两座楼顶为 R1C4 与 R6C6。请点出共同可见格中应删掉的候选数 5！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "1": "secondary",
+        "3": "focus",
+        "46": "secondary",
+        "50": "focus"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 3,
+          "digit": 5,
+          "tone": "focus"
+        },
+        {
+          "cell": 50,
+          "digit": 5,
+          "tone": "focus"
+        }
+      ],
+      "links": [
+        {
+          "fromCell": 3,
+          "fromDigit": 5,
+          "toCell": 1,
+          "toDigit": 5,
+          "style": "strong"
+        },
+        {
+          "fromCell": 1,
+          "fromDigit": 5,
+          "toCell": 46,
+          "toDigit": 5,
+          "style": "weak"
+        },
+        {
+          "fromCell": 46,
+          "fromDigit": 5,
+          "toCell": 50,
+          "toDigit": 5,
+          "style": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 39,
+          "digit": 5
+        }
+      ],
+      "successExplanation": "大师级洞察！R5C4 与 R1C4 同列、与 R6C6 同处第 5 宫，同时看见两座楼顶，因此 R5C4 的 5 被精准清除！"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "xy-chain",
+    "order": 14,
+    "tier": "master",
+    "name": "XY-Chain（双值链）",
+    "englishName": "XY-Chain",
+    "coreIdea": "XY-Wing 的任意长度推广：把一串首尾相连的双值格串成多米诺骨牌，只要链条起点与终点都以同一个数字 Z 结尾，那么起终点至少有一个是 Z，共视格全删 Z！",
+    "whenToUse": "专家局深水区、双值格星罗棋布时，挑一个双值格按“非此即彼”推演多米诺链。",
+    "mnemonic": "双值格串骨牌链，头尾同数遥相望；若头不是推尾是，共视目标必删光。",
+    "demoBoard": "009070100020061030081530400208015004500020001100380725010203006040008013000100009",
+    "steps": [
+      {
+        "title": "第一步：找到由 4 个双值格组成的多米诺链",
+        "explanation": "依次观察 4 个双值格：起点 R1C6={4,2} → R1C9={2,8} → R2C9={8,7} → 终点 R2C1={7,4}。相邻两格都能互相看见，并且共享传递数字。",
+        "highlightCells": {
+          "5": "focus",
+          "8": "secondary",
+          "9": "focus",
+          "17": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 5,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 5,
+            "digit": 2,
+            "tone": "focus"
+          },
+          {
+            "cell": 8,
+            "digit": 2,
+            "tone": "focus"
+          },
+          {
+            "cell": 8,
+            "digit": 8,
+            "tone": "focus"
+          },
+          {
+            "cell": 17,
+            "digit": 8,
+            "tone": "focus"
+          },
+          {
+            "cell": 17,
+            "digit": 7,
+            "tone": "focus"
+          },
+          {
+            "cell": 9,
+            "digit": 7,
+            "tone": "focus"
+          },
+          {
+            "cell": 9,
+            "digit": 4,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 5,
+            "fromDigit": 2,
+            "toCell": 8,
+            "toDigit": 2,
+            "style": "weak"
+          },
+          {
+            "fromCell": 8,
+            "fromDigit": 8,
+            "toCell": 17,
+            "toDigit": 8,
+            "style": "weak"
+          },
+          {
+            "fromCell": 17,
+            "fromDigit": 7,
+            "toCell": 9,
+            "toDigit": 7,
+            "style": "weak"
+          }
+        ]
+      },
+      {
+        "title": "第二步：推演多米诺连锁反应",
+        "explanation": "假设起点 R1C6 不是 4，那它必为 2 → 迫使 R1C9 = 8 → 迫使 R2C9 = 7 → 最终迫使终点 R2C1 = 4！反过来也一样，因此起点 R1C6 与终点 R2C1 至少有一个必为 4！",
+        "highlightCells": {
+          "5": "focus",
+          "8": "secondary",
+          "9": "focus",
+          "17": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 5,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 9,
+            "digit": 4,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 5,
+            "toCell": 8,
+            "style": "strong"
+          },
+          {
+            "fromCell": 8,
+            "toCell": 17,
+            "style": "strong"
+          },
+          {
+            "fromCell": 17,
+            "toCell": 9,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：清除起终点共同可见格中的 4",
+        "explanation": "R1C1 与 R2C4 同时能够看见起点 R1C6 和终点 R2C1（分别通过第 1/2 行与第 1/2 宫），因此它们里面的候选数 4 全部无效，一举斩除！",
+        "highlightCells": {
+          "0": "target",
+          "5": "focus",
+          "8": "secondary",
+          "9": "focus",
+          "12": "target",
+          "17": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 5,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 9,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 0,
+            "digit": 4,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 12,
+            "digit": 4,
+            "tone": "eliminate"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 5,
+            "toCell": 8,
+            "style": "strong"
+          },
+          {
+            "fromCell": 8,
+            "toCell": 17,
+            "style": "strong"
+          },
+          {
+            "fromCell": 17,
+            "toCell": 9,
+            "style": "strong"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 0,
+            "digit": 4
+          },
+          {
+            "cell": 12,
+            "digit": 4
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "902081643300006201061203507197300865020060139603910472538600914246139758719800326",
+      "prompt": "双值链 R5C3={4,5} → R6C2={5,8} → R6C6={8,5} → R9C6={5,4} 首尾同指数字 4！请点出同时能看见 R5C3 与 R9C6 的格里应当删除的候选数 4！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "38": "focus",
+        "46": "secondary",
+        "50": "secondary",
+        "77": "focus"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 38,
+          "digit": 4,
+          "tone": "strong"
+        },
+        {
+          "cell": 77,
+          "digit": 4,
+          "tone": "strong"
+        }
+      ],
+      "links": [
+        {
+          "fromCell": 38,
+          "toCell": 46,
+          "style": "strong"
+        },
+        {
+          "fromCell": 46,
+          "toCell": 50,
+          "style": "strong"
+        },
+        {
+          "fromCell": 50,
+          "toCell": 77,
+          "style": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 41,
+          "digit": 4
+        }
+      ],
+      "successExplanation": "登峰造极！R5C6 同时与 R5C3 同行、与 R9C6 同列，直接命中双值链的共同打击点，候选数 4 被完美清除！"
+    },
+    "variant": "Classic",
+    "showAllCandidates": false
+  },
+  {
+    "id": "diagonal-hidden-single",
+    "order": 15,
+    "tier": "variant",
+    "variant": "Diagonal",
+    "showAllCandidates": false,
+    "name": "对角线排除法",
+    "englishName": "Diagonal Hidden Single",
+    "coreIdea": "两条主对角线本质上是第 28、29 个九格区域（且中心格 R5C5 同时属于两条对角线）。即使某个数字在行、列、宫内都还有多处落点，沿对角线排查却可能只剩唯一空格。",
+    "whenToUse": "玩对角线数独且常规行列宫扫描卡壳时，第一时间切到两条虚线对角线逐数排查。",
+    "mnemonic": "两斜线当两宫看，中心交点最关键；斜线留独苗，落子快一步。",
+    "demoBoard": "020000308109008000035007690312005000500010007000300156084500960000900502901000070",
+    "steps": [
+      {
+        "title": "第一步：把主对角线当成独立区域",
+        "explanation": "聚焦从左上 R1C1 到右下 R9C9 的主对角线，目前还没有填入数字 2。只看同行、同列或第 5 宫，数字 2 依然有多处候选位置。",
+        "highlightCells": {
+          "0": "primary",
+          "10": "primary",
+          "20": "primary",
+          "30": "primary",
+          "40": "primary",
+          "50": "primary",
+          "60": "primary",
+          "70": "primary",
+          "80": "primary"
+        }
+      },
+      {
+        "title": "第二步：用行列宫已有的 2 封锁斜线空格",
+        "explanation": "结合整盘已填数字，主对角线上除了 R6C6 之外的所有空格，所在行、列或宫内均已出现数字 2，无法再填 2。",
+        "highlightCells": {
+          "0": "primary",
+          "10": "primary",
+          "20": "primary",
+          "30": "primary",
+          "40": "primary",
+          "50": "focus",
+          "60": "primary",
+          "70": "primary",
+          "80": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 50,
+            "digit": 2,
+            "tone": "focus"
+          }
+        ]
+      },
+      {
+        "title": "第三步：主对角线唯一落点确定",
+        "explanation": "整条主对角线只剩下 R6C6 这唯一一格能放下数字 2，无需等待其它行列突破，直接确定 R6C6 = 2！",
+        "highlightCells": {
+          "0": "primary",
+          "10": "primary",
+          "20": "primary",
+          "30": "primary",
+          "40": "primary",
+          "50": "target",
+          "60": "primary",
+          "70": "primary",
+          "80": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 50,
+            "digit": 2,
+            "tone": "answer"
+          }
+        ],
+        "placement": {
+          "cell": 50,
+          "digit": 2
+        }
+      }
+    ],
+    "drill": {
+      "board": "940007020010000804002100000698001000201946708000300691000005300305000060070600015",
+      "prompt": "观察从右上到左下的副对角线（R1C9–R9C1），找出数字 2 在副对角线上的唯一落点并填入！",
+      "mode": "place",
+      "highlightCells": {
+        "8": "primary",
+        "16": "primary",
+        "24": "primary",
+        "32": "primary",
+        "40": "primary",
+        "48": "primary",
+        "56": "primary",
+        "64": "primary",
+        "72": "primary"
+      },
+      "targets": [
+        {
+          "cell": 64,
+          "digit": 2
+        }
+      ],
+      "successExplanation": "答对了！副对角线上其余空格均受行列宫内的 2 排除，只剩 R8C2 这一格可填 2。"
+    }
+  },
+  {
+    "id": "diagonal-locked",
+    "order": 16,
+    "tier": "variant",
+    "variant": "Diagonal",
+    "showAllCandidates": true,
+    "name": "对角线区块摒除",
+    "englishName": "Diagonal Box-Line Reduction",
+    "coreIdea": "如果某个数字在一条对角线上只能落在同一个 3×3 宫内，那么该宫内不在这条对角线上的其余 6 格都不能填这个数字；反之，若某宫内某数字全落在对角线上，也能反删整条对角线的其余 6 格。",
+    "whenToUse": "对角线中局删数最常用的手段，尤其多发在同时穿过两条对角线的中心第 5 宫。",
+    "mnemonic": "斜线进一宫，宫外斜线空；斜线锁宫内，宫内旁格清。",
+    "demoBoard": "020000308109008000035007690312005000000000000000300156084500960000900502901000070",
+    "steps": [
+      {
+        "title": "第一步：扫描主对角线上的数字 2",
+        "explanation": "观察主对角线（R1C1–R9C9）中所有含候选数 2 的空格：你会发现整个主对角线上，数字 2 只出现在 R5C5 和 R6C6 两格。",
+        "highlightCells": {
+          "0": "primary",
+          "10": "primary",
+          "20": "primary",
+          "30": "primary",
+          "40": "secondary",
+          "50": "secondary",
+          "60": "primary",
+          "70": "primary",
+          "80": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 40,
+            "digit": 2,
+            "tone": "strong"
+          },
+          {
+            "cell": 50,
+            "digit": 2,
+            "tone": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第二步：两格全部落入中心第 5 宫",
+        "explanation": "R5C5 和 R6C6 同属中心第 5 宫！因为主对角线必须包含一个 2，这个 2 必然落在第 5 宫的这两格之一。",
+        "highlightCells": {
+          "30": "primary",
+          "31": "primary",
+          "32": "primary",
+          "39": "primary",
+          "40": "secondary",
+          "41": "primary",
+          "48": "primary",
+          "49": "primary",
+          "50": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 40,
+            "digit": 2,
+            "tone": "strong"
+          },
+          {
+            "cell": 50,
+            "digit": 2,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 40,
+            "fromDigit": 2,
+            "toCell": 50,
+            "toDigit": 2,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：删去第 5 宫非对角线格的 2",
+        "explanation": "既然第 5 宫的 2 已被主对角线锁定在 R5C5 / R6C6，第 5 宫内其余格 R5C4、R5C6、R6C5 的候选数 2 都可以直接划掉！",
+        "highlightCells": {
+          "30": "primary",
+          "31": "primary",
+          "32": "primary",
+          "39": "target",
+          "40": "secondary",
+          "41": "target",
+          "48": "primary",
+          "49": "target",
+          "50": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 40,
+            "digit": 2,
+            "tone": "strong"
+          },
+          {
+            "cell": 50,
+            "digit": 2,
+            "tone": "strong"
+          },
+          {
+            "cell": 39,
+            "digit": 2,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 41,
+            "digit": 2,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 49,
+            "digit": 2,
+            "tone": "eliminate"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 40,
+            "fromDigit": 2,
+            "toCell": 50,
+            "toDigit": 2,
+            "style": "strong"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 39,
+            "digit": 2
+          },
+          {
+            "cell": 41,
+            "digit": 2
+          },
+          {
+            "cell": 49,
+            "digit": 2
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "000080315008103040003000680300800590050000030086300020027000408090708200835060070",
+      "prompt": "副对角线上的数字 2 已被完全锁定在中心第 5 宫的 R4C6 与 R5C5！请点击划掉第 5 宫非副对角线格（R4C5 / R5C4 / R5C6）中任意一个多余的候选数 2。",
+      "mode": "eliminate",
+      "highlightCells": {
+        "30": "primary",
+        "31": "primary",
+        "32": "secondary",
+        "39": "primary",
+        "40": "secondary",
+        "41": "primary",
+        "48": "primary",
+        "49": "primary",
+        "50": "primary"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 32,
+          "digit": 2,
+          "tone": "strong"
+        },
+        {
+          "cell": 40,
+          "digit": 2,
+          "tone": "strong"
+        }
+      ],
+      "links": [
+        {
+          "fromCell": 32,
+          "fromDigit": 2,
+          "toCell": 40,
+          "toDigit": 2,
+          "style": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 31,
+          "digit": 2
+        },
+        {
+          "cell": 39,
+          "digit": 2
+        },
+        {
+          "cell": 41,
+          "digit": 2
+        }
+      ],
+      "successExplanation": "精准！副对角线将 2 锁死在第 5 宫的 R4C6 和 R5C5，因此同宫其它格 R4C5、R5C4、R5C6 都不可能再填 2。"
+    }
+  },
+  {
+    "id": "killer-cage-combos",
+    "order": 17,
+    "tier": "variant",
+    "variant": "Killer",
+    "showAllCandidates": true,
+    "name": "杀手笼唯一组合",
+    "englishName": "Killer Cage Combinations",
+    "coreIdea": "杀手笼内数字互不重复，因此极端和值只对应唯一一组数字（如 2 格：3={1,2}、4={1,3}、16={7,9}、17={8,9}；3 格：6={1,2,3}、24={7,8,9}）。一旦锁定笼内组合，不仅立刻清光笼内其它候选数，还会在同行/列/宫形成天然显性数对！",
+    "whenToUse": "杀手数独开局第一步！先扫遍全盘寻找 2 格 3/4/16/17 与 3 格 6/7/23/24 笼。",
+    "mnemonic": "三四十六十七，两格必成对；笼内清杂数，同行再横扫。",
+    "demoBoard": "020609010000400000000007000600700000000000000000001060000002000000004000000000102",
+    "demoCages": [
+      {
+        "cells": [
+          0,
+          1
+        ],
+        "sum": 6
+      },
+      {
+        "cells": [
+          2,
+          11
+        ],
+        "sum": 16
+      },
+      {
+        "cells": [
+          3,
+          4
+        ],
+        "sum": 11
+      },
+      {
+        "cells": [
+          5,
+          14
+        ],
+        "sum": 17
+      },
+      {
+        "cells": [
+          6
+        ],
+        "sum": 3
+      },
+      {
+        "cells": [
+          7,
+          8
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          9,
+          10
+        ],
+        "sum": 7
+      },
+      {
+        "cells": [
+          12,
+          13
+        ],
+        "sum": 7
+      },
+      {
+        "cells": [
+          15
+        ],
+        "sum": 7
+      },
+      {
+        "cells": [
+          16,
+          25
+        ],
+        "sum": 11
+      },
+      {
+        "cells": [
+          17,
+          26
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          18,
+          19
+        ],
+        "sum": 11
+      },
+      {
+        "cells": [
+          20
+        ],
+        "sum": 5
+      },
+      {
+        "cells": [
+          21,
+          29,
+          30
+        ],
+        "sum": 16
+      },
+      {
+        "cells": [
+          22
+        ],
+        "sum": 2
+      },
+      {
+        "cells": [
+          23,
+          24
+        ],
+        "sum": 13
+      },
+      {
+        "cells": [
+          27,
+          36
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          28
+        ],
+        "sum": 4
+      },
+      {
+        "cells": [
+          31,
+          32
+        ],
+        "sum": 14
+      },
+      {
+        "cells": [
+          33
+        ],
+        "sum": 2
+      },
+      {
+        "cells": [
+          34,
+          35
+        ],
+        "sum": 4
+      },
+      {
+        "cells": [
+          37
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          38,
+          39
+        ],
+        "sum": 3
+      },
+      {
+        "cells": [
+          40,
+          41
+        ],
+        "sum": 10
+      },
+      {
+        "cells": [
+          42,
+          51
+        ],
+        "sum": 12
+      },
+      {
+        "cells": [
+          43,
+          52
+        ],
+        "sum": 11
+      },
+      {
+        "cells": [
+          44,
+          53
+        ],
+        "sum": 16
+      },
+      {
+        "cells": [
+          45,
+          46,
+          47
+        ],
+        "sum": 14
+      },
+      {
+        "cells": [
+          48
+        ],
+        "sum": 3
+      },
+      {
+        "cells": [
+          49,
+          50
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          54,
+          63
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          55
+        ],
+        "sum": 5
+      },
+      {
+        "cells": [
+          56,
+          65
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          57,
+          66
+        ],
+        "sum": 17
+      },
+      {
+        "cells": [
+          58,
+          59,
+          67
+        ],
+        "sum": 10
+      },
+      {
+        "cells": [
+          60
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          61,
+          62
+        ],
+        "sum": 10
+      },
+      {
+        "cells": [
+          64
+        ],
+        "sum": 1
+      },
+      {
+        "cells": [
+          68
+        ],
+        "sum": 4
+      },
+      {
+        "cells": [
+          69,
+          78,
+          79
+        ],
+        "sum": 13
+      },
+      {
+        "cells": [
+          70
+        ],
+        "sum": 8
+      },
+      {
+        "cells": [
+          71
+        ],
+        "sum": 3
+      },
+      {
+        "cells": [
+          72,
+          73
+        ],
+        "sum": 17
+      },
+      {
+        "cells": [
+          74,
+          75
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          76,
+          77
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          80
+        ],
+        "sum": 2
+      }
+    ],
+    "steps": [
+      {
+        "title": "第一步：锁定极端和值笼（2 格 = 16）",
+        "explanation": "观察第 3 列顶部的虚线笼 R1C3 + R2C3，和值为 16。由于 1–9 中任意两个不同数字相加等于 16 的组合只有 {7, 9} 一种（8+8 违反不重复规则）。",
+        "highlightCells": {
+          "2": "secondary",
+          "11": "secondary"
+        }
+      },
+      {
+        "title": "第二步：笼内立刻收缩为 {7, 9}",
+        "explanation": "R1C3 和 R2C3 只能填 7 或 9，因此两格内除了 7、9 以外的候选数全部作废；同时这两格正好同在第 3 列，形成了一组强力显性数对 {7, 9}！",
+        "highlightCells": {
+          "2": "secondary",
+          "11": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 2,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 2,
+            "digit": 9,
+            "tone": "strong"
+          },
+          {
+            "cell": 11,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 11,
+            "digit": 9,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 2,
+            "toCell": 11,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：顺着第 3 列扫除同列多余的 7 与 9",
+        "explanation": "既然第 3 列的 7 和 9 必在 R1C3 / R2C3 中产生，同列下方的 R3C3、R4C3、R5C3 里的候选数 7 和 9 都可以直接删掉！",
+        "highlightCells": {
+          "2": "secondary",
+          "11": "secondary",
+          "20": "target",
+          "29": "target",
+          "38": "target"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 2,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 2,
+            "digit": 9,
+            "tone": "strong"
+          },
+          {
+            "cell": 11,
+            "digit": 7,
+            "tone": "strong"
+          },
+          {
+            "cell": 11,
+            "digit": 9,
+            "tone": "strong"
+          },
+          {
+            "cell": 20,
+            "digit": 9,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 29,
+            "digit": 9,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 38,
+            "digit": 7,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 38,
+            "digit": 9,
+            "tone": "eliminate"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 20,
+            "digit": 9
+          },
+          {
+            "cell": 29,
+            "digit": 9
+          },
+          {
+            "cell": 38,
+            "digit": 7
+          },
+          {
+            "cell": 38,
+            "digit": 9
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "000080000016000000000004000300000908400070000000400000000001000005006000030000000",
+      "cages": [
+        {
+          "cells": [
+            0,
+            1,
+            2
+          ],
+          "sum": 16
+        },
+        {
+          "cells": [
+            3
+          ],
+          "sum": 5
+        },
+        {
+          "cells": [
+            4
+          ],
+          "sum": 8
+        },
+        {
+          "cells": [
+            5
+          ],
+          "sum": 7
+        },
+        {
+          "cells": [
+            6
+          ],
+          "sum": 1
+        },
+        {
+          "cells": [
+            7
+          ],
+          "sum": 2
+        },
+        {
+          "cells": [
+            8
+          ],
+          "sum": 6
+        },
+        {
+          "cells": [
+            9,
+            10
+          ],
+          "sum": 6
+        },
+        {
+          "cells": [
+            11,
+            20
+          ],
+          "sum": 8
+        },
+        {
+          "cells": [
+            12
+          ],
+          "sum": 2
+        },
+        {
+          "cells": [
+            13,
+            14
+          ],
+          "sum": 12
+        },
+        {
+          "cells": [
+            15,
+            23,
+            24
+          ],
+          "sum": 17
+        },
+        {
+          "cells": [
+            16,
+            17
+          ],
+          "sum": 11
+        },
+        {
+          "cells": [
+            18
+          ],
+          "sum": 7
+        },
+        {
+          "cells": [
+            19,
+            28
+          ],
+          "sum": 10
+        },
+        {
+          "cells": [
+            21
+          ],
+          "sum": 1
+        },
+        {
+          "cells": [
+            22
+          ],
+          "sum": 6
+        },
+        {
+          "cells": [
+            25,
+            34
+          ],
+          "sum": 7
+        },
+        {
+          "cells": [
+            26,
+            35
+          ],
+          "sum": 17
+        },
+        {
+          "cells": [
+            27,
+            36
+          ],
+          "sum": 7
+        },
+        {
+          "cells": [
+            29,
+            30
+          ],
+          "sum": 13
+        },
+        {
+          "cells": [
+            31
+          ],
+          "sum": 1
+        },
+        {
+          "cells": [
+            32
+          ],
+          "sum": 5
+        },
+        {
+          "cells": [
+            33
+          ],
+          "sum": 9
+        },
+        {
+          "cells": [
+            37,
+            46
+          ],
+          "sum": 11
+        },
+        {
+          "cells": [
+            38,
+            39
+          ],
+          "sum": 11
+        },
+        {
+          "cells": [
+            40
+          ],
+          "sum": 7
+        },
+        {
+          "cells": [
+            41
+          ],
+          "sum": 9
+        },
+        {
+          "cells": [
+            42,
+            43,
+            51
+          ],
+          "sum": 14
+        },
+        {
+          "cells": [
+            44
+          ],
+          "sum": 1
+        },
+        {
+          "cells": [
+            45
+          ],
+          "sum": 1
+        },
+        {
+          "cells": [
+            47,
+            56
+          ],
+          "sum": 13
+        },
+        {
+          "cells": [
+            48,
+            57,
+            58
+          ],
+          "sum": 15
+        },
+        {
+          "cells": [
+            49,
+            50,
+            59
+          ],
+          "sum": 11
+        },
+        {
+          "cells": [
+            52,
+            53
+          ],
+          "sum": 9
+        },
+        {
+          "cells": [
+            54
+          ],
+          "sum": 2
+        },
+        {
+          "cells": [
+            55,
+            64
+          ],
+          "sum": 16
+        },
+        {
+          "cells": [
+            60
+          ],
+          "sum": 6
+        },
+        {
+          "cells": [
+            61,
+            70
+          ],
+          "sum": 10
+        },
+        {
+          "cells": [
+            62
+          ],
+          "sum": 5
+        },
+        {
+          "cells": [
+            63,
+            72
+          ],
+          "sum": 14
+        },
+        {
+          "cells": [
+            65,
+            66
+          ],
+          "sum": 12
+        },
+        {
+          "cells": [
+            67
+          ],
+          "sum": 4
+        },
+        {
+          "cells": [
+            68,
+            77
+          ],
+          "sum": 8
+        },
+        {
+          "cells": [
+            69
+          ],
+          "sum": 3
+        },
+        {
+          "cells": [
+            71
+          ],
+          "sum": 2
+        },
+        {
+          "cells": [
+            73,
+            74
+          ],
+          "sum": 4
+        },
+        {
+          "cells": [
+            75
+          ],
+          "sum": 9
+        },
+        {
+          "cells": [
+            76
+          ],
+          "sum": 5
+        },
+        {
+          "cells": [
+            78,
+            79,
+            80
+          ],
+          "sum": 19
+        }
+      ],
+      "prompt": "第 2 列底部的 2 格杀手笼 R7C2 + R8C2 和值为 16（唯一组合 {7, 9}）。请利用它在第 2 列形成的数对锁定，划掉 R1C2 或 R3C2 中的候选数 7 或 9！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "55": "secondary",
+        "64": "secondary"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 55,
+          "digit": 7,
+          "tone": "strong"
+        },
+        {
+          "cell": 55,
+          "digit": 9,
+          "tone": "strong"
+        },
+        {
+          "cell": 64,
+          "digit": 7,
+          "tone": "strong"
+        },
+        {
+          "cell": 64,
+          "digit": 9,
+          "tone": "strong"
+        }
+      ],
+      "links": [
+        {
+          "fromCell": 55,
+          "toCell": 64,
+          "style": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 1,
+          "digit": 7
+        },
+        {
+          "cell": 1,
+          "digit": 9
+        },
+        {
+          "cell": 19,
+          "digit": 7
+        },
+        {
+          "cell": 19,
+          "digit": 9
+        }
+      ],
+      "successExplanation": "漂亮！和值 16 的 2 格笼把 {7, 9} 牢牢锁在 R7C2 和 R8C2，同列 R1C2 与 R3C2 的 7 和 9 直接全部出局。"
+    }
+  },
+  {
+    "id": "killer-rule-of-45",
+    "order": 18,
+    "tier": "variant",
+    "variant": "Killer",
+    "showAllCandidates": false,
+    "name": "杀手 45 法则",
+    "englishName": "Killer Rule of 45",
+    "coreIdea": "每一行、每一列、每一个 3×3 宫都恰好包含 1–9，因此九格总和恒等于 45。当若干个完整笼子覆盖了整行/列/宫并只多突出 1 格（外凸 Outie），或只差 1 格填满（内凸 Innie）时，用加减法就能直接口算该格真值！",
+    "whenToUse": "零已知数的杀手数独开局破冰第一神技——优先巡视最外圈的第 1/9 行与第 1/9 列。",
+    "mnemonic": "一行一列四十五，全包多一减出数；内差一格四十五减，零字盘面秒破局。",
+    "demoBoard": "000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "demoCages": [
+      {
+        "cells": [
+          0,
+          9
+        ],
+        "sum": 5
+      },
+      {
+        "cells": [
+          1,
+          2,
+          3
+        ],
+        "sum": 15
+      },
+      {
+        "cells": [
+          4,
+          5,
+          14
+        ],
+        "sum": 22
+      },
+      {
+        "cells": [
+          6,
+          15
+        ],
+        "sum": 10
+      },
+      {
+        "cells": [
+          7
+        ],
+        "sum": 1
+      },
+      {
+        "cells": [
+          8,
+          17
+        ],
+        "sum": 13
+      },
+      {
+        "cells": [
+          10,
+          11
+        ],
+        "sum": 15
+      },
+      {
+        "cells": [
+          12,
+          13
+        ],
+        "sum": 7
+      },
+      {
+        "cells": [
+          16,
+          24,
+          25
+        ],
+        "sum": 17
+      },
+      {
+        "cells": [
+          18,
+          19,
+          27
+        ],
+        "sum": 17
+      },
+      {
+        "cells": [
+          20,
+          28,
+          29,
+          37
+        ],
+        "sum": 26
+      },
+      {
+        "cells": [
+          21,
+          22,
+          23
+        ],
+        "sum": 10
+      },
+      {
+        "cells": [
+          26,
+          34,
+          35
+        ],
+        "sum": 8
+      },
+      {
+        "cells": [
+          30,
+          31
+        ],
+        "sum": 16
+      },
+      {
+        "cells": [
+          32,
+          33,
+          42
+        ],
+        "sum": 15
+      },
+      {
+        "cells": [
+          36
+        ],
+        "sum": 3
+      },
+      {
+        "cells": [
+          38,
+          39
+        ],
+        "sum": 3
+      },
+      {
+        "cells": [
+          40,
+          41
+        ],
+        "sum": 10
+      },
+      {
+        "cells": [
+          43,
+          51,
+          52
+        ],
+        "sum": 15
+      },
+      {
+        "cells": [
+          44,
+          53,
+          62
+        ],
+        "sum": 22
+      },
+      {
+        "cells": [
+          45,
+          46
+        ],
+        "sum": 12
+      },
+      {
+        "cells": [
+          47,
+          56
+        ],
+        "sum": 5
+      },
+      {
+        "cells": [
+          48,
+          57,
+          66
+        ],
+        "sum": 20
+      },
+      {
+        "cells": [
+          49,
+          58
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          50,
+          59,
+          68
+        ],
+        "sum": 7
+      },
+      {
+        "cells": [
+          54,
+          63
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          55
+        ],
+        "sum": 5
+      },
+      {
+        "cells": [
+          60
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          61,
+          70
+        ],
+        "sum": 12
+      },
+      {
+        "cells": [
+          64,
+          65
+        ],
+        "sum": 7
+      },
+      {
+        "cells": [
+          67,
+          74,
+          75,
+          76
+        ],
+        "sum": 22
+      },
+      {
+        "cells": [
+          69,
+          78,
+          79
+        ],
+        "sum": 13
+      },
+      {
+        "cells": [
+          71,
+          80
+        ],
+        "sum": 5
+      },
+      {
+        "cells": [
+          72,
+          73
+        ],
+        "sum": 17
+      },
+      {
+        "cells": [
+          77
+        ],
+        "sum": 3
+      }
+    ],
+    "steps": [
+      {
+        "title": "第一步：锁定边界列（第 9 列）",
+        "explanation": "这是一道零已知数的纯杀手数独。先看最右侧的第 9 列（R1C9–R9C9）：不管怎么填，这 9 格的总和必定严格等于 1+2+…+9 = 45。",
+        "highlightCells": {
+          "8": "primary",
+          "17": "primary",
+          "26": "primary",
+          "35": "primary",
+          "44": "primary",
+          "53": "primary",
+          "62": "primary",
+          "71": "primary",
+          "80": "primary"
+        }
+      },
+      {
+        "title": "第二步：累加覆盖第 9 列的全部 4 个笼子",
+        "explanation": "把触及第 9 列的 4 个虚线笼全部加起来：13 + 8 + 22 + 5 = 48。这 4 个笼子完整包住了第 9 列的 9 格，而且只向左突出 1 个“外凸格” R4C8！",
+        "highlightCells": {
+          "8": "primary",
+          "17": "primary",
+          "26": "primary",
+          "34": "secondary",
+          "35": "primary",
+          "44": "primary",
+          "53": "primary",
+          "62": "primary",
+          "71": "primary",
+          "80": "primary"
+        }
+      },
+      {
+        "title": "第三步：作差秒出外凸格 R4C8 = 3",
+        "explanation": "4 个笼子总和（48）减去第 9 列 9 格之和（45）= 3，这就是外凸格 R4C8 的唯一真值！整盘一格数字都没给，我们一秒就定出了 R4C8 = 3。",
+        "highlightCells": {
+          "8": "primary",
+          "17": "primary",
+          "26": "primary",
+          "34": "target",
+          "35": "primary",
+          "44": "primary",
+          "53": "primary",
+          "62": "primary",
+          "71": "primary",
+          "80": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 34,
+            "digit": 3,
+            "tone": "answer"
+          }
+        ],
+        "placement": {
+          "cell": 34,
+          "digit": 3
+        }
+      }
+    ],
+    "drill": {
+      "board": "000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "cages": [
+        {
+          "cells": [
+            0,
+            9,
+            18
+          ],
+          "sum": 12
+        },
+        {
+          "cells": [
+            1,
+            10
+          ],
+          "sum": 15
+        },
+        {
+          "cells": [
+            2,
+            11
+          ],
+          "sum": 6
+        },
+        {
+          "cells": [
+            3,
+            4
+          ],
+          "sum": 6
+        },
+        {
+          "cells": [
+            5,
+            6
+          ],
+          "sum": 12
+        },
+        {
+          "cells": [
+            7
+          ],
+          "sum": 7
+        },
+        {
+          "cells": [
+            8,
+            16,
+            17
+          ],
+          "sum": 16
+        },
+        {
+          "cells": [
+            12,
+            13
+          ],
+          "sum": 9
+        },
+        {
+          "cells": [
+            14,
+            15
+          ],
+          "sum": 15
+        },
+        {
+          "cells": [
+            19,
+            28,
+            37,
+            46
+          ],
+          "sum": 21
+        },
+        {
+          "cells": [
+            20,
+            29
+          ],
+          "sum": 14
+        },
+        {
+          "cells": [
+            21,
+            22,
+            30
+          ],
+          "sum": 16
+        },
+        {
+          "cells": [
+            23,
+            24
+          ],
+          "sum": 3
+        },
+        {
+          "cells": [
+            25,
+            26
+          ],
+          "sum": 9
+        },
+        {
+          "cells": [
+            27,
+            36
+          ],
+          "sum": 8
+        },
+        {
+          "cells": [
+            31
+          ],
+          "sum": 2
+        },
+        {
+          "cells": [
+            32,
+            33
+          ],
+          "sum": 12
+        },
+        {
+          "cells": [
+            34,
+            35
+          ],
+          "sum": 12
+        },
+        {
+          "cells": [
+            38,
+            47
+          ],
+          "sum": 10
+        },
+        {
+          "cells": [
+            39
+          ],
+          "sum": 4
+        },
+        {
+          "cells": [
+            40
+          ],
+          "sum": 6
+        },
+        {
+          "cells": [
+            41,
+            42
+          ],
+          "sum": 12
+        },
+        {
+          "cells": [
+            43,
+            44,
+            52
+          ],
+          "sum": 12
+        },
+        {
+          "cells": [
+            45,
+            54
+          ],
+          "sum": 13
+        },
+        {
+          "cells": [
+            48,
+            57
+          ],
+          "sum": 12
+        },
+        {
+          "cells": [
+            49,
+            50,
+            58
+          ],
+          "sum": 16
+        },
+        {
+          "cells": [
+            51,
+            59,
+            60,
+            61
+          ],
+          "sum": 25
+        },
+        {
+          "cells": [
+            53,
+            62
+          ],
+          "sum": 6
+        },
+        {
+          "cells": [
+            55,
+            56
+          ],
+          "sum": 4
+        },
+        {
+          "cells": [
+            63,
+            72,
+            73
+          ],
+          "sum": 16
+        },
+        {
+          "cells": [
+            64,
+            65
+          ],
+          "sum": 8
+        },
+        {
+          "cells": [
+            66,
+            67
+          ],
+          "sum": 9
+        },
+        {
+          "cells": [
+            68
+          ],
+          "sum": 4
+        },
+        {
+          "cells": [
+            69,
+            70
+          ],
+          "sum": 14
+        },
+        {
+          "cells": [
+            71,
+            79,
+            80
+          ],
+          "sum": 11
+        },
+        {
+          "cells": [
+            74,
+            75
+          ],
+          "sum": 10
+        },
+        {
+          "cells": [
+            76
+          ],
+          "sum": 9
+        },
+        {
+          "cells": [
+            77,
+            78
+          ],
+          "sum": 9
+        }
+      ],
+      "prompt": "观察最左侧的第 1 列（总和 45）：覆盖第 1 列的 4 个笼子之和分别是 12、8、13、16，且仅向右突出 1 格 R9C2。请口算并填入 R9C2 的数字！",
+      "mode": "place",
+      "highlightCells": {
+        "0": "primary",
+        "9": "primary",
+        "18": "primary",
+        "27": "primary",
+        "36": "primary",
+        "45": "primary",
+        "54": "primary",
+        "63": "primary",
+        "72": "primary",
+        "73": "secondary"
+      },
+      "targets": [
+        {
+          "cell": 73,
+          "digit": 4
+        }
+      ],
+      "successExplanation": "完全正确！12 + 8 + 13 + 16 = 49，减去第 1 列总和 45，得到外凸格 R9C2 = 4。"
+    }
+  },
+  {
+    "id": "killer-virtual-cage",
+    "order": 19,
+    "tier": "variant",
+    "variant": "Killer",
+    "showAllCandidates": true,
+    "name": "多格 45 与虚拟笼",
+    "englishName": "Multi-Cell 45 & Virtual Cage",
+    "coreIdea": "当 45 法则剩下的不是 1 格而是 2 格（两个内凸或两个外凸）时，依然能算出这两格之和，相当于凭空构造出一个“虚拟笼”！如果虚拟笼的和值恰好是 3/4/16/17 等唯一组合，立刻就能锁定同宫/同行数对并大面积删数。",
+    "whenToUse": "困难/专家级杀手数独没有单格 45 突破口时，改找“差 2 格”或“多 2 格”的宫、行、列（或双行 90 法则）。",
+    "mnemonic": "剩两格别放过，四十五减造虚笼；残差凑成三四七，暗藏数对扫全宫。",
+    "demoBoard": "000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "demoCages": [
+      {
+        "cells": [
+          0,
+          9,
+          18,
+          27
+        ],
+        "sum": 21
+      },
+      {
+        "cells": [
+          1,
+          2,
+          10,
+          11
+        ],
+        "sum": 19
+      },
+      {
+        "cells": [
+          3,
+          4,
+          12
+        ],
+        "sum": 11
+      },
+      {
+        "cells": [
+          5,
+          6,
+          7
+        ],
+        "sum": 19
+      },
+      {
+        "cells": [
+          8
+        ],
+        "sum": 4
+      },
+      {
+        "cells": [
+          13,
+          22
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          14,
+          15,
+          16,
+          24,
+          33
+        ],
+        "sum": 27
+      },
+      {
+        "cells": [
+          17,
+          25,
+          26
+        ],
+        "sum": 13
+      },
+      {
+        "cells": [
+          19,
+          20,
+          21
+        ],
+        "sum": 10
+      },
+      {
+        "cells": [
+          23,
+          32
+        ],
+        "sum": 13
+      },
+      {
+        "cells": [
+          28,
+          37
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          29,
+          30,
+          31,
+          38
+        ],
+        "sum": 24
+      },
+      {
+        "cells": [
+          34,
+          43,
+          52
+        ],
+        "sum": 18
+      },
+      {
+        "cells": [
+          35,
+          44
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          36,
+          45,
+          46,
+          47
+        ],
+        "sum": 19
+      },
+      {
+        "cells": [
+          39,
+          40,
+          49
+        ],
+        "sum": 13
+      },
+      {
+        "cells": [
+          41,
+          50,
+          59
+        ],
+        "sum": 9
+      },
+      {
+        "cells": [
+          42
+        ],
+        "sum": 3
+      },
+      {
+        "cells": [
+          48,
+          56,
+          57
+        ],
+        "sum": 16
+      },
+      {
+        "cells": [
+          51,
+          60,
+          61
+        ],
+        "sum": 19
+      },
+      {
+        "cells": [
+          53,
+          62
+        ],
+        "sum": 14
+      },
+      {
+        "cells": [
+          54,
+          55,
+          64
+        ],
+        "sum": 16
+      },
+      {
+        "cells": [
+          58,
+          66,
+          67,
+          68
+        ],
+        "sum": 23
+      },
+      {
+        "cells": [
+          63,
+          72
+        ],
+        "sum": 11
+      },
+      {
+        "cells": [
+          65
+        ],
+        "sum": 8
+      },
+      {
+        "cells": [
+          69,
+          70,
+          78,
+          79
+        ],
+        "sum": 20
+      },
+      {
+        "cells": [
+          71,
+          80
+        ],
+        "sum": 6
+      },
+      {
+        "cells": [
+          73,
+          74
+        ],
+        "sum": 4
+      },
+      {
+        "cells": [
+          75,
+          76
+        ],
+        "sum": 14
+      },
+      {
+        "cells": [
+          77
+        ],
+        "sum": 4
+      }
+    ],
+    "steps": [
+      {
+        "title": "第一步：累加第 8 宫内完全包含的笼子",
+        "explanation": "观察下方中间的第 8 宫（总和 45）。完全落在第 8 宫内部的 3 个笼子分别是 23、14、4，合计 23 + 14 + 4 = 41。",
+        "highlightCells": {
+          "58": "primary",
+          "66": "primary",
+          "67": "primary",
+          "68": "primary",
+          "75": "primary",
+          "76": "primary",
+          "77": "primary"
+        }
+      },
+      {
+        "title": "第二步：构造 2 格虚拟笼（和值 = 4）",
+        "explanation": "第 8 宫里剩下的 2 个内凸格是 R7C4 与 R7C6。虽然它们分属不同跨宫笼子，但合起来必定满足 R7C4 + R7C6 = 45 - 41 = 4！同宫两格之和为 4，唯一组合只能是 {1, 3}。",
+        "highlightCells": {
+          "57": "secondary",
+          "58": "primary",
+          "59": "secondary",
+          "66": "primary",
+          "67": "primary",
+          "68": "primary",
+          "75": "primary",
+          "76": "primary",
+          "77": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 57,
+            "digit": 1,
+            "tone": "strong"
+          },
+          {
+            "cell": 57,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 59,
+            "digit": 1,
+            "tone": "strong"
+          },
+          {
+            "cell": 59,
+            "digit": 3,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 57,
+            "toCell": 59,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：用虚拟数对 {1, 3} 清理第 8 宫其它格",
+        "explanation": "因为 R7C4 与 R7C6 同在第 8 宫且独占 {1, 3}，同宫其余格（如 R7C5、R8C4、R8C5）的候选数 1 与 3 可以直接全部删除！",
+        "highlightCells": {
+          "57": "secondary",
+          "58": "target",
+          "59": "secondary",
+          "66": "target",
+          "67": "target",
+          "68": "primary",
+          "75": "primary",
+          "76": "primary",
+          "77": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 57,
+            "digit": 1,
+            "tone": "strong"
+          },
+          {
+            "cell": 57,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 59,
+            "digit": 1,
+            "tone": "strong"
+          },
+          {
+            "cell": 59,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 58,
+            "digit": 1,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 58,
+            "digit": 3,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 66,
+            "digit": 1,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 66,
+            "digit": 3,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 67,
+            "digit": 1,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 67,
+            "digit": 3,
+            "tone": "eliminate"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 58,
+            "digit": 1
+          },
+          {
+            "cell": 58,
+            "digit": 3
+          },
+          {
+            "cell": 66,
+            "digit": 1
+          },
+          {
+            "cell": 66,
+            "digit": 3
+          },
+          {
+            "cell": 67,
+            "digit": 1
+          },
+          {
+            "cell": 67,
+            "digit": 3
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "cages": [
+        {
+          "cells": [
+            0,
+            9
+          ],
+          "sum": 11
+        },
+        {
+          "cells": [
+            1,
+            2,
+            10
+          ],
+          "sum": 6
+        },
+        {
+          "cells": [
+            3,
+            12
+          ],
+          "sum": 9
+        },
+        {
+          "cells": [
+            4,
+            13,
+            14,
+            21,
+            22
+          ],
+          "sum": 27
+        },
+        {
+          "cells": [
+            5,
+            6,
+            15
+          ],
+          "sum": 16
+        },
+        {
+          "cells": [
+            7,
+            8,
+            17
+          ],
+          "sum": 21
+        },
+        {
+          "cells": [
+            11
+          ],
+          "sum": 7
+        },
+        {
+          "cells": [
+            16,
+            25
+          ],
+          "sum": 3
+        },
+        {
+          "cells": [
+            18,
+            19,
+            20
+          ],
+          "sum": 21
+        },
+        {
+          "cells": [
+            23,
+            32
+          ],
+          "sum": 7
+        },
+        {
+          "cells": [
+            24,
+            33
+          ],
+          "sum": 8
+        },
+        {
+          "cells": [
+            26,
+            35,
+            44
+          ],
+          "sum": 15
+        },
+        {
+          "cells": [
+            27,
+            28,
+            29
+          ],
+          "sum": 13
+        },
+        {
+          "cells": [
+            30,
+            39
+          ],
+          "sum": 13
+        },
+        {
+          "cells": [
+            31
+          ],
+          "sum": 9
+        },
+        {
+          "cells": [
+            34
+          ],
+          "sum": 4
+        },
+        {
+          "cells": [
+            36,
+            37,
+            45
+          ],
+          "sum": 14
+        },
+        {
+          "cells": [
+            38,
+            46,
+            47
+          ],
+          "sum": 18
+        },
+        {
+          "cells": [
+            40,
+            49
+          ],
+          "sum": 5
+        },
+        {
+          "cells": [
+            41
+          ],
+          "sum": 5
+        },
+        {
+          "cells": [
+            42,
+            43
+          ],
+          "sum": 9
+        },
+        {
+          "cells": [
+            48,
+            57
+          ],
+          "sum": 11
+        },
+        {
+          "cells": [
+            50,
+            51
+          ],
+          "sum": 6
+        },
+        {
+          "cells": [
+            52,
+            53
+          ],
+          "sum": 15
+        },
+        {
+          "cells": [
+            54,
+            63,
+            64
+          ],
+          "sum": 12
+        },
+        {
+          "cells": [
+            55
+          ],
+          "sum": 5
+        },
+        {
+          "cells": [
+            56,
+            65,
+            73,
+            74
+          ],
+          "sum": 19
+        },
+        {
+          "cells": [
+            58,
+            66,
+            67
+          ],
+          "sum": 19
+        },
+        {
+          "cells": [
+            59,
+            60,
+            61
+          ],
+          "sum": 19
+        },
+        {
+          "cells": [
+            62,
+            71
+          ],
+          "sum": 5
+        },
+        {
+          "cells": [
+            68,
+            77
+          ],
+          "sum": 15
+        },
+        {
+          "cells": [
+            69,
+            78
+          ],
+          "sum": 13
+        },
+        {
+          "cells": [
+            70
+          ],
+          "sum": 5
+        },
+        {
+          "cells": [
+            72
+          ],
+          "sum": 9
+        },
+        {
+          "cells": [
+            75,
+            76
+          ],
+          "sum": 6
+        },
+        {
+          "cells": [
+            79,
+            80
+          ],
+          "sum": 5
+        }
+      ],
+      "prompt": "观察右下第 9 宫：宫内完整包含的 4 个笼子之和 = 5 + 13 + 5 + 5 = 28，因此剩下两格 R7C7 + R7C8 构成虚拟笼和值 45 - 28 = 17（唯一组合 {8, 9}）。请点击划掉第 9 宫其余格（R7C9 / R8C7 / R8C8）里的任意一个候选数 8 或 9！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "60": "secondary",
+        "61": "secondary",
+        "62": "primary",
+        "69": "primary",
+        "70": "primary",
+        "71": "primary",
+        "78": "primary",
+        "79": "primary",
+        "80": "primary"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 60,
+          "digit": 8,
+          "tone": "strong"
+        },
+        {
+          "cell": 60,
+          "digit": 9,
+          "tone": "strong"
+        },
+        {
+          "cell": 61,
+          "digit": 8,
+          "tone": "strong"
+        },
+        {
+          "cell": 61,
+          "digit": 9,
+          "tone": "strong"
+        }
+      ],
+      "links": [
+        {
+          "fromCell": 60,
+          "toCell": 61,
+          "style": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 62,
+          "digit": 8
+        },
+        {
+          "cell": 62,
+          "digit": 9
+        },
+        {
+          "cell": 69,
+          "digit": 8
+        },
+        {
+          "cell": 69,
+          "digit": 9
+        },
+        {
+          "cell": 70,
+          "digit": 8
+        },
+        {
+          "cell": 70,
+          "digit": 9
+        }
+      ],
+      "successExplanation": "太棒了！算出虚拟笼 R7C7 + R7C8 = 17 = {8, 9} 后，整个第 9 宫其它格子的 8 和 9 都被直接清空。"
+    }
+  },
+  {
+    "id": "jigsaw-locked",
+    "order": 20,
+    "tier": "variant",
+    "variant": "Jigsaw",
+    "showAllCandidates": true,
+    "name": "锯齿不规则区块",
+    "englishName": "Jigsaw Locked Candidates",
+    "coreIdea": "锯齿数独的 9 个不规则宫常常呈长条或阶梯状跨越多行多列，导致单个宫内某数字的所有候选位置极易“刚好排在同一直线上”。只要把这些候选格锁在同一行或同一列，就能立刻横扫整条直线上的其余候选数。",
+    "whenToUse": "锯齿数独中局最频繁的删数武器，优先检查细长形、L 形的不规则宫。",
+    "mnemonic": "异形宫里找同线，一宫锁住一行列；线外同数全划掉，锯齿瞬间现豁口。",
+    "demoBoard": "709000030835000090000020070500300708006907050000500020000800567070451200000000014",
+    "demoRegions": [
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      3,
+      0,
+      0,
+      1,
+      4,
+      1,
+      2,
+      2,
+      2,
+      3,
+      3,
+      0,
+      1,
+      4,
+      1,
+      2,
+      2,
+      5,
+      3,
+      3,
+      0,
+      1,
+      4,
+      4,
+      4,
+      2,
+      5,
+      3,
+      0,
+      0,
+      0,
+      4,
+      5,
+      5,
+      5,
+      5,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      5,
+      5,
+      8,
+      6,
+      7,
+      7,
+      7,
+      7,
+      8,
+      8,
+      5,
+      8,
+      6,
+      6,
+      6,
+      6,
+      7,
+      8,
+      8,
+      8,
+      8,
+      6,
+      6,
+      6,
+      6,
+      7,
+      7,
+      7,
+      7,
+      8
+    ],
+    "steps": [
+      {
+        "title": "第一步：聚焦右侧高亮的不规则宫",
+        "explanation": "观察右侧由粗线围成的 9 格不规则宫（包含 R3C9、R4C9、R5C6–C9、R6C7–C8、R7C8），目前宫内尚未填入数字 4。",
+        "highlightCells": {
+          "26": "primary",
+          "35": "primary",
+          "41": "primary",
+          "42": "primary",
+          "43": "primary",
+          "44": "primary",
+          "51": "primary",
+          "52": "primary",
+          "61": "primary"
+        }
+      },
+      {
+        "title": "第二步：数字 4 在宫内全部锁在第 7 列",
+        "explanation": "查看这个不规则宫里还能填 4 的空格：只剩下 R5C7 和 R6C7 两格，它们恰好全部位于第 7 列！",
+        "highlightCells": {
+          "26": "primary",
+          "35": "primary",
+          "41": "primary",
+          "42": "secondary",
+          "43": "primary",
+          "44": "primary",
+          "51": "secondary",
+          "52": "primary",
+          "61": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 42,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 51,
+            "digit": 4,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 42,
+            "fromDigit": 4,
+            "toCell": 51,
+            "toDigit": 4,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：删去第 7 列其它不规则宫的 4",
+        "explanation": "既然第 7 列的数字 4 必落在 R5C7 或 R6C7，第 7 列上方其它区域里的 R1C7、R2C7、R3C7 都不可能再填 4，全部删去！",
+        "highlightCells": {
+          "6": "target",
+          "15": "target",
+          "24": "target",
+          "26": "primary",
+          "35": "primary",
+          "41": "primary",
+          "42": "secondary",
+          "43": "primary",
+          "44": "primary",
+          "51": "secondary",
+          "52": "primary",
+          "61": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 42,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 51,
+            "digit": 4,
+            "tone": "strong"
+          },
+          {
+            "cell": 6,
+            "digit": 4,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 15,
+            "digit": 4,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 24,
+            "digit": 4,
+            "tone": "eliminate"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 42,
+            "fromDigit": 4,
+            "toCell": 51,
+            "toDigit": 4,
+            "style": "strong"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 6,
+            "digit": 4
+          },
+          {
+            "cell": 15,
+            "digit": 4
+          },
+          {
+            "cell": 24,
+            "digit": 4
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "020508091805000000094005000030000409000006020007003012000300167000000005300001500",
+      "regions": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        2,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        1,
+        1,
+        5,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        5,
+        5,
+        2,
+        5,
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        3,
+        3,
+        3,
+        7,
+        7,
+        4,
+        8,
+        5,
+        8,
+        6,
+        6,
+        6,
+        7,
+        4,
+        4,
+        8,
+        5,
+        8,
+        6,
+        6,
+        7,
+        7,
+        7,
+        4,
+        8,
+        8,
+        8,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        8,
+        8
+      ],
+      "prompt": "右上角高亮的不规则宫里，数字 4 只剩下第 2 行的 R2C8 和 R2C9 两格。请划掉第 2 行宫外（R2C4 / R2C5 / R2C6）中任意一个多余的候选数 4！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "7": "primary",
+        "8": "primary",
+        "15": "primary",
+        "16": "secondary",
+        "17": "secondary",
+        "24": "primary",
+        "25": "primary",
+        "26": "primary",
+        "34": "primary"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 16,
+          "digit": 4,
+          "tone": "strong"
+        },
+        {
+          "cell": 17,
+          "digit": 4,
+          "tone": "strong"
+        }
+      ],
+      "links": [
+        {
+          "fromCell": 16,
+          "fromDigit": 4,
+          "toCell": 17,
+          "toDigit": 4,
+          "style": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 12,
+          "digit": 4
+        },
+        {
+          "cell": 13,
+          "digit": 4
+        },
+        {
+          "cell": 14,
+          "digit": 4
+        }
+      ],
+      "successExplanation": "正确！右上不规则宫将 4 锁定在第 2 行的 R2C8 / R2C9，所以第 2 行其余宫的 R2C4、R2C5、R2C6 均不能填 4。"
+    }
+  },
+  {
+    "id": "jigsaw-law-of-leftovers",
+    "order": 21,
+    "tier": "variant",
+    "variant": "Jigsaw",
+    "showAllCandidates": false,
+    "name": "余数等价法则",
+    "englishName": "Law of Leftovers",
+    "coreIdea": "锯齿数独最独特、最优雅的杀招：任意 N 行（或 N 列）包含 N 套完整 1–9，任意 N 个不规则宫也包含 N 套完整 1–9。把两块区域重合的格子全部抵消后，剩余的“外凸格集合”与“内凹格集合”必定填入完全相同的数字！当各只剩 1 格时，两格数字必然完全相等。",
+    "whenToUse": "观察盘面边缘的前 1–3 行或左/右 1–3 列，只要覆盖它们的 N 个宫几乎齐平、只凸出 1 格并凹进 1 格，立刻秒杀！",
+    "mnemonic": "几行配几宫，重叠全抵消；外凸等内凹，单格直接抄。",
+    "demoBoard": "040000030830704000001625870000300048006900050307500006020003500600401280000070314",
+    "demoRegions": [
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      3,
+      0,
+      0,
+      1,
+      4,
+      1,
+      2,
+      2,
+      2,
+      3,
+      3,
+      0,
+      1,
+      4,
+      1,
+      2,
+      2,
+      5,
+      3,
+      3,
+      0,
+      1,
+      4,
+      4,
+      4,
+      2,
+      5,
+      3,
+      0,
+      0,
+      0,
+      4,
+      5,
+      5,
+      5,
+      5,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      5,
+      5,
+      8,
+      6,
+      7,
+      7,
+      7,
+      7,
+      8,
+      8,
+      5,
+      8,
+      6,
+      6,
+      6,
+      6,
+      7,
+      8,
+      8,
+      8,
+      8,
+      6,
+      6,
+      6,
+      6,
+      7,
+      7,
+      7,
+      7,
+      8
+    ],
+    "steps": [
+      {
+        "title": "第一步：对比后 3 行与下方 3 个不规则宫",
+        "explanation": "最底部的后 3 行（R7–R9，共 27 格）必然包含 3 套完整的 1–9；占据底部的 3 个彩色不规则宫（共 27 格）同样包含 3 套完整的 1–9。",
+        "highlightCells": {
+          "54": "primary",
+          "55": "primary",
+          "56": "primary",
+          "57": "primary",
+          "58": "primary",
+          "59": "primary",
+          "60": "primary",
+          "61": "primary",
+          "62": "primary",
+          "63": "primary",
+          "64": "primary",
+          "65": "primary",
+          "66": "primary",
+          "67": "primary",
+          "68": "primary",
+          "69": "primary",
+          "70": "primary",
+          "71": "primary",
+          "72": "primary",
+          "73": "primary",
+          "74": "primary",
+          "75": "primary",
+          "76": "primary",
+          "77": "primary",
+          "78": "primary",
+          "79": "primary",
+          "80": "primary"
+        }
+      },
+      {
+        "title": "第二步：抵消重合的 26 格，定位唯一外凸与内凹",
+        "explanation": "把后 3 行与这 3 个底部宫重叠的 26 格全部消掉，你会发现：底部 3 宫向上只突出了 1 格 R6C9（已有数字 6），而后 3 行里不属于这 3 宫的也只剩 1 格 R7C8（空格）！",
+        "highlightCells": {
+          "53": "secondary",
+          "54": "primary",
+          "55": "primary",
+          "56": "primary",
+          "57": "primary",
+          "58": "primary",
+          "59": "primary",
+          "60": "primary",
+          "61": "focus",
+          "62": "primary",
+          "63": "primary",
+          "64": "primary",
+          "65": "primary",
+          "66": "primary",
+          "67": "primary",
+          "68": "primary",
+          "69": "primary",
+          "70": "primary",
+          "71": "primary",
+          "72": "primary",
+          "73": "primary",
+          "74": "primary",
+          "75": "primary",
+          "76": "primary",
+          "77": "primary",
+          "78": "primary",
+          "79": "primary",
+          "80": "primary"
+        },
+        "links": [
+          {
+            "fromCell": 53,
+            "toCell": 61,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第三步：凹凸等价，直接照抄 R7C8 = 6",
+        "explanation": "既然两个 27 格集合数字完全一样、又共享 26 个相同格子，剩下的外凸格 R6C9 与内凹格 R7C8 必须填同一个数字！因为 R6C9 = 6，直接秒得 R7C8 = 6！",
+        "highlightCells": {
+          "53": "secondary",
+          "54": "primary",
+          "55": "primary",
+          "56": "primary",
+          "57": "primary",
+          "58": "primary",
+          "59": "primary",
+          "60": "primary",
+          "61": "target",
+          "62": "primary",
+          "63": "primary",
+          "64": "primary",
+          "65": "primary",
+          "66": "primary",
+          "67": "primary",
+          "68": "primary",
+          "69": "primary",
+          "70": "primary",
+          "71": "primary",
+          "72": "primary",
+          "73": "primary",
+          "74": "primary",
+          "75": "primary",
+          "76": "primary",
+          "77": "primary",
+          "78": "primary",
+          "79": "primary",
+          "80": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 61,
+            "digit": 6,
+            "tone": "answer"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 53,
+            "toCell": 61,
+            "style": "strong"
+          }
+        ],
+        "placement": {
+          "cell": 61,
+          "digit": 6
+        }
+      }
+    ],
+    "drill": {
+      "board": "007864000650000002000050306283000054960023000000100023700040601300000400142906070",
+      "regions": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1,
+        5,
+        2,
+        2,
+        3,
+        0,
+        0,
+        4,
+        4,
+        4,
+        5,
+        2,
+        5,
+        3,
+        0,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        3,
+        6,
+        6,
+        6,
+        4,
+        4,
+        5,
+        5,
+        8,
+        3,
+        6,
+        6,
+        6,
+        7,
+        7,
+        5,
+        8,
+        8,
+        3,
+        6,
+        7,
+        6,
+        7,
+        8,
+        8,
+        8,
+        8,
+        3,
+        6,
+        7,
+        7,
+        7,
+        7,
+        7,
+        8,
+        8
+      ],
+      "prompt": "对比第 1 列（9 格）与紧贴左侧的那个 9 格不规则宫：抵消重合的 8 格后，只剩外凸格 R2C2（数字 5）与内凹格 R1C1。请用余数等价法则直接填入 R1C1！",
+      "mode": "place",
+      "highlightCells": {
+        "0": "focus",
+        "9": "primary",
+        "10": "secondary",
+        "18": "primary",
+        "27": "primary",
+        "36": "primary",
+        "45": "primary",
+        "54": "primary",
+        "63": "primary",
+        "72": "primary"
+      },
+      "links": [
+        {
+          "fromCell": 10,
+          "toCell": 0,
+          "style": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 0,
+          "digit": 5
+        }
+      ],
+      "successExplanation": "秒杀！第 1 列与左侧不规则宫共享 8 个格子，余下的 R1C1 与 R2C2 必然同数，因此 R1C1 = 5。"
+    }
+  },
+  {
+    "id": "antiknight-exclusion",
+    "order": 22,
+    "tier": "variant",
+    "variant": "AntiKnight",
+    "showAllCandidates": true,
+    "name": "马步联动排除",
+    "englishName": "Anti-Knight Exclusion",
+    "coreIdea": "无马步数独不仅能用已填数字走“日字格”直接排除，更厉害的是“双格联动攻击”：若某数字在某宫内只剩两个候选格，那么同时被这两格攻击（一行/列/宫或日字马步均可）的宫外格子无论真值落在哪一格都会撞车，可以直接删数！",
+    "whenToUse": "每当某宫里某个数字缩减到只剩 2 格（哪怕不在同行同列），立刻检查它们的共同马步/行列交点。",
+    "mnemonic": "宫内留两格，日字拉射线；两路都能打，交点先删数。",
+    "demoBoard": "006004000000036097301008200030040000600000004000080070003400708490760000000800300",
+    "steps": [
+      {
+        "title": "第一步：锁定第 2 宫中数字 1 的仅剩两格",
+        "explanation": "观察上方中间的第 2 宫：数字 1 只剩下 R1C5 和 R2C4 这两个可能位置。在经典数独里它们既不同行也不同列，无法产生区块删数。",
+        "highlightCells": {
+          "3": "primary",
+          "4": "secondary",
+          "5": "primary",
+          "12": "secondary",
+          "13": "primary",
+          "14": "primary",
+          "21": "primary",
+          "22": "primary",
+          "23": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 4,
+            "digit": 1,
+            "tone": "strong"
+          },
+          {
+            "cell": 12,
+            "digit": 1,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 4,
+            "fromDigit": 1,
+            "toCell": 12,
+            "toDigit": 1,
+            "style": "strong"
+          }
+        ]
+      },
+      {
+        "title": "第二步：寻找两格的共同攻击点 R2C7",
+        "explanation": "把目光移到右侧的 R2C7：如果 R1C5 = 1，它走一步“日字马步”（下 1 右 2）直接攻击 R2C7；如果 R2C4 = 1，它与 R2C7 在同一行直接攻击 R2C7！",
+        "highlightCells": {
+          "3": "primary",
+          "4": "secondary",
+          "5": "primary",
+          "12": "secondary",
+          "13": "primary",
+          "14": "primary",
+          "15": "focus",
+          "21": "primary",
+          "22": "primary",
+          "23": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 4,
+            "digit": 1,
+            "tone": "strong"
+          },
+          {
+            "cell": 12,
+            "digit": 1,
+            "tone": "strong"
+          },
+          {
+            "cell": 15,
+            "digit": 1,
+            "tone": "focus"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 4,
+            "fromDigit": 1,
+            "toCell": 15,
+            "toDigit": 1,
+            "style": "weak"
+          },
+          {
+            "fromCell": 12,
+            "fromDigit": 1,
+            "toCell": 15,
+            "toDigit": 1,
+            "style": "weak"
+          }
+        ]
+      },
+      {
+        "title": "第三步：删去共同受攻击格 R2C7 的候选数 1",
+        "explanation": "无论第 2 宫的 1 最终落在 R1C5 还是 R2C4，R2C7 都必然不能填 1！因此直接删掉 R2C7 的候选数 1。",
+        "highlightCells": {
+          "3": "primary",
+          "4": "secondary",
+          "5": "primary",
+          "12": "secondary",
+          "13": "primary",
+          "14": "primary",
+          "15": "target",
+          "21": "primary",
+          "22": "primary",
+          "23": "primary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 4,
+            "digit": 1,
+            "tone": "strong"
+          },
+          {
+            "cell": 12,
+            "digit": 1,
+            "tone": "strong"
+          },
+          {
+            "cell": 15,
+            "digit": 1,
+            "tone": "eliminate"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 4,
+            "fromDigit": 1,
+            "toCell": 15,
+            "toDigit": 1,
+            "style": "weak"
+          },
+          {
+            "fromCell": 12,
+            "fromDigit": 1,
+            "toCell": 15,
+            "toDigit": 1,
+            "style": "weak"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 15,
+            "digit": 1
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "401090602050120007000000000000030504105000908904080000000000000500046080307050106",
+      "prompt": "左上第 1 宫内数字 2 仅剩 R3C1 和 R3C2 两格。找出同时被 R3C1（日字马步）与 R3C2（同列）攻击的那一格，并划掉它的候选数 2！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "0": "primary",
+        "1": "primary",
+        "2": "primary",
+        "9": "primary",
+        "10": "primary",
+        "11": "primary",
+        "18": "secondary",
+        "19": "secondary",
+        "20": "primary"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 18,
+          "digit": 2,
+          "tone": "strong"
+        },
+        {
+          "cell": 19,
+          "digit": 2,
+          "tone": "strong"
+        }
+      ],
+      "links": [
+        {
+          "fromCell": 18,
+          "fromDigit": 2,
+          "toCell": 19,
+          "toDigit": 2,
+          "style": "strong"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 37,
+          "digit": 2
+        }
+      ],
+      "successExplanation": "太准了！R5C2 与 R3C1 相差一步马步（下 2 右 1），又与 R3C2 同在第 2 列，因此 R5C2 的候选数 2 必被删去。"
+    }
+  },
+  {
+    "id": "antiknight-xy-wing",
+    "order": 23,
+    "tier": "variant",
+    "variant": "AntiKnight",
+    "showAllCandidates": true,
+    "name": "马步 XY-Wing",
+    "englishName": "Anti-Knight XY-Wing",
+    "coreIdea": "在无马步数独里，XY-Wing 的“可见（同行/列/宫）”概念自然扩展到了“马步可见”！只要枢纽格 {X, Y} 与两个翼格 {X, Z}、{Y, Z} 之间通过常规或马步可见，两翼共同可见（含马步交点）的任意格子都能直接删去 Z，威力远超经典 XY-Wing。",
+    "whenToUse": "高难无马步数独中盘出现较多双值格时，把日字马步也纳入 XY-Wing 的“视界”里扫描。",
+    "mnemonic": "双值枢纽配双翼，马步同行皆可见；两翼共视交汇点，公共数字 Z 必删。",
+    "demoBoard": "010208004000031000008700100080000005000000000100000080007002500000860000200509040",
+    "steps": [
+      {
+        "title": "第一步：锁定双值枢纽 R9C5 = {1, 7}",
+        "explanation": "找到第 9 行的双值枢纽格 R9C5，候选数只有 {1, 7}。接着寻找它可见的双值翼格。",
+        "highlightCells": {
+          "76": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 76,
+            "digit": 1,
+            "tone": "focus"
+          },
+          {
+            "cell": 76,
+            "digit": 7,
+            "tone": "focus"
+          }
+        ]
+      },
+      {
+        "title": "第二步：连接两翼 R9C3 = {1, 3} 与 R8C6 = {7, 3}",
+        "explanation": "R9C3 = {1, 3}（与枢纽同行）和 R8C6 = {7, 3}（与枢纽同宫）组成完整翼型：若枢纽填 1 则 R9C3 必为 3；若枢纽填 7 则 R8C6 必为 3。无论如何，两翼必有一格为 3！",
+        "highlightCells": {
+          "68": "primary",
+          "74": "primary",
+          "76": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 76,
+            "digit": 1,
+            "tone": "focus"
+          },
+          {
+            "cell": 76,
+            "digit": 7,
+            "tone": "focus"
+          },
+          {
+            "cell": 74,
+            "digit": 1,
+            "tone": "focus"
+          },
+          {
+            "cell": 74,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 68,
+            "digit": 7,
+            "tone": "focus"
+          },
+          {
+            "cell": 68,
+            "digit": 3,
+            "tone": "strong"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 76,
+            "fromDigit": 1,
+            "toCell": 74,
+            "toDigit": 1,
+            "style": "weak"
+          },
+          {
+            "fromCell": 76,
+            "fromDigit": 7,
+            "toCell": 68,
+            "toDigit": 7,
+            "style": "weak"
+          }
+        ]
+      },
+      {
+        "title": "第三步：通过马步交点删去 R8C1 与 R7C4 的 3",
+        "explanation": "在经典数独里 R9C3 与 R8C6 几乎没有共同可见格，但在无马步规则下：R8C1 与 R9C3 成马步且与 R8C6 同行；R7C4 与 R9C3、R8C6 都差一步马步！两格都能同时看到双翼，因此 R8C1 和 R7C4 的候选数 3 全部删去！",
+        "highlightCells": {
+          "57": "target",
+          "63": "target",
+          "68": "primary",
+          "74": "primary",
+          "76": "secondary"
+        },
+        "highlightCandidates": [
+          {
+            "cell": 74,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 68,
+            "digit": 3,
+            "tone": "strong"
+          },
+          {
+            "cell": 63,
+            "digit": 3,
+            "tone": "eliminate"
+          },
+          {
+            "cell": 57,
+            "digit": 3,
+            "tone": "eliminate"
+          }
+        ],
+        "links": [
+          {
+            "fromCell": 76,
+            "fromDigit": 1,
+            "toCell": 74,
+            "toDigit": 1,
+            "style": "weak"
+          },
+          {
+            "fromCell": 76,
+            "fromDigit": 7,
+            "toCell": 68,
+            "toDigit": 7,
+            "style": "weak"
+          }
+        ],
+        "eliminations": [
+          {
+            "cell": 63,
+            "digit": 3
+          },
+          {
+            "cell": 57,
+            "digit": 3
+          }
+        ]
+      }
+    ],
+    "drill": {
+      "board": "000060308002008060000031070150009000000000000000100043090610000030800200201050000",
+      "prompt": "枢纽 R2C5 = {4, 7} 连接着双翼 R3C4 = {4, 2}（同宫）与 R6C5 = {7, 2}（同列）。找出能同时被 R3C4（日字马步）与 R6C5（同列）看到的格子，并划掉它的候选数 2！",
+      "mode": "eliminate",
+      "highlightCells": {
+        "13": "secondary",
+        "21": "primary",
+        "49": "primary"
+      },
+      "highlightCandidates": [
+        {
+          "cell": 13,
+          "digit": 4,
+          "tone": "focus"
+        },
+        {
+          "cell": 13,
+          "digit": 7,
+          "tone": "focus"
+        },
+        {
+          "cell": 21,
+          "digit": 4,
+          "tone": "focus"
+        },
+        {
+          "cell": 21,
+          "digit": 2,
+          "tone": "strong"
+        },
+        {
+          "cell": 49,
+          "digit": 7,
+          "tone": "focus"
+        },
+        {
+          "cell": 49,
+          "digit": 2,
+          "tone": "strong"
+        }
+      ],
+      "links": [
+        {
+          "fromCell": 13,
+          "fromDigit": 4,
+          "toCell": 21,
+          "toDigit": 4,
+          "style": "weak"
+        },
+        {
+          "fromCell": 13,
+          "fromDigit": 7,
+          "toCell": 49,
+          "toDigit": 7,
+          "style": "weak"
+        }
+      ],
+      "targets": [
+        {
+          "cell": 40,
+          "digit": 2
+        }
+      ],
+      "successExplanation": "完美收官！中心格 R5C5 与 R3C4 刚好差一步马步（下 2 右 1），又与 R6C5 同在第 5 列，因此 R5C5 的候选数 2 必被删去！"
+    }
+  }
+]

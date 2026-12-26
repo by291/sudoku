@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build:wasm": "cargo build --manifest-path ../Cargo.toml -p sudoku-wasm --target wasm32-unknown-unknown --release && wasm-bindgen --target web --out-dir src/services/engine/pkg ../target/wasm32-unknown-unknown/release/sudoku_wasm.wasm && wasm-opt -Oz -o src/services/engine/pkg/sudoku_wasm_bg.wasm src/services/engine/pkg/sudoku_wasm_bg.wasm",
+    "export:academy": "node scripts/export-academy-json.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
