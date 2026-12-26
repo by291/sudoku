@@ -1,15 +1,16 @@
 //! Pure-Rust typed request/response dispatchers bridging `sudoku-wasm` to `sudoku-core`.
 //!
 //! Contains zero `unsafe` code and zero JS runtime dependencies so every constraint guard
-//! and serialization round-trip runs natively via `cargo test -p sudoku-wasm`.
+//! and `camelCase` serialization round-trip runs natively via `cargo test -p sudoku-wasm`.
 
 use serde::{Deserialize, Serialize};
 use sudoku_core::{
-    Cage, ConstraintSet, Difficulty, DifficultyReport, Hint, Puzzle, VariantKind, find_solutions,
-    generate_puzzle, get_hint, grade_puzzle, serde_board, serde_opt_board,
+    Cage, ConstraintSet, Difficulty, Hint, Puzzle, VariantKind, find_solutions, generate_puzzle,
+    get_hint, serde_board, serde_opt_board,
 };
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct GenerateRequest {
     pub variant: VariantKind,
     pub difficulty: Difficulty,
@@ -17,17 +18,7 @@ pub struct GenerateRequest {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct GradeRequest {
-    pub variant: VariantKind,
-    #[serde(with = "serde_board")]
-    pub givens: [u8; 81],
-    #[serde(default, with = "serde_opt_board")]
-    pub regions: Option<[u8; 81]>,
-    #[serde(default)]
-    pub cages: Vec<Cage>,
-}
-
-#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct HintRequest {
     pub puzzle: Puzzle,
     #[serde(with = "serde_board")]
@@ -35,6 +26,7 @@ pub struct HintRequest {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SolveRequest {
     pub variant: VariantKind,
     #[serde(with = "serde_board")]
@@ -117,17 +109,6 @@ pub fn dispatch_generate(req: GenerateRequest) -> Puzzle {
     generate_puzzle(req.variant, req.difficulty, req.seed)
 }
 
-/// Dispatches a validated difficulty grading request.
-pub fn dispatch_grade(req: GradeRequest) -> Result<DifficultyReport, String> {
-    validate_variant_constraints(req.variant, req.regions.as_ref(), &req.cages)?;
-    Ok(grade_puzzle(
-        req.variant,
-        &req.givens,
-        req.regions.as_ref(),
-        &req.cages,
-    ))
-}
-
 /// Dispatches a validated stateless hint request.
 pub fn dispatch_hint(req: HintRequest) -> Result<Hint, String> {
     validate_variant_constraints(
@@ -162,13 +143,15 @@ pub fn dispatch_solve(req: SolveRequest) -> Result<SolveResponse, String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        GenerateRequest, GradeRequest, HintRequest, SolveRequest, dispatch_generate,
-        dispatch_grade, dispatch_hint, dispatch_solve,
+        GenerateRequest, HintRequest, SolveRequest, dispatch_generate, dispatch_hint,
+        dispatch_solve,
     };
-    use sudoku_core::{Cage, Difficulty, VariantKind};
+    use sudoku_core::{
+        Cage, Difficulty, Hint, HintElimination, HintKind, HintLink, TechniqueId, VariantKind,
+    };
 
     #[test]
-    fn test_dispatch_round_trip_killer() {
+    fn test_dispatch_round_trip_and_camel_case_wire_contract() {
         let puzzle = dispatch_generate(GenerateRequest {
             variant: VariantKind::Killer,
             difficulty: Difficulty::Medium,
@@ -178,32 +161,87 @@ mod tests {
         assert_eq!(puzzle.difficulty, Difficulty::Medium);
         assert_eq!(puzzle.report.tier, Difficulty::Medium);
 
-        let hint = dispatch_hint(HintRequest {
-            current_board: puzzle.givens,
-            puzzle: puzzle.clone(),
-        })
-        .expect("hint succeeds");
+        // Verify Puzzle.report serializes strictly in camelCase.
+        let puzzle_json = serde_json::to_value(&puzzle).expect("serializable puzzle");
+        assert!(puzzle_json["report"]["maxLogicTier"].is_number());
+        assert!(puzzle_json["report"]["requiresSearch"].is_boolean());
+        assert!(puzzle_json["report"]["searchNodes"].is_number());
+        assert!(puzzle_json["report"].get("max_logic_tier").is_none());
+
+        // Verify HintRequest deserializes `currentBoard` in camelCase.
+        let hint_req_json = serde_json::json!({
+            "puzzle": puzzle_json,
+            "currentBoard": puzzle.givens.as_slice(),
+        });
+        let parsed_req: HintRequest =
+            serde_json::from_value(hint_req_json).expect("camelCase HintRequest deserializes");
+        let hint = dispatch_hint(parsed_req).expect("hint succeeds");
         let hint_json = serde_json::to_value(&hint).expect("serializable hint");
         assert!(hint_json["detail"]["kind"].is_string());
 
+        // Verify HintKind keeps PascalCase tags while serializing struct variant fields in camelCase.
+        let logical_hint = Hint {
+            detail: HintKind::LogicalPlacement {
+                primary_technique: TechniqueId::NakedSingle,
+                prerequisite_techniques: vec![TechniqueId::XYWing],
+                focus_cells: vec![1, 2],
+                target_cell: 2,
+                value: 9,
+                eliminations: vec![HintElimination { cell: 3, digit: 4 }],
+                links: vec![HintLink {
+                    from_cell: 1,
+                    from_digit: Some(4),
+                    to_cell: 2,
+                    to_digit: None,
+                    strong: true,
+                }],
+            },
+        };
+        let logical_json = serde_json::to_value(&logical_hint).expect("serializable logical hint");
+        assert_eq!(logical_json["detail"]["kind"], "LogicalPlacement");
+        assert_eq!(logical_json["detail"]["primaryTechnique"], "NakedSingle");
+        assert_eq!(
+            logical_json["detail"]["prerequisiteTechniques"],
+            serde_json::json!(["XYWing"])
+        );
+        assert_eq!(logical_json["detail"]["focusCells"], serde_json::json!([1, 2]));
+        assert_eq!(logical_json["detail"]["targetCell"], 2);
+        assert_eq!(logical_json["detail"]["links"][0]["fromCell"], 1);
+        assert_eq!(logical_json["detail"]["links"][0]["fromDigit"], 4);
+        assert_eq!(logical_json["detail"]["links"][0]["toCell"], 2);
+        assert!(logical_json["detail"]["links"][0]["toDigit"].is_null());
+        assert!(logical_json["detail"].get("target_cell").is_none());
+
+        let mistake_json = serde_json::to_value(Hint {
+            detail: HintKind::MistakeFound {
+                wrong_cells: vec![7],
+            },
+        })
+        .expect("serializable mistake hint");
+        assert_eq!(mistake_json["detail"]["kind"], "MistakeFound");
+        assert_eq!(mistake_json["detail"]["wrongCells"], serde_json::json!([7]));
+
+        let reveal_json = serde_json::to_value(Hint {
+            detail: HintKind::RevealCell {
+                target_cell: 5,
+                value: 3,
+            },
+        })
+        .expect("serializable reveal hint");
+        assert_eq!(reveal_json["detail"]["kind"], "RevealCell");
+        assert_eq!(reveal_json["detail"]["targetCell"], 5);
+
+        // Verify SolveResponse serializes `solutionCount` in camelCase.
         let solved = dispatch_solve(SolveRequest {
             variant: VariantKind::Killer,
             board: puzzle.givens,
             regions: None,
-            cages: puzzle.cages.clone(),
-        })
-        .expect("solve succeeds");
-        assert_eq!(solved.solution_count, 1);
-        assert_eq!(solved.solution, Some(puzzle.solution.to_vec()));
-
-        let report = dispatch_grade(GradeRequest {
-            variant: VariantKind::Killer,
-            givens: puzzle.givens,
-            regions: None,
             cages: puzzle.cages,
         })
-        .expect("grade succeeds");
-        assert_eq!(report.tier, Difficulty::Medium);
+        .expect("solve succeeds");
+        let solved_json = serde_json::to_value(&solved).expect("serializable solve response");
+        assert_eq!(solved_json["solutionCount"], 1);
+        assert_eq!(solved.solution, Some(puzzle.solution.to_vec()));
     }
 
     #[test]
@@ -221,9 +259,9 @@ mod tests {
         );
 
         assert!(
-            dispatch_grade(GradeRequest {
+            dispatch_solve(SolveRequest {
                 variant: VariantKind::Jigsaw,
-                givens: empty,
+                board: empty,
                 regions: Some([9u8; 81]),
                 cages: vec![],
             })
@@ -243,7 +281,6 @@ mod tests {
             .is_err()
         );
 
-        // Overlapping cells across cages and duplicate cells inside a single cage must fail cleanly.
         assert!(
             dispatch_solve(SolveRequest {
                 variant: VariantKind::Killer,

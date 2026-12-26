@@ -81,6 +81,7 @@ pub enum Difficulty {
 
 /// Single arithmetic cage constraint for Killer Sudoku.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Cage {
     /// Sorted cell indices (`0..81`) belonging to this cage.
     pub cells: Vec<usize>,
@@ -90,6 +91,7 @@ pub struct Cage {
 
 /// Diagnostic breakdown emitted by the hybrid difficulty grader.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DifficultyReport {
     /// Final calibrated difficulty tier.
     pub tier: Difficulty,
@@ -107,6 +109,7 @@ pub struct DifficultyReport {
 
 /// Complete, uniqueness-verified Sudoku puzzle ready for gameplay.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Puzzle {
     pub variant: VariantKind,
     pub difficulty: Difficulty,
@@ -144,6 +147,7 @@ pub enum TechniqueId {
 
 /// Single candidate elimination `(cell, digit)` deduced by a logical step.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct HintElimination {
     pub cell: usize,
     pub digit: u8,
@@ -151,6 +155,7 @@ pub struct HintElimination {
 
 /// Visual inference link connecting two cells or candidate digits inside a fish, wing, or chain.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct HintLink {
     pub from_cell: usize,
     pub from_digit: Option<u8>,
@@ -161,8 +166,11 @@ pub struct HintLink {
 }
 
 /// Stateless, placement-oriented hint payload for two-stage UI presentation.
+///
+/// Variant tags stay PascalCase (`MistakeFound`, `LogicalPlacement`, etc.) while every struct
+/// variant field serializes as `camelCase` (`wrongCells`, `primaryTechnique`, `targetCell`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind")]
+#[serde(tag = "kind", rename_all_fields = "camelCase")]
 pub enum HintKind {
     /// One or more user-entered cells contradict the unique solution.
     MistakeFound { wrong_cells: Vec<usize> },
@@ -189,6 +197,7 @@ pub enum HintKind {
 
 /// Top-level hint response envelope.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Hint {
     pub detail: HintKind,
 }
