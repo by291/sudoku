@@ -20,13 +20,9 @@ import {
   useSmoothNavigate,
 } from '@/app/routes';
 import { ACADEMY_LESSON_COUNT } from '@/lib/constants';
-import {
-  computeDailySeed,
-  formatClock,
-  formatShortDate,
-  getDailyFeaturedVariant,
-  todayDateString,
-} from '@/lib/dailySeed';
+import { computeDailySeed, getDailyFeaturedVariant } from '@/lib/dailySeed';
+import { formatShortDate, todayDateString } from '@/lib/date';
+import { formatClock } from '@/lib/format';
 import type { PlayLaunchIntent } from '@/lib/types';
 import { DIFFICULTY_META, SAMPLE_CLASSIC_BOARD, getVariantMeta } from '@/lib/variants';
 import { sharedEngineClient } from '@/services/engine';

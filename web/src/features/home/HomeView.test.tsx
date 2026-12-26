@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { computeDailySeed, getDailyFeaturedVariant, todayDateString } from '@/lib/dailySeed';
+import { computeDailySeed, getDailyFeaturedVariant } from '@/lib/dailySeed';
+import { todayDateString } from '@/lib/date';
 import { useAppStore, useRecordsStore, useSessionStore } from '@/stores';
 import { HomeView } from './HomeView';
 

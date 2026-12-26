@@ -12,6 +12,7 @@
 import * as Comlink from 'comlink';
 import type { Difficulty, Hint, Puzzle, VariantKind } from '@/lib/types';
 import type { EngineWorkerApi } from './engine.worker';
+import type { EnginePort } from './types';
 
 export interface EngineChannel {
   api: EngineWorkerApi;
@@ -96,7 +97,7 @@ function createDefaultChannel(): EngineChannel {
   };
 }
 
-export class EngineClient {
+export class EngineClient implements EnginePort {
   private readonly createChannel: () => EngineChannel;
   private channel: EngineChannel | null = null;
   private generationToken = 0;

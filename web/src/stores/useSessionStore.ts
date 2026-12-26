@@ -8,7 +8,8 @@
 import { z } from 'zod';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { computeDailySeed, getDailyFeaturedVariant, todayDateString } from '@/lib/dailySeed';
+import { computeDailySeed, getDailyFeaturedVariant } from '@/lib/dailySeed';
+import { todayDateString } from '@/lib/date';
 import {
   SavedSessionSchema,
   VariantKindSchema,

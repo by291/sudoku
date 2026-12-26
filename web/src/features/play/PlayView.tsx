@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { computeConflicts } from '@/lib/conflicts';
 import type { Cage, PlayLaunchIntent } from '@/lib/types';
 import { getVariantMeta } from '@/lib/variants';
-import type { EngineClient } from '@/services/engine';
+import type { EnginePort } from '@/services/engine';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { SudokuBoard } from '@/ui/SudokuBoard';
 import { ControlPanel } from './components/ControlPanel';
@@ -39,7 +39,7 @@ export interface PlayViewProps {
   launchNonce: number;
   isActive: boolean;
   onBackHome: () => void;
-  engine?: EngineClient;
+  engine?: EnginePort;
 }
 
 export function PlayView({

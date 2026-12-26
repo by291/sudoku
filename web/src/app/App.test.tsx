@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Puzzle } from '@/lib/types';
-import type { EngineClient } from '@/services/engine';
+import type { EnginePort } from '@/services/engine';
 import { APP_STORE_KEY, useAppStore, useRecordsStore, useSessionStore } from '@/stores';
 import { App } from './App';
 
@@ -31,14 +31,15 @@ const SAMPLE_PUZZLE: Puzzle = {
   },
 };
 
-function makeStubEngine(): EngineClient {
+function makeStubEngine(): EnginePort {
   return {
+    warmup: vi.fn(),
     generatePuzzle: vi.fn().mockResolvedValue(SAMPLE_PUZZLE),
     getHint: vi.fn(),
     prefetch: vi.fn(),
     cancelPendingGeneration: vi.fn(),
     dispose: vi.fn(),
-  } as unknown as EngineClient;
+  };
 }
 
 describe('NineGrid App 7-screen product flow', () => {

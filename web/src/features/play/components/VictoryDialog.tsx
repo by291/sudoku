@@ -3,7 +3,7 @@
  */
 
 import { Trophy } from 'lucide-react';
-import { formatClock } from '@/lib/dailySeed';
+import { formatClock } from '@/lib/format';
 import type { Difficulty } from '@/lib/types';
 import { DIFFICULTY_META } from '@/lib/variants';
 import { BookmarkButton } from '@/ui/BookmarkButton';

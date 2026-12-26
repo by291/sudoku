@@ -9,7 +9,7 @@
 import { z } from 'zod';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { todayDateString } from '@/lib/dailySeed';
+import { todayDateString } from '@/lib/date';
 import {
   BookmarkedPuzzleSchema,
   DateStringSchema,

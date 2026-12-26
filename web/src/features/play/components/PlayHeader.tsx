@@ -8,7 +8,7 @@ import { Popover } from '@ark-ui/react/popover';
 import { Portal } from '@ark-ui/react/portal';
 import { clsx } from 'clsx';
 import { HelpCircle, Pause, Play, Shuffle, Sparkles } from 'lucide-react';
-import { formatClock } from '@/lib/dailySeed';
+import { formatClock } from '@/lib/format';
 import type { Difficulty } from '@/lib/types';
 import { DIFFICULTY_META, type VariantMeta } from '@/lib/variants';
 import { Badge } from '@/ui/Badge';

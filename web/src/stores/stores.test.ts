@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { todayDateString } from '@/lib/dailySeed';
+import { todayDateString } from '@/lib/date';
 import type { Puzzle, VariantKind } from '@/lib/types';
 import {
   APP_STORE_KEY,

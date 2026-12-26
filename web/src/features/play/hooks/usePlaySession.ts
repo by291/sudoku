@@ -13,9 +13,9 @@
  */
 
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
-import { todayDateString } from '@/lib/dailySeed';
+import { todayDateString } from '@/lib/date';
 import type { Difficulty, PlayLaunchIntent, VariantKind } from '@/lib/types';
-import { sharedEngineClient, type EngineClient } from '@/services/engine';
+import { sharedEngineClient, type EnginePort } from '@/services/engine';
 import { bookmarkKey, selectDailySession, useRecordsStore, useSessionStore } from '@/stores';
 import { createInitialGameState, gameReducer } from '../model/gameState';
 
@@ -68,7 +68,7 @@ interface UsePlaySessionOptions {
   isActive: boolean;
   timerBlocked: boolean;
   onBeforeResetPopovers: () => void;
-  engine?: EngineClient;
+  engine?: EnginePort;
 }
 
 export function usePlaySession({

@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Hint, Puzzle } from '@/lib/types';
-import type { EngineClient } from '@/services/engine';
+import type { EnginePort } from '@/services/engine';
 import { bookmarkKey, useAppStore, useRecordsStore, useSessionStore } from '@/stores';
 import { PlayView } from './PlayView';
 
@@ -30,6 +30,18 @@ function makePuzzle(variant: Puzzle['variant'], seed: number, firstGiven: number
       backtracks: 0,
       searchNodes: 0,
     },
+  };
+}
+
+function makeEngineStub(overrides: Partial<EnginePort> = {}): EnginePort {
+  return {
+    warmup: vi.fn(),
+    generatePuzzle: vi.fn(),
+    getHint: vi.fn(),
+    prefetch: vi.fn(),
+    cancelPendingGeneration: vi.fn(),
+    dispose: vi.fn(),
+    ...overrides,
   };
 }
 
@@ -62,18 +74,15 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
 
     let resolveSlowKiller!: (p: Puzzle) => void;
     const cancelSpy = vi.fn();
-    const engine = {
+    const engine = makeEngineStub({
       generatePuzzle: vi.fn(
         () =>
           new Promise<Puzzle>((resolve) => {
             resolveSlowKiller = resolve;
           }),
       ),
-      getHint: vi.fn(),
-      prefetch: vi.fn(),
       cancelPendingGeneration: cancelSpy,
-      dispose: vi.fn(),
-    } as unknown as EngineClient;
+    });
 
     const { rerender } = render(
       <PlayView
@@ -109,7 +118,7 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     const classicPuzzle = makePuzzle('Classic', 303, 5);
     let resolveHint!: (h: Hint) => void;
 
-    const engine = {
+    const engine = makeEngineStub({
       generatePuzzle: vi.fn().mockResolvedValue(classicPuzzle),
       getHint: vi.fn(
         () =>
@@ -117,10 +126,7 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
             resolveHint = resolve;
           }),
       ),
-      prefetch: vi.fn(),
-      cancelPendingGeneration: vi.fn(),
-      dispose: vi.fn(),
-    } as unknown as EngineClient;
+    });
 
     render(
       <PlayView
@@ -215,13 +221,9 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
   it('does not write localStorage on routine 1-second timer ticks and flushes on hide', async () => {
     vi.useFakeTimers();
     const classicPuzzle = makePuzzle('Classic', 350, 5);
-    const engine = {
+    const engine = makeEngineStub({
       generatePuzzle: vi.fn().mockResolvedValue(classicPuzzle),
-      getHint: vi.fn(),
-      prefetch: vi.fn(),
-      cancelPendingGeneration: vi.fn(),
-      dispose: vi.fn(),
-    } as unknown as EngineClient;
+    });
 
     const { rerender } = render(
       <PlayView
@@ -284,13 +286,9 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     almostSolved.givens = [...almostSolved.solution];
     almostSolved.givens[80] = 0;
 
-    const engine = {
+    const engine = makeEngineStub({
       generatePuzzle: vi.fn().mockResolvedValue(almostSolved),
-      getHint: vi.fn(),
-      prefetch: vi.fn(),
-      cancelPendingGeneration: vi.fn(),
-      dispose: vi.fn(),
-    } as unknown as EngineClient;
+    });
 
     const { rerender } = render(
       <PlayView
@@ -328,7 +326,7 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
 
   it('formats structured logical hints in Chinese and renders elimination & chain overlays on the board', async () => {
     const classicPuzzle = makePuzzle('Classic', 404, 5);
-    const engine = {
+    const engine = makeEngineStub({
       generatePuzzle: vi.fn().mockResolvedValue(classicPuzzle),
       getHint: vi.fn().mockResolvedValue({
         detail: {
@@ -342,10 +340,7 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
           links: [{ fromCell: 10, fromDigit: 2, toCell: 12, toDigit: 2, strong: false }],
         },
       } satisfies Hint),
-      prefetch: vi.fn(),
-      cancelPendingGeneration: vi.fn(),
-      dispose: vi.fn(),
-    } as unknown as EngineClient;
+    });
 
     render(
       <PlayView
@@ -379,13 +374,9 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     almostSolved.givens[80] = 0;
 
     const onBackHome = vi.fn();
-    const engine = {
+    const engine = makeEngineStub({
       generatePuzzle: vi.fn().mockResolvedValue(almostSolved),
-      getHint: vi.fn(),
-      prefetch: vi.fn(),
-      cancelPendingGeneration: vi.fn(),
-      dispose: vi.fn(),
-    } as unknown as EngineClient;
+    });
 
     const { rerender } = render(
       <PlayView
@@ -426,16 +417,12 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     const firstPuzzle = makePuzzle('Classic', 606, 4);
     const secondPuzzle = makePuzzle('Classic', 707, 9);
 
-    const engine = {
+    const engine = makeEngineStub({
       generatePuzzle: vi
         .fn()
         .mockResolvedValueOnce(firstPuzzle)
         .mockResolvedValueOnce(secondPuzzle),
-      getHint: vi.fn(),
-      prefetch: vi.fn(),
-      cancelPendingGeneration: vi.fn(),
-      dispose: vi.fn(),
-    } as unknown as EngineClient;
+    });
 
     render(
       <PlayView
@@ -490,13 +477,7 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
       isDaily: true,
     });
 
-    const engine = {
-      generatePuzzle: vi.fn(),
-      getHint: vi.fn(),
-      prefetch: vi.fn(),
-      cancelPendingGeneration: vi.fn(),
-      dispose: vi.fn(),
-    } as unknown as EngineClient;
+    const engine = makeEngineStub();
 
     render(
       <PlayView

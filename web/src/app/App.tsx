@@ -14,7 +14,7 @@ import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'rea
 import { clsx } from 'clsx';
 import { HomeView } from '@/features/home';
 import type { PlayLaunchIntent } from '@/lib/types';
-import type { EngineClient } from '@/services/engine';
+import type { EnginePort } from '@/services/engine';
 import { useAppStore } from '@/stores';
 import {
   ROUTES,
@@ -39,7 +39,7 @@ const ArchiveView = lazy(() => preloadArchiveView().then((m) => ({ default: m.Ar
 const RecordsView = lazy(() => preloadRecordsView().then((m) => ({ default: m.RecordsView })));
 
 export interface AppProps {
-  engine?: EngineClient;
+  engine?: EnginePort;
 }
 
 function LessonRouteWrapper() {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { todayDateString } from '@/lib/dailySeed';
+import { todayDateString } from '@/lib/date';
 import { useAppStore, useRecordsStore } from '@/stores';
 import { RecordsView } from './RecordsView';
 

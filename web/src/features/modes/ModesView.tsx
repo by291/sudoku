@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { RadioGroup } from '@ark-ui/react/radio-group';
 import { ArrowRight, Hash, X } from 'lucide-react';
-import { formatClock } from '@/lib/dailySeed';
+import { formatClock } from '@/lib/format';
 import type { Difficulty, PlayLaunchIntent, VariantKind } from '@/lib/types';
 import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST, getVariantMeta } from '@/lib/variants';
 import { statKey, useRecordsStore, useSessionStore } from '@/stores';

@@ -7,7 +7,8 @@
 
 import { clsx } from 'clsx';
 import { ACADEMY_LESSON_COUNT } from '@/lib/constants';
-import { formatClock, recentDateStrings, todayDateString } from '@/lib/dailySeed';
+import { recentDateStrings, todayDateString } from '@/lib/date';
+import { formatClock } from '@/lib/format';
 import type { VariantKind } from '@/lib/types';
 import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST, getVariantMeta } from '@/lib/variants';
 import { statKey, useAppStore, useRecordsStore } from '@/stores';
