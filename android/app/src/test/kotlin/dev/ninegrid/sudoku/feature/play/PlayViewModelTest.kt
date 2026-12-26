@@ -730,6 +730,43 @@ class PlayViewModelTest {
         }
     }
 
+    @Test
+    fun `restoring an already solved session automatically settles victory and clears active slot`() = runTest(mainDispatcher) {
+        val fixtures = InMemoryDataFixtures(defaultDispatcher = mainDispatcher)
+        val solvedPuzzle = oneMovePuzzle(seed = 7777L)
+        fixtures.sessionRepo.saveSession(
+            SavedSession(
+                puzzle = solvedPuzzle,
+                values = solvedPuzzle.solution,
+                notes = List(81) { 0 },
+                elapsedSeconds = 88,
+                mistakes = 1,
+                hintsUsed = 0,
+                isDaily = false,
+                savedAt = 2_000L
+            )
+        )
+
+        val harness = createHarness(
+            scope = backgroundScope,
+            initialIntent = PlayLaunchIntent.ResumeVariant(VariantKind.Classic, Difficulty.Easy),
+            fixtures = fixtures
+        )
+        try {
+            runCurrent()
+            val state = harness.viewModel.uiState.value
+            assertEquals(GameStatus.Won, state.game.status)
+            assertTrue(state.showVictorySheet)
+            assertNull(fixtures.sessionRepo.getVariantSession(VariantKind.Classic))
+            val match = fixtures.recordsRepo.observeHistory().first().single()
+            assertEquals(MatchOutcome.Won, match.outcome)
+            assertEquals(88, match.seconds)
+        } finally {
+            harness.viewModel.onExitPlay()
+            runCurrent()
+        }
+    }
+
     private fun createHarness(
         scope: CoroutineScope,
         initialIntent: PlayLaunchIntent,

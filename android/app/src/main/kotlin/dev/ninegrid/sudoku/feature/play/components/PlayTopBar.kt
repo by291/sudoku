@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.ninegrid.sudoku.core.model.Difficulty
 import dev.ninegrid.sudoku.core.model.VariantKind
@@ -82,41 +84,48 @@ fun PlayTopBar(
             )
         }
 
-        Row(
-            modifier =
-                Modifier
-                    .heightIn(min = 40.dp)
-                    .clip(pillShape)
-                    .background(colors.bgSurface)
-                    .border(1.dp, colors.borderSubtle, pillShape)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = "$titleText，查看对局详情与规则"
-                    }
-                    .clickable(
-                        enabled = canInteract,
-                        role = Role.Button,
-                        onClick = onOpenInfoSheet
-                    )
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        Box(
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
+            contentAlignment = Alignment.CenterStart
         ) {
-            Text(
-                text = titleText,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = if (isDaily) colors.accentGold else colors.inkPrimary,
-                maxLines = 1,
-                modifier = Modifier.clearAndSetSemantics {}
-            )
-            Icon(
-                imageVector = Icons.Rounded.Info,
-                contentDescription = null,
-                tint = colors.inkMuted,
-                modifier = Modifier.size(15.dp)
-            )
+            Row(
+                modifier =
+                    Modifier
+                        .heightIn(min = 40.dp)
+                        .clip(pillShape)
+                        .background(colors.bgSurface)
+                        .border(1.dp, colors.borderSubtle, pillShape)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = "$titleText，查看对局详情与规则"
+                        }
+                        .clickable(
+                            enabled = canInteract,
+                            role = Role.Button,
+                            onClick = onOpenInfoSheet
+                        )
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    text = titleText,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (isDaily) colors.accentGold else colors.inkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .clearAndSetSemantics {}
+                )
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = null,
+                    tint = colors.inkMuted,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
         }
-
-        Spacer(modifier = Modifier.weight(1f))
 
         Row(
             modifier =

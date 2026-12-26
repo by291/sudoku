@@ -50,7 +50,7 @@ object GameReducer {
         }
 
         is GameAction.SelectCell -> {
-            state.copy(selectedCell = action.cell)
+            if (state.selectedCell == action.cell) state else state.copy(selectedCell = action.cell)
         }
 
         is GameAction.ToggleNotesMode -> {

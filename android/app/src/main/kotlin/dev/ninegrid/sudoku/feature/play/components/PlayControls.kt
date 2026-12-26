@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -98,6 +99,7 @@ fun PlayActionRow(
             label = "笔记",
             enabled = enabled,
             active = notesMode,
+            stateLabel = if (notesMode) "已开启" else "已关闭",
             onClick = onToggleNotes,
             modifier = Modifier.weight(1f)
         )
@@ -115,6 +117,12 @@ fun PlayActionRow(
             enabled = enabled,
             active = hasActiveHint,
             loading = hintLoading,
+            stateLabel =
+                when {
+                    hintLoading -> "计算中"
+                    hasActiveHint -> "已显示提示"
+                    else -> null
+                },
             onClick = onRequestHint,
             modifier = Modifier.weight(1f)
         )
@@ -129,7 +137,8 @@ private fun ActionChipButton(
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    loading: Boolean = false
+    loading: Boolean = false,
+    stateLabel: String? = null
 ) {
     val colors = LocalPaperInkColors.current
     val shape = RoundedCornerShape(12.dp)
@@ -147,6 +156,7 @@ private fun ActionChipButton(
                 .border(1.dp, border, shape)
                 .semantics(mergeDescendants = true) {
                     if (active) selected = true
+                    if (stateLabel != null) stateDescription = stateLabel
                 }
                 .clickable(
                     enabled = enabled && !loading,
@@ -221,6 +231,7 @@ fun PlayNumpad(
                     digit = digit,
                     remaining = remaining,
                     isLocked = lockedDigit == digit,
+                    hasOtherLockedDigit = lockedDigit != null && lockedDigit != digit,
                     notesMode = notesMode,
                     digitLockEnabled = digitLockEnabled,
                     enabled = enabled,
@@ -257,6 +268,7 @@ private fun NumpadDigitKey(
     digit: Int,
     remaining: Int,
     isLocked: Boolean,
+    hasOtherLockedDigit: Boolean,
     notesMode: Boolean,
     digitLockEnabled: Boolean,
     enabled: Boolean,
@@ -309,7 +321,12 @@ private fun NumpadDigitKey(
                 .combinedClickable(
                     enabled = enabled,
                     role = Role.Button,
-                    onClickLabel = if (isLocked) "解除锁定数字 $digit" else "填入数字 $digit",
+                    onClickLabel =
+                        when {
+                            isLocked -> "解除锁定数字 $digit"
+                            hasOtherLockedDigit -> "切换锁定数字 $digit"
+                            else -> "填入数字 $digit"
+                        },
                     onLongClickLabel = if (digitLockEnabled) "锁定数字 $digit 连填" else null,
                     onClick = { onDigitTap(digit) },
                     onLongClick = {

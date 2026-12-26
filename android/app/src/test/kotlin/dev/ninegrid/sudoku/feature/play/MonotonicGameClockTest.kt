@@ -1,7 +1,6 @@
 package dev.ninegrid.sudoku.feature.play
 
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
@@ -50,15 +49,19 @@ class MonotonicGameClockTest {
     }
 
     @Test
-    fun `tracks 60 seconds cleanly without cumulative delay drift`() = runTest {
-        val timeSource = TestTimeSource()
-        val clock = MonotonicGameClock(timeSource)
+    fun `tracks 60 seconds cleanly via boundary-aligned coroutine tick loop without drift`() = runTest {
+        val clock = MonotonicGameClock(testScheduler.timeSource)
 
         clock.reset(0)
         clock.start(backgroundScope)
 
-        // Simulate 60 seconds elapsed on monotonic clock.
-        timeSource += 60.seconds
+        // Step the tick loop incrementally across 60 seconds and verify live StateFlow updates.
+        repeat(60) { second ->
+            advanceTimeBy(1_000L)
+            runCurrent()
+            assertEquals(second + 1, clock.elapsedSeconds.value)
+        }
+
         assertEquals(60, clock.pause())
         assertEquals(60, clock.elapsedSeconds.value)
     }

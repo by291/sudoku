@@ -186,19 +186,26 @@ class SessionPersistenceCoordinator @Inject constructor(
     /**
      * Atomically archives and clears any prior normal-mode session for [variant] right before
      * replacing it with a freshly generated puzzle, serialized under [ioMutex].
+     *
+     * [shouldProceed] is re-checked inside [ioMutex] so a launch superseded while waiting for the
+     * lock never archives or deletes the active slot.
      */
     suspend fun archiveOverwrittenNormalVariant(
         variant: VariantKind,
-        nowMillis: Long
+        nowMillis: Long,
+        shouldProceed: () -> Boolean = { true }
     ) {
         val slotKey = SavedSession.variantSlotKey(variant)
-        synchronized(debounceLock) {
-            debounceJobs.remove(slotKey)?.cancel()
-            epochFor(slotKey).incrementAndGet()
-        }
+        if (!shouldProceed()) return
 
         persistenceScope.async {
             ioMutex.withLock {
+                if (!shouldProceed()) return@withLock
+                synchronized(debounceLock) {
+                    debounceJobs.remove(slotKey)?.cancel()
+                    epochFor(slotKey).incrementAndGet()
+                }
+
                 val overwritten = sessionRepository.getVariantSession(variant) ?: return@withLock
                 recordsRepository.recordAbandonedGame(
                     variant = overwritten.puzzle.variant,

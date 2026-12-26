@@ -272,34 +272,41 @@ fun PlayScreen(
                                     onTogglePause = viewModel::onTogglePause,
                                     modifier = Modifier.size(boardSide)
                                 )
-                                PlayControlsSection(
-                                    values = uiState.game.values,
-                                    lockedDigit = uiState.game.lockedDigit,
-                                    activeHint = uiState.game.activeHint,
-                                    paused = uiState.game.paused,
-                                    canUndo = uiState.game.history.isNotEmpty(),
-                                    canRedo = uiState.game.future.isNotEmpty(),
-                                    notesMode = uiState.game.notesMode,
-                                    hintLoading = uiState.hintLoading,
-                                    digitLockEnabled = uiState.preferences.digitLockEnabled,
-                                    canEdit = uiState.game.status == GameStatus.Playing && !uiState.game.paused,
-                                    onApplyHint = viewModel::onApplyHint,
-                                    onDismissHint = viewModel::onDismissHint,
-                                    onUndo = viewModel::onUndo,
-                                    onRedo = viewModel::onRedo,
-                                    onErase = viewModel::onErase,
-                                    onToggleNotes = viewModel::onToggleNotesMode,
-                                    onToggleAllNotes = viewModel::onToggleAllNotes,
-                                    onRequestHint = viewModel::onRequestHint,
-                                    onInputDigit = viewModel::onInputDigit,
-                                    onLongPressDigit = viewModel::onLongPressDigit,
+                                Box(
                                     modifier =
                                         Modifier
                                             .weight(1f)
                                             .fillMaxHeight()
-                                            .verticalScroll(rememberScrollState())
-                                            .padding(vertical = 8.dp)
-                                )
+                                            .verticalScroll(rememberScrollState()),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    PlayControlsSection(
+                                        values = uiState.game.values,
+                                        lockedDigit = uiState.game.lockedDigit,
+                                        activeHint = uiState.game.activeHint,
+                                        paused = uiState.game.paused,
+                                        canUndo = uiState.game.history.isNotEmpty(),
+                                        canRedo = uiState.game.future.isNotEmpty(),
+                                        notesMode = uiState.game.notesMode,
+                                        hintLoading = uiState.hintLoading,
+                                        digitLockEnabled = uiState.preferences.digitLockEnabled,
+                                        canEdit = uiState.game.status == GameStatus.Playing && !uiState.game.paused,
+                                        onApplyHint = viewModel::onApplyHint,
+                                        onDismissHint = viewModel::onDismissHint,
+                                        onUndo = viewModel::onUndo,
+                                        onRedo = viewModel::onRedo,
+                                        onErase = viewModel::onErase,
+                                        onToggleNotes = viewModel::onToggleNotesMode,
+                                        onToggleAllNotes = viewModel::onToggleAllNotes,
+                                        onRequestHint = viewModel::onRequestHint,
+                                        onInputDigit = viewModel::onInputDigit,
+                                        onLongPressDigit = viewModel::onLongPressDigit,
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 8.dp)
+                                    )
+                                }
                             }
                         } else {
                             // Reserve realistic vertical headroom for HintBar + ActionRow + Numpad
@@ -465,8 +472,8 @@ private fun PlayBoardSection(
             notes = notes,
             regions = puzzle.regions,
             cages = puzzle.cages,
-            selectedCell = selectedCell,
-            highlightedDigit = lockedDigit,
+            selectedCell = if (paused) null else selectedCell,
+            highlightedDigit = if (paused) null else lockedDigit,
             conflicts = if (paused) emptySet() else conflicts,
             wrongHintCells = if (paused) emptySet() else wrongHintCells,
             overlay = if (paused) null else hintOverlay,

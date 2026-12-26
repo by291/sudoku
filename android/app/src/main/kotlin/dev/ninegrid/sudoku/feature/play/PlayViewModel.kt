@@ -719,9 +719,14 @@ class PlayViewModel @AssistedInject constructor(
             is EngineResult.Success -> {
                 if (requestSeq != seq) return
 
-                // Only archive/clear the prior normal save AFTER generation succeeds so errors never lose progress.
+                // Only archive/clear the prior normal save AFTER generation succeeds and while
+                // this launch sequence is still current inside the persistence lock.
                 if (archiveOverwrittenNormal && !isDaily) {
-                    persistenceCoordinator.archiveOverwrittenNormalVariant(variant, nowMillis = clock.millis())
+                    persistenceCoordinator.archiveOverwrittenNormalVariant(
+                        variant = variant,
+                        nowMillis = clock.millis(),
+                        shouldProceed = { requestSeq == seq }
+                    )
                     if (requestSeq != seq) return
                 }
 
@@ -735,7 +740,7 @@ class PlayViewModel @AssistedInject constructor(
                     settleIfRestoredSolved = false
                 )
                 flushSessionNow()
-                if (!isDaily && seed == null) {
+                if (!isDaily && seed == null && !isAppInBackground) {
                     schedulePrefetch(variant, difficulty)
                 }
             }
