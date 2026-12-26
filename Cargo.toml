@@ -2,7 +2,7 @@
 resolver = "2"
 members = [
     "crates/sudoku-core",
-    "crates/sudoku-jni",
+    "crates/sudoku-ffi",
     "crates/sudoku-wasm",
 ]
 

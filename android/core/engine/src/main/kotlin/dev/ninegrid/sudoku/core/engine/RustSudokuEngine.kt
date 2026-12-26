@@ -19,37 +19,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.decodeFromJsonElement
 
 /**
- * Production [SudokuEngine] backed by `crates/sudoku-jni`.
+ * Production [SudokuEngine] backed by `crates/sudoku-ffi` via Mozilla UniFFI binary `RustBuffer`
+ * bindings (zero JSON serialization across the FFI boundary).
  *
- * Concurrency architecture (per design spec §6.1):
- * - Heavy puzzle generation runs on a dedicated `limitedParallelism(2)` lane so rapid variant
- *   switches can never starve `Dispatchers.Default`.
- * - Fast hint & solver queries run on a separate `limitedParallelism(1)` priority lane so hints
- *   never queue behind an abandoned Expert Killer/Jigsaw generation.
- * - A monotonic [generationSeq] guard drops superseded generation responses cleanly as
- *   [EngineResult.Cancelled] while keeping `sudoku-core` purely stateless and deterministic.
+ * Concurrency architecture:
+ * - Foreground puzzle generation runs on a dedicated `limitedParallelism(2)` lane;
+ * - Fast hint & solver queries run on a separate `limitedParallelism(1)` priority lane;
+ * - Background prefetch runs on its own `limitedParallelism(1)` lane guarded by [prefetchSeq]
+ *   so obsolete prefetches can never overwrite newer cache slots or starve user-initiated loads.
  */
 class RustSudokuEngine(
-    private val invoker: NativeSudokuInvoker,
+    private val gateway: SudokuNativeGateway,
     private val generationDispatcher: CoroutineDispatcher,
     private val hintDispatcher: CoroutineDispatcher,
     private val prefetchScope: CoroutineScope,
     private val prefetchDispatcher: CoroutineDispatcher = generationDispatcher,
 ) : SudokuEngine {
-
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
 
     private val generationSeq = AtomicLong(0L)
     private val prefetchSeq = AtomicLong(0L)
@@ -57,27 +44,6 @@ class RustSudokuEngine(
     private var cachedSlot: PrefetchKey? = null
     private var cachedPuzzle: Puzzle? = null
     private var prefetchJob: Job? = null
-
-    @Serializable
-    private data class GeneratePayload(
-        val variant: VariantKind,
-        val difficulty: Difficulty,
-        val seed: Long,
-    )
-
-    @Serializable
-    private data class HintPayload(
-        val puzzle: Puzzle,
-        val currentBoard: List<Int>,
-    )
-
-    @Serializable
-    private data class SolvePayload(
-        val variant: VariantKind,
-        val board: List<Int>,
-        val regions: List<Int>? = null,
-        val cages: List<Cage> = emptyList(),
-    )
 
     private data class PrefetchKey(
         val variant: VariantKind,
@@ -104,28 +70,20 @@ class RustSudokuEngine(
         }
 
         val resolvedSeed = seed ?: randomSafeSeed()
-        val requestJson = json.encodeToString(
-            GeneratePayload(variant = variant, difficulty = difficulty, seed = resolvedSeed),
-        )
-
-        val decoded = withContext(generationDispatcher) {
-            decodeEnvelope<Puzzle>(invoker.generatePuzzleJson(requestJson))
+        val result = withContext(generationDispatcher) {
+            gateway.generatePuzzle(variant, difficulty, resolvedSeed)
         }
 
         if (generationSeq.get() != seq) {
             return EngineResult.Cancelled
         }
 
-        return decoded
+        return result
     }
 
     override suspend fun getHint(puzzle: Puzzle, currentBoard: List<Int>): EngineResult<Hint> {
-        val requestJson = json.encodeToString(
-            HintPayload(puzzle = puzzle, currentBoard = currentBoard),
-        )
-
         return withContext(hintDispatcher) {
-            decodeEnvelope<Hint>(invoker.getHintJson(requestJson))
+            gateway.getHint(puzzle, currentBoard)
         }
     }
 
@@ -135,12 +93,8 @@ class RustSudokuEngine(
         regions: List<Int>?,
         cages: List<Cage>,
     ): EngineResult<SolveResult> {
-        val requestJson = json.encodeToString(
-            SolvePayload(variant = variant, board = board, regions = regions, cages = cages),
-        )
-
         return withContext(hintDispatcher) {
-            decodeEnvelope<SolveResult>(invoker.solvePuzzleJson(requestJson))
+            gateway.solvePuzzle(variant, board, regions, cages)
         }
     }
 
@@ -148,7 +102,7 @@ class RustSudokuEngine(
         val dateStr = DailySeed.formatDate(date)
 
         val result = withContext(hintDispatcher) {
-            decodeEnvelope<DailyChallengeInfo>(invoker.computeDailyInfoJson(dateStr))
+            gateway.computeDailyInfo(dateStr)
         }
 
         return when (result) {
@@ -170,16 +124,9 @@ class RustSudokuEngine(
             }
             if (alreadyCached || prefetchSeq.get() != seq) return@launch
 
-            val requestJson = json.encodeToString(
-                GeneratePayload(
-                    variant = variant,
-                    difficulty = difficulty,
-                    seed = randomSafeSeed(),
-                ),
-            )
+            val result = gateway.generatePuzzle(variant, difficulty, randomSafeSeed())
 
-            val result = decodeEnvelope<Puzzle>(invoker.generatePuzzleJson(requestJson))
-            // Guard against a superseded blocking JNI call overwriting a newer cache slot.
+            // Guard against a superseded blocking native call overwriting a newer cache slot.
             if (result is EngineResult.Success && prefetchSeq.get() == seq) {
                 prefetchMutex.withLock {
                     if (prefetchSeq.get() == seq) {
@@ -206,28 +153,6 @@ class RustSudokuEngine(
             } else {
                 null
             }
-        }
-    }
-
-    private inline fun <reified T> decodeEnvelope(rawJson: String): EngineResult<T> {
-        return try {
-            val root = json.parseToJsonElement(rawJson)
-            if (root !is JsonObject) {
-                return EngineResult.Error("Malformed native engine response")
-            }
-
-            val errElement: JsonElement? = root["err"]
-            if (errElement != null) {
-                val message = (errElement as? JsonPrimitive)?.content ?: errElement.toString()
-                return EngineResult.Error(message)
-            }
-
-            val okElement = root["ok"]
-                ?: return EngineResult.Error("Missing 'ok' field in native engine response")
-
-            EngineResult.Success(json.decodeFromJsonElement<T>(okElement))
-        } catch (t: Throwable) {
-            EngineResult.Error(t.message ?: "Failed to decode native engine payload")
         }
     }
 

@@ -4,9 +4,9 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import dev.ninegrid.sudoku.core.engine.NativeSudokuBridge
 import dev.ninegrid.sudoku.core.engine.RustSudokuEngine
 import dev.ninegrid.sudoku.core.engine.SudokuEngine
+import dev.ninegrid.sudoku.core.engine.UniffiSudokuGateway
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,7 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 
 /**
- * Hilt DI module wiring the singleton [RustSudokuEngine] with isolated generation and hint lanes.
+ * Hilt DI module wiring the singleton [RustSudokuEngine] backed by strongly-typed UniFFI bindings.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -30,7 +30,7 @@ object EngineModule {
         val prefetchScope = CoroutineScope(SupervisorJob() + prefetchLane)
 
         return RustSudokuEngine(
-            invoker = NativeSudokuBridge,
+            gateway = UniffiSudokuGateway,
             generationDispatcher = generationLane,
             hintDispatcher = hintLane,
             prefetchScope = prefetchScope,

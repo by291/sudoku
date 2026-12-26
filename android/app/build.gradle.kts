@@ -12,6 +12,11 @@ android {
         applicationId = "dev.ninegrid.sudoku"
         versionCode = 1
         versionName = "0.1.0"
+
+        // Restrict packaged native libraries (including JNA) strictly to ABIs built by sudoku-ffi.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
     }
 
     buildTypes {

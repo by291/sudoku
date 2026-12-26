@@ -14,6 +14,7 @@ room = "2.8.5"
 datastore = "1.3.0"
 coroutines = "1.11.0"
 serializationJson = "1.13.0"
+jna = "5.17.0"
 junit = "4.13.2"
 turbine = "1.2.1"
 
@@ -63,6 +64,7 @@ kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serializationJson" }
+jna-android = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 
 # Testing
 junit = { group = "junit", name = "junit", version.ref = "junit" }

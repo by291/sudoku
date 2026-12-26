@@ -1,9 +1,13 @@
 package dev.ninegrid.sudoku.core.engine
 
+import dev.ninegrid.sudoku.core.model.Cage
+import dev.ninegrid.sudoku.core.model.DailyChallengeInfo
 import dev.ninegrid.sudoku.core.model.Difficulty
 import dev.ninegrid.sudoku.core.model.DifficultyReport
+import dev.ninegrid.sudoku.core.model.Hint
 import dev.ninegrid.sudoku.core.model.HintKind
 import dev.ninegrid.sudoku.core.model.Puzzle
+import dev.ninegrid.sudoku.core.model.SolveResult
 import dev.ninegrid.sudoku.core.model.TechniqueId
 import dev.ninegrid.sudoku.core.model.VariantKind
 import java.time.LocalDate
@@ -15,19 +19,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RustSudokuEngineTest {
-
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
 
     private fun samplePuzzle(
         variant: VariantKind = VariantKind.Classic,
@@ -55,30 +52,26 @@ class RustSudokuEngineTest {
     }
 
     @Test
-    fun `decodes ok and err JNI envelopes cleanly`() = runTest {
+    fun `forwards strongly-typed success and error responses from native gateway`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val expectedPuzzle = samplePuzzle(VariantKind.Diagonal, Difficulty.Hard, 777L)
 
-        val invoker = object : NativeSudokuInvoker {
-            override fun generatePuzzleJson(requestJson: String): String {
-                return """{"ok":${json.encodeToString(expectedPuzzle)}}"""
-            }
+        val gateway = object : SudokuNativeGateway {
+            override fun generatePuzzle(variant: VariantKind, difficulty: Difficulty, seed: Long) =
+                EngineResult.Success(expectedPuzzle)
 
-            override fun getHintJson(requestJson: String): String {
-                return """{"err":"invalid board payload"}"""
-            }
+            override fun getHint(puzzle: Puzzle, currentBoard: List<Int>) =
+                EngineResult.Error("invalid board payload")
 
-            override fun solvePuzzleJson(requestJson: String): String {
-                return """{"ok":{"solution":${json.encodeToString(expectedPuzzle.solution)},"solutionCount":1}}"""
-            }
+            override fun solvePuzzle(variant: VariantKind, board: List<Int>, regions: List<Int>?, cages: List<Cage>) =
+                EngineResult.Success(SolveResult(expectedPuzzle.solution, 1))
 
-            override fun computeDailyInfoJson(dateStr: String): String {
-                return """{"ok":{"date":"$dateStr","variant":"AntiKnight","difficulty":"Medium","seed":448607352125436}}"""
-            }
+            override fun computeDailyInfo(dateStr: String) =
+                EngineResult.Success(DailyChallengeInfo(dateStr, VariantKind.AntiKnight, Difficulty.Medium, 448_607_352_125_436L))
         }
 
         val engine = RustSudokuEngine(
-            invoker = invoker,
+            gateway = gateway,
             generationDispatcher = dispatcher,
             hintDispatcher = dispatcher,
             prefetchScope = this,
@@ -102,19 +95,21 @@ class RustSudokuEngineTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val callCount = AtomicInteger(0)
 
-        val invoker = object : NativeSudokuInvoker {
-            override fun generatePuzzleJson(requestJson: String): String {
+        val gateway = object : SudokuNativeGateway {
+            override fun generatePuzzle(variant: VariantKind, difficulty: Difficulty, seed: Long): EngineResult<Puzzle> {
                 val n = callCount.incrementAndGet()
-                return """{"ok":${json.encodeToString(samplePuzzle(seed = n.toLong()))}}"""
+                return EngineResult.Success(samplePuzzle(variant, difficulty, seed = n.toLong()))
             }
 
-            override fun getHintJson(requestJson: String): String = """{"err":"unused"}"""
-            override fun solvePuzzleJson(requestJson: String): String = """{"err":"unused"}"""
-            override fun computeDailyInfoJson(dateStr: String): String = """{"err":"unused"}"""
+            override fun getHint(puzzle: Puzzle, currentBoard: List<Int>) = EngineResult.Error("unused")
+            override fun solvePuzzle(variant: VariantKind, board: List<Int>, regions: List<Int>?, cages: List<Cage>) =
+                EngineResult.Error("unused")
+
+            override fun computeDailyInfo(dateStr: String) = EngineResult.Error("unused")
         }
 
         val engine = RustSudokuEngine(
-            invoker = invoker,
+            gateway = gateway,
             generationDispatcher = dispatcher,
             hintDispatcher = dispatcher,
             prefetchScope = this,
@@ -124,13 +119,11 @@ class RustSudokuEngineTest {
         advanceUntilIdle()
         assertEquals(1, callCount.get())
 
-        // Consumes cached puzzle without invoking JNI again.
         val cached = engine.generatePuzzle(VariantKind.Classic, Difficulty.Easy, seed = null)
         assertTrue(cached is EngineResult.Success)
         assertEquals(1L, (cached as EngineResult.Success).value.seed)
         assertEquals(1, callCount.get())
 
-        // Cache is single-use: next unseeded request triggers a fresh JNI call.
         val fresh = engine.generatePuzzle(VariantKind.Classic, Difficulty.Easy, seed = null)
         assertTrue(fresh is EngineResult.Success)
         assertEquals(2L, (fresh as EngineResult.Success).value.seed)
@@ -142,25 +135,33 @@ class RustSudokuEngineTest {
         val started = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
 
-        val invoker = object : NativeSudokuInvoker {
-            override fun generatePuzzleJson(requestJson: String): String {
+        val gateway = object : SudokuNativeGateway {
+            override fun generatePuzzle(variant: VariantKind, difficulty: Difficulty, seed: Long): EngineResult<Puzzle> {
                 started.complete(Unit)
                 while (!release.isCompleted) {
                     Thread.sleep(5)
                 }
-                return """{"ok":${json.encodeToString(samplePuzzle(seed = 99L))}}"""
+                return EngineResult.Success(samplePuzzle(variant, difficulty, seed = 99L))
             }
 
-            override fun getHintJson(requestJson: String): String {
-                return """{"ok":{"detail":{"kind":"LogicalPlacement","primaryTechnique":"NakedSingle","prerequisiteTechniques":[],"focusCells":[0],"targetCell":0,"value":1,"eliminations":[],"links":[]}}}"""
-            }
+            override fun getHint(puzzle: Puzzle, currentBoard: List<Int>) = EngineResult.Success(
+                Hint(
+                    HintKind.LogicalPlacement(
+                        primaryTechnique = TechniqueId.NakedSingle,
+                        targetCell = 0,
+                        value = 1,
+                    ),
+                ),
+            )
 
-            override fun solvePuzzleJson(requestJson: String): String = """{"err":"unused"}"""
-            override fun computeDailyInfoJson(dateStr: String): String = """{"err":"unused"}"""
+            override fun solvePuzzle(variant: VariantKind, board: List<Int>, regions: List<Int>?, cages: List<Cage>) =
+                EngineResult.Error("unused")
+
+            override fun computeDailyInfo(dateStr: String) = EngineResult.Error("unused")
         }
 
         val engine = RustSudokuEngine(
-            invoker = invoker,
+            gateway = gateway,
             generationDispatcher = Dispatchers.Default.limitedParallelism(2),
             hintDispatcher = Dispatchers.Default.limitedParallelism(1),
             prefetchScope = backgroundScope,
@@ -171,13 +172,11 @@ class RustSudokuEngineTest {
         }
         started.await()
 
-        // Hint executes immediately on its isolated lane even while generation is running.
         val hintResult = engine.getHint(samplePuzzle(), samplePuzzle().givens)
         assertTrue(hintResult is EngineResult.Success)
         val detail = (hintResult as EngineResult.Success).value.detail as HintKind.LogicalPlacement
         assertEquals(TechniqueId.NakedSingle, detail.primaryTechnique)
 
-        // Cancelling supersedes the slow generation before it finishes.
         engine.cancelPendingGeneration()
         release.complete(Unit)
 
@@ -190,43 +189,42 @@ class RustSudokuEngineTest {
         val slowStarted = CompletableDeferred<Unit>()
         val releaseSlow = CompletableDeferred<Unit>()
 
-        val invoker = object : NativeSudokuInvoker {
-            override fun generatePuzzleJson(requestJson: String): String {
-                return if (requestJson.contains("Classic")) {
+        val gateway = object : SudokuNativeGateway {
+            override fun generatePuzzle(variant: VariantKind, difficulty: Difficulty, seed: Long): EngineResult<Puzzle> {
+                return if (variant == VariantKind.Classic) {
                     slowStarted.complete(Unit)
                     while (!releaseSlow.isCompleted) {
                         Thread.sleep(5)
                     }
-                    """{"ok":${json.encodeToString(samplePuzzle(VariantKind.Classic, Difficulty.Easy, seed = 111L))}}"""
+                    EngineResult.Success(samplePuzzle(VariantKind.Classic, Difficulty.Easy, seed = 111L))
                 } else {
-                    """{"ok":${json.encodeToString(samplePuzzle(VariantKind.Killer, Difficulty.Hard, seed = 222L))}}"""
+                    EngineResult.Success(samplePuzzle(VariantKind.Killer, Difficulty.Hard, seed = 222L))
                 }
             }
 
-            override fun getHintJson(requestJson: String): String = """{"err":"unused"}"""
-            override fun solvePuzzleJson(requestJson: String): String = """{"err":"unused"}"""
-            override fun computeDailyInfoJson(dateStr: String): String = """{"err":"unused"}"""
+            override fun getHint(puzzle: Puzzle, currentBoard: List<Int>) = EngineResult.Error("unused")
+            override fun solvePuzzle(variant: VariantKind, board: List<Int>, regions: List<Int>?, cages: List<Cage>) =
+                EngineResult.Error("unused")
+
+            override fun computeDailyInfo(dateStr: String) = EngineResult.Error("unused")
         }
 
         val engine = RustSudokuEngine(
-            invoker = invoker,
+            gateway = gateway,
             generationDispatcher = Dispatchers.Default.limitedParallelism(2),
             hintDispatcher = Dispatchers.Default.limitedParallelism(1),
             prefetchScope = backgroundScope,
             prefetchDispatcher = Dispatchers.Default.limitedParallelism(2),
         )
 
-        // Launch slow Classic prefetch, wait until it's inside JNI, then supersede with Killer prefetch.
         engine.prefetch(VariantKind.Classic, Difficulty.Easy)
         slowStarted.await()
         engine.prefetch(VariantKind.Killer, Difficulty.Hard)
 
-        // Allow slow Classic prefetch to finish AFTER Killer prefetch completes.
         Thread.sleep(40)
         releaseSlow.complete(Unit)
         Thread.sleep(40)
 
-        // Cache must still serve Killer (222), not overwritten Classic (111).
         val killer = engine.generatePuzzle(VariantKind.Killer, Difficulty.Hard, seed = null)
         assertTrue(killer is EngineResult.Success)
         assertEquals(222L, (killer as EngineResult.Success).value.seed)

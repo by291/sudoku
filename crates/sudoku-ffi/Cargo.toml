@@ -1,0 +1,24 @@
+[package]
+name = "sudoku-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Strongly-typed Mozilla UniFFI bridge exposing sudoku-core to Android Kotlin via binary RustBuffer."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi_bindgen.rs"
+required-features = ["bindgen-cli"]
+
+[features]
+default = []
+# Host-only CLI feature used solely when generating Kotlin bindings so Android `.so` stays lean.
+bindgen-cli = ["uniffi/cli"]
+
+[dependencies]
+sudoku-core = { path = "../sudoku-core" }
+thiserror = "2"
+uniffi = "0.33"
