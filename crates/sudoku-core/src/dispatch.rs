@@ -1,7 +1,7 @@
-//! Pure-Rust typed request/response dispatchers shared by `sudoku-wasm` and `sudoku-jni`.
+//! Pure-Rust typed request/response dispatchers shared by `sudoku-wasm` and `sudoku-ffi`.
 //!
-//! Centralizes variant constraint validation and `camelCase` Serde wire payloads inside
-//! `sudoku-core` so WebAssembly and Android JNI adapters remain thin, zero-duplication shells.
+//! Centralizes variant constraint validation and typed solver dispatch inside `sudoku-core`
+//! so WebAssembly (`tsify`) and Android (`UniFFI`) adapters remain thin, zero-duplication shells.
 
 use serde::{Deserialize, Serialize};
 

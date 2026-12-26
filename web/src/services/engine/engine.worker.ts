@@ -1,8 +1,8 @@
 /**
- * Dedicated background Web Worker exposing `sudoku-wasm` (`wasm-bindgen`) via Comlink.
+ * Dedicated background Web Worker exposing `sudoku-wasm` (`wasm-bindgen` + `tsify`) via Comlink.
  *
- * Keeps all puzzle generation, grading, and logical hint solving off the UI thread using
- * strict `camelCase` WASM exports and request payloads.
+ * Keeps all puzzle generation, grading, and logical hint solving off the UI thread with
+ * compile-time verified Rust-generated TypeScript signatures (zero manual casts).
  */
 
 import * as Comlink from 'comlink';
@@ -31,12 +31,12 @@ export interface EngineWorkerApi {
 const workerApi: EngineWorkerApi = {
   async generate(variant, difficulty, seed) {
     await ensureInitialized();
-    return generatePuzzle({ variant, difficulty, seed }) as Puzzle;
+    return generatePuzzle({ variant, difficulty, seed });
   },
 
   async hint(puzzle, currentBoard) {
     await ensureInitialized();
-    return getHint({ puzzle, currentBoard }) as Hint;
+    return getHint({ puzzle, currentBoard });
   },
 };
 

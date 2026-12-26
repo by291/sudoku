@@ -14,7 +14,6 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { initSync, solvePuzzle } from '@/services/engine/pkg/sudoku_wasm';
 import { ACADEMY_LESSON_COUNT } from '@/lib/constants';
-import type { SolveResult } from '@/lib/types';
 import { ACADEMY_LESSONS } from './index';
 import { computeLessonCandidateMasks, parseBoardString } from './types';
 
@@ -59,7 +58,7 @@ describe('Techniques Academy mathematical validation (real wasm-bindgen Rust sol
         board: demoBoard,
         regions: demoRegions,
         cages: demoCages,
-      }) as SolveResult;
+      });
 
       expect(demoSolve.solutionCount, `Lesson ${lesson.id} demo board must be unique`).toBe(1);
       const demoSol = demoSolve.solution!;
@@ -101,7 +100,7 @@ describe('Techniques Academy mathematical validation (real wasm-bindgen Rust sol
         board: drillBoard,
         regions: drillRegions,
         cages: drillCages,
-      }) as SolveResult;
+      });
 
       expect(drillSolve.solutionCount, `Lesson ${lesson.id} drill board must be unique`).toBe(1);
       const drillSol = drillSolve.solution!;

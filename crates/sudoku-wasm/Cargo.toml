@@ -3,7 +3,7 @@ name = "sudoku-wasm"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "wasm-bindgen bridge exposing sudoku-core to Web Workers with zero unsafe code."
+description = "Strongly-typed wasm-bindgen + tsify bridge exposing sudoku-core to Web Workers with zero unsafe code."
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 serde = { version = "1", features = ["derive"] }
 serde-wasm-bindgen = "0.6"
 sudoku-core = { path = "../sudoku-core" }
+tsify = { version = "0.5.8", features = ["js"] }
 wasm-bindgen = "=0.2.130"
 
 [dev-dependencies]

@@ -56,7 +56,7 @@ data class DifficultyReport(
 )
 
 /**
- * Complete generated puzzle payload returned by `sudoku-core` via `sudoku-jni`.
+ * Complete generated puzzle payload returned by `sudoku-core` via `sudoku-ffi` (UniFFI).
  *
  * - [givens] holds 81 integers (`0` = empty cell, `1..9` = fixed clue).
  * - [solution] holds the unique 81-integer solution (`1..9`).
