@@ -11,7 +11,8 @@
       // Apply persisted dark theme synchronously before first paint to prevent light FOUC.
       try {
         const raw = localStorage.getItem('ninegrid_prefs_v3');
-        if (raw && JSON.parse(raw)?.state?.theme === 'dark') {
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed?.version === 3 && parsed?.state?.theme === 'dark') {
           document.documentElement.dataset.theme = 'dark';
         }
       } catch {}

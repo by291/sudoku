@@ -1,5 +1,5 @@
 /**
- * Unit tests for `createValidatedStorage` version-envelope enforcement and v3 `zod/v4-mini`
+ * Unit tests for `createValidatedStorage` version-envelope enforcement and v3 Zod
  * persistence schemas (`LessonIdSchema`, `SavedBoardSessionSchema`, `DailySavedSessionSchema`).
  */
 
@@ -33,7 +33,7 @@ function makeClassicPuzzle(): Puzzle {
   };
 }
 
-describe('createValidatedStorage & v3 zod/v4-mini schemas', () => {
+describe('createValidatedStorage & v3 Zod persistence schemas', () => {
   beforeEach(() => {
     localStorage.clear();
   });

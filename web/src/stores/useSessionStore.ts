@@ -24,10 +24,18 @@ export const SESSION_STORE_KEY = 'ninegrid_sessions_v3';
 
 const SESSION_STORE_VERSION = 3;
 
-const PersistedSessionsStateSchema = z.object({
-  byVariant: z.partialRecord(VariantKindSchema, SavedBoardSessionSchema),
-  daily: DailySavedSessionSchema.nullable(),
-});
+const PersistedSessionsStateSchema = z
+  .object({
+    byVariant: z.partialRecord(VariantKindSchema, SavedBoardSessionSchema),
+    daily: DailySavedSessionSchema.nullable(),
+  })
+  .refine(
+    (state) =>
+      Object.entries(state.byVariant).every(
+        ([variant, session]) => session === undefined || session.puzzle.variant === variant,
+      ),
+    { message: 'Each byVariant slot must store a puzzle matching its variant key' },
+  );
 
 export type PersistedSessionsState = z.infer<typeof PersistedSessionsStateSchema>;
 

@@ -123,4 +123,17 @@ describe('computeConflicts (all 5 variants)', () => {
     expect(masks[40]).toBe(0);
     expect(masks[21]).toBe((1 << 0) | (1 << 8));
   });
+
+  it('reuses WeakMap-cached peer tables when called with identical immutable Jigsaw/Killer geometry', () => {
+    const regions = Array.from({ length: 81 }, (_, i) => Math.floor(i / 9));
+    const cages = [{ cells: [0, 1, 2], sum: 12 }];
+
+    const jigsawFirst = getPeerCells({ variant: 'Jigsaw', regions, cages: [] }, 0);
+    const jigsawSecond = getPeerCells({ variant: 'Jigsaw', regions, cages: [] }, 0);
+    expect(jigsawSecond).toBe(jigsawFirst);
+
+    const killerFirst = getPeerCells({ variant: 'Killer', regions: null, cages }, 0);
+    const killerSecond = getPeerCells({ variant: 'Killer', regions: null, cages }, 0);
+    expect(killerSecond).toBe(killerFirst);
+  });
 });

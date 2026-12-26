@@ -90,7 +90,7 @@ export function AcademyHubView() {
                         <span className={styles.orderBadge}>
                           {String(lesson.order).padStart(2, '0')}
                         </span>
-                        {lesson.variant && lesson.variant !== 'Classic' && (
+                        {lesson.variant !== 'Classic' && (
                           <Badge tone="gold">{getVariantMeta(lesson.variant).shortName}</Badge>
                         )}
                         {isDone && (

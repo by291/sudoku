@@ -277,5 +277,31 @@ describe('Zustand v3 persisted stores', () => {
 
     await useSessionStore.persist.rehydrate();
     expect(useSessionStore.getState().byVariant.Classic?.puzzle.seed).toBe(111);
+
+    // Hand-edited payload storing a Killer puzzle under `byVariant.Classic` must be rejected.
+    useSessionStore.getState().reset();
+    localStorage.setItem(
+      SESSION_STORE_KEY,
+      JSON.stringify({
+        state: {
+          byVariant: {
+            Classic: {
+              puzzle: makePuzzle('Killer', 333),
+              values: [...classic.givens],
+              notes,
+              elapsedSeconds: 10,
+              mistakes: 0,
+              hintsUsed: 0,
+              savedAt: 1_000,
+            },
+          },
+          daily: null,
+        },
+        version: 3,
+      }),
+    );
+
+    await useSessionStore.persist.rehydrate();
+    expect(useSessionStore.getState().byVariant).toEqual({});
   });
 });

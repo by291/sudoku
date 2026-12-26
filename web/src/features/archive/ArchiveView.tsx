@@ -16,7 +16,7 @@ import { formatShortDate } from '@/lib/date';
 import { formatClock } from '@/lib/format';
 import type { BookmarkedPuzzle, MatchRecord, PuzzleRef, VariantKind } from '@/lib/types';
 import { DIFFICULTY_META, VARIANT_LIST, getVariantMeta } from '@/lib/variants';
-import { isBookmarkedRef, useRecordsStore } from '@/stores';
+import { useRecordsStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
 import { BookmarkButton } from '@/ui/BookmarkButton';
 import { CopySeedButton } from '@/ui/CopySeedButton';
@@ -211,6 +211,11 @@ function HistoryTab({ history, bookmarks, onToggleBookmark, onStartSeed }: Histo
   const [variantFilter, setVariantFilter] = useState<VariantFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
+  // Build an O(1) lookup set per render without persisting a redundant `key` field on bookmarks.
+  const bookmarkedRefSet = new Set(
+    bookmarks.map((item) => `${item.variant}:${item.difficulty}:${item.seed}`),
+  );
+
   const filteredHistory = history.filter((match) => {
     if (variantFilter !== 'all' && match.variant !== variantFilter) {
       return false;
@@ -307,12 +312,9 @@ function HistoryTab({ history, bookmarks, onToggleBookmark, onStartSeed }: Histo
         <div className={styles.historyList}>
           {filteredHistory.map((match) => {
             const variantName = getVariantMeta(match.variant).name;
-            const matchRef: PuzzleRef = {
-              variant: match.variant,
-              difficulty: match.difficulty,
-              seed: match.seed,
-            };
-            const starred = isBookmarkedRef(bookmarks, matchRef);
+            const starred = bookmarkedRefSet.has(
+              `${match.variant}:${match.difficulty}:${match.seed}`,
+            );
 
             return (
               <div key={match.id} className={styles.historyRow}>
