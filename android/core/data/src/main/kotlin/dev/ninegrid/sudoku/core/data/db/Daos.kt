@@ -4,12 +4,43 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import dev.ninegrid.sudoku.core.model.Difficulty
+import dev.ninegrid.sudoku.core.model.MatchOutcome
+import dev.ninegrid.sudoku.core.model.VariantKind
 import kotlinx.coroutines.flow.Flow
+
+/**
+ * Column projection excluding `puzzleJson`, `valuesJson`, and `notesJson` so reactive session
+ * overviews read pure SQLite metadata with zero JSON deserialization overhead.
+ */
+data class ActiveSessionSummaryRow(
+    val slotKey: String,
+    val variant: VariantKind,
+    val difficulty: Difficulty,
+    val seed: Long,
+    val progressPct: Int,
+    val elapsedSeconds: Int,
+    val mistakes: Int,
+    val hintsUsed: Int,
+    val isDaily: Boolean,
+    val dailyDate: String?,
+    val savedAt: Long
+)
 
 @Dao
 interface SessionDao {
     @Query("SELECT * FROM active_sessions ORDER BY savedAt DESC")
     fun observeAll(): Flow<List<ActiveSessionEntity>>
+
+    @Query(
+        """
+        SELECT slotKey, variant, difficulty, seed, progressPct, elapsedSeconds,
+               mistakes, hintsUsed, isDaily, dailyDate, savedAt
+        FROM active_sessions
+        ORDER BY savedAt DESC
+        """
+    )
+    fun observeSummaries(): Flow<List<ActiveSessionSummaryRow>>
 
     @Query("SELECT * FROM active_sessions WHERE slotKey = :slotKey LIMIT 1")
     suspend fun getBySlot(slotKey: String): ActiveSessionEntity?
@@ -38,20 +69,21 @@ interface MatchRecordDao {
             ORDER BY finishedAt DESC
             LIMIT :limit
         )
-        """,
+        """
     )
     suspend fun trimToLatest(limit: Int)
 
     @Query(
         """
         SELECT MIN(seconds) FROM match_records
-        WHERE outcome = 'Won' AND variant = :variant AND difficulty = :difficulty AND seed = :seed
-        """,
+        WHERE outcome = :outcome AND variant = :variant AND difficulty = :difficulty AND seed = :seed
+        """
     )
     suspend fun findBestWonSeconds(
-        variant: String,
-        difficulty: String,
+        variant: VariantKind,
+        difficulty: Difficulty,
         seed: Long,
+        outcome: MatchOutcome = MatchOutcome.Won
     ): Int?
 }
 

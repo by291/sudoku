@@ -1,16 +1,30 @@
 package dev.ninegrid.sudoku.core.data.db
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
+import dev.ninegrid.sudoku.core.model.Difficulty
+import dev.ninegrid.sudoku.core.model.MatchOutcome
+import dev.ninegrid.sudoku.core.model.VariantKind
 
 /**
  * Room table persisting active unfinished game snapshots.
  *
  * [slotKey] is `"daily"` for today's Daily Challenge or `"variant:<VariantKind>"` for normal games.
+ * Lightweight metadata columns (`variant`, `difficulty`, `seed`, `progressPct`, `dailyDate`) are
+ * stored alongside the JSON blobs so Home and Launch Config can observe session summaries directly
+ * from SQLite without decoding full 81-cell `Puzzle` JSON payloads on every cell edit.
  */
-@Entity(tableName = "active_sessions")
+@Entity(
+    tableName = "active_sessions",
+    indices = [Index(value = ["savedAt"])]
+)
 data class ActiveSessionEntity(
     @PrimaryKey val slotKey: String,
+    val variant: VariantKind,
+    val difficulty: Difficulty,
+    val seed: Long,
+    val progressPct: Int,
     val puzzleJson: String,
     val valuesJson: String,
     val notesJson: String,
@@ -18,40 +32,50 @@ data class ActiveSessionEntity(
     val mistakes: Int,
     val hintsUsed: Int,
     val isDaily: Boolean,
-    val savedAt: Long,
+    val dailyDate: String?,
+    val savedAt: Long
 )
 
 /**
  * Room table storing archived completed and abandoned games (capped at 100 most recent rows).
  */
-@Entity(tableName = "match_records")
+@Entity(
+    tableName = "match_records",
+    indices = [
+        Index(value = ["finishedAt"]),
+        Index(value = ["outcome", "variant", "difficulty", "seed"])
+    ]
+)
 data class MatchRecordEntity(
     @PrimaryKey val id: String,
     val date: String,
     val finishedAt: Long,
-    val variant: String,
-    val difficulty: String,
+    val variant: VariantKind,
+    val difficulty: Difficulty,
     val seed: Long,
-    val outcome: String,
+    val outcome: MatchOutcome,
     val seconds: Int,
     val mistakes: Int,
     val hintsUsed: Int,
     val progressPct: Int?,
-    val isDaily: Boolean,
+    val isDaily: Boolean
 )
 
 /**
  * Room table storing bookmarked puzzles with optional notes (max 80 chars) and synced personal bests.
  */
-@Entity(tableName = "bookmarks")
+@Entity(
+    tableName = "bookmarks",
+    indices = [Index(value = ["createdAt"])]
+)
 data class BookmarkEntity(
     @PrimaryKey val key: String,
-    val variant: String,
-    val difficulty: String,
+    val variant: VariantKind,
+    val difficulty: Difficulty,
     val seed: Long,
     val note: String,
     val createdAt: Long,
-    val bestSeconds: Int?,
+    val bestSeconds: Int?
 )
 
 /**
@@ -60,10 +84,10 @@ data class BookmarkEntity(
 @Entity(tableName = "stat_buckets")
 data class StatBucketEntity(
     @PrimaryKey val key: String,
-    val variant: String,
-    val difficulty: String,
+    val variant: VariantKind,
+    val difficulty: Difficulty,
     val completedCount: Int,
-    val bestSeconds: Int?,
+    val bestSeconds: Int?
 )
 
 /**
@@ -72,7 +96,7 @@ data class StatBucketEntity(
 @Entity(tableName = "daily_completions")
 data class DailyCompletionEntity(
     @PrimaryKey val date: String,
-    val completedAt: Long,
+    val completedAt: Long
 )
 
 /**
@@ -81,5 +105,5 @@ data class DailyCompletionEntity(
 @Entity(tableName = "lesson_progress")
 data class LessonProgressEntity(
     @PrimaryKey val lessonId: String,
-    val completedAt: Long,
+    val completedAt: Long
 )

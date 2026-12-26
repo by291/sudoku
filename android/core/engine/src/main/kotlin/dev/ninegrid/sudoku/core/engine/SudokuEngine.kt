@@ -22,13 +22,13 @@ interface SudokuEngine {
     suspend fun generatePuzzle(
         variant: VariantKind,
         difficulty: Difficulty,
-        seed: Long? = null,
+        seed: Long? = null
     ): EngineResult<Puzzle>
 
     /** Computes a stateless logical hint for [currentBoard] against [puzzle]. */
     suspend fun getHint(
         puzzle: Puzzle,
-        currentBoard: List<Int>,
+        currentBoard: List<Int>
     ): EngineResult<Hint>
 
     /** Solves [board] under `(variant, regions, cages)` and reports `solutionCount` in `{0, 1, 2}`. */
@@ -36,7 +36,7 @@ interface SudokuEngine {
         variant: VariantKind,
         board: List<Int>,
         regions: List<Int>? = null,
-        cages: List<Cage> = emptyList(),
+        cages: List<Cage> = emptyList()
     ): EngineResult<SolveResult>
 
     /** Returns deterministic Daily Challenge metadata (`variant`, `difficulty`, `seed`) for [date]. */
@@ -48,7 +48,7 @@ interface SudokuEngine {
      */
     fun prefetch(
         variant: VariantKind,
-        difficulty: Difficulty,
+        difficulty: Difficulty
     )
 
     /**

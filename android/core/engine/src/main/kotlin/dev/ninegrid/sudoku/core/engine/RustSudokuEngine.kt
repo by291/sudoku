@@ -9,6 +9,9 @@ import dev.ninegrid.sudoku.core.model.Puzzle
 import dev.ninegrid.sudoku.core.model.SeedCodec
 import dev.ninegrid.sudoku.core.model.SolveResult
 import dev.ninegrid.sudoku.core.model.VariantKind
+import java.time.LocalDate
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.random.Random
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -16,9 +19,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.util.concurrent.atomic.AtomicLong
-import kotlin.random.Random
 
 /**
  * Production [SudokuEngine] backed by `crates/sudoku-ffi` via Mozilla UniFFI binary `RustBuffer`
@@ -35,7 +35,7 @@ class RustSudokuEngine(
     private val generationDispatcher: CoroutineDispatcher,
     private val hintDispatcher: CoroutineDispatcher,
     private val prefetchScope: CoroutineScope,
-    private val prefetchDispatcher: CoroutineDispatcher = generationDispatcher,
+    private val prefetchDispatcher: CoroutineDispatcher = generationDispatcher
 ) : SudokuEngine {
     private val generationSeq = AtomicLong(0L)
     private val prefetchSeq = AtomicLong(0L)
@@ -46,13 +46,13 @@ class RustSudokuEngine(
 
     private data class PrefetchKey(
         val variant: VariantKind,
-        val difficulty: Difficulty,
+        val difficulty: Difficulty
     )
 
     override suspend fun generatePuzzle(
         variant: VariantKind,
         difficulty: Difficulty,
-        seed: Long?,
+        seed: Long?
     ): EngineResult<Puzzle> {
         val seq = generationSeq.incrementAndGet()
 
@@ -83,21 +83,19 @@ class RustSudokuEngine(
 
     override suspend fun getHint(
         puzzle: Puzzle,
-        currentBoard: List<Int>,
-    ): EngineResult<Hint> =
-        withContext(hintDispatcher) {
-            gateway.getHint(puzzle, currentBoard)
-        }
+        currentBoard: List<Int>
+    ): EngineResult<Hint> = withContext(hintDispatcher) {
+        gateway.getHint(puzzle, currentBoard)
+    }
 
     override suspend fun solvePuzzle(
         variant: VariantKind,
         board: List<Int>,
         regions: List<Int>?,
-        cages: List<Cage>,
-    ): EngineResult<SolveResult> =
-        withContext(hintDispatcher) {
-            gateway.solvePuzzle(variant, board, regions, cages)
-        }
+        cages: List<Cage>
+    ): EngineResult<SolveResult> = withContext(hintDispatcher) {
+        gateway.solvePuzzle(variant, board, regions, cages)
+    }
 
     override suspend fun getDailyChallengeInfo(date: LocalDate): DailyChallengeInfo {
         val dateStr = DailySeed.formatDate(date)
@@ -115,7 +113,7 @@ class RustSudokuEngine(
 
     override fun prefetch(
         variant: VariantKind,
-        difficulty: Difficulty,
+        difficulty: Difficulty
     ) {
         val key = PrefetchKey(variant, difficulty)
         val seq = prefetchSeq.incrementAndGet()
@@ -157,7 +155,7 @@ class RustSudokuEngine(
 
     private suspend fun consumePrefetched(
         variant: VariantKind,
-        difficulty: Difficulty,
+        difficulty: Difficulty
     ): Puzzle? {
         val key = PrefetchKey(variant, difficulty)
         return prefetchMutex.withLock {

@@ -6,11 +6,11 @@ package dev.ninegrid.sudoku.core.engine
  */
 sealed interface EngineResult<out T> {
     data class Success<T>(
-        val value: T,
+        val value: T
     ) : EngineResult<T>
 
     data class Error(
-        val message: String,
+        val message: String
     ) : EngineResult<Nothing>
 
     data object Cancelled : EngineResult<Nothing>

@@ -2,6 +2,7 @@ package dev.ninegrid.sudoku.core.data.db
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
 import androidx.room.withTransaction
 
 /**
@@ -14,14 +15,14 @@ interface TransactionRunner {
 
 /** Production [TransactionRunner] backed by [NineGridDatabase]. */
 class RoomTransactionRunner(
-    private val database: NineGridDatabase,
+    private val database: NineGridDatabase
 ) : TransactionRunner {
     override suspend fun <T> runInTransaction(block: suspend () -> T): T = database.withTransaction { block() }
 }
 
 /**
- * Offline SQLite Room database storing active sessions, match history, bookmarks, stats,
- * daily completions, and Techniques Academy progress.
+ * Offline SQLite Room database (v2 clean schema) storing active sessions, match history,
+ * bookmarks, stats, daily completions, and Techniques Academy progress.
  */
 @Database(
     entities = [
@@ -30,11 +31,12 @@ class RoomTransactionRunner(
         BookmarkEntity::class,
         StatBucketEntity::class,
         DailyCompletionEntity::class,
-        LessonProgressEntity::class,
+        LessonProgressEntity::class
     ],
-    version = 1,
-    exportSchema = true,
+    version = 2,
+    exportSchema = true
 )
+@TypeConverters(NineGridTypeConverters::class)
 abstract class NineGridDatabase : RoomDatabase() {
     abstract fun sessionDao(): SessionDao
 

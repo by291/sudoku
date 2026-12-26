@@ -2,8 +2,10 @@ package dev.ninegrid.sudoku.core.data.di
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import dagger.Module
@@ -20,11 +22,13 @@ import dev.ninegrid.sudoku.core.data.db.RoomTransactionRunner
 import dev.ninegrid.sudoku.core.data.db.SessionDao
 import dev.ninegrid.sudoku.core.data.db.StatBucketDao
 import dev.ninegrid.sudoku.core.data.db.TransactionRunner
+import java.io.File
+import java.time.Clock
+import javax.inject.Qualifier
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import javax.inject.Qualifier
-import javax.inject.Singleton
 
 /**
  * Qualifier for an application-lifetime [CoroutineScope] used by fire-and-forget persistence
@@ -35,7 +39,8 @@ import javax.inject.Singleton
 annotation class ApplicationScope
 
 /**
- * Hilt DI module providing the Room database, DAOs, transaction runner, and Preferences DataStore.
+ * Hilt DI module providing the Room database, DAOs, transaction runner, Preferences DataStore,
+ * and system [Clock].
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -44,20 +49,23 @@ object DataModule {
 
     @Provides
     @Singleton
+    fun provideClock(): Clock = Clock.systemDefaultZone()
+
+    @Provides
+    @Singleton
     @ApplicationScope
     fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Provides
     @Singleton
-    fun provideDatabase(
-        @ApplicationContext context: Context,
-    ): NineGridDatabase =
-        Room
-            .databaseBuilder(
-                context,
-                NineGridDatabase::class.java,
-                NineGridDatabase.DATABASE_NAME,
-            ).build()
+    fun provideDatabase(@ApplicationContext context: Context): NineGridDatabase = Room.databaseBuilder(
+        context,
+        NineGridDatabase::class.java,
+        NineGridDatabase.DATABASE_NAME
+    )
+        // Schema v2 is a clean architectural reset; wipe legacy tables rather than carrying shims.
+        .fallbackToDestructiveMigration(dropAllTables = true)
+        .build()
 
     @Provides
     @Singleton
@@ -85,8 +93,22 @@ object DataModule {
     @Singleton
     fun providePreferencesDataStore(
         @ApplicationContext context: Context,
-    ): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create(
-            produceFile = { context.preferencesDataStoreFile(PREFERENCES_FILE_NAME) },
-        )
+        @ApplicationScope applicationScope: CoroutineScope
+    ): DataStore<Preferences> = createPreferencesDataStore(
+        scope = applicationScope,
+        produceFile = { context.preferencesDataStoreFile(PREFERENCES_FILE_NAME) }
+    )
+
+    /**
+     * Constructs a corruption-resilient Preferences [DataStore], exposed so unit tests exercise the
+     * exact same `ReplaceFileCorruptionHandler` wiring as production.
+     */
+    internal fun createPreferencesDataStore(
+        scope: CoroutineScope,
+        produceFile: () -> File
+    ): DataStore<Preferences> = PreferenceDataStoreFactory.create(
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        scope = scope,
+        produceFile = produceFile
+    )
 }
