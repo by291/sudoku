@@ -75,10 +75,28 @@ data class StatBucket(
 }
 
 /**
+ * Lightweight projection of an active unfinished session read directly from SQLite metadata
+ * columns without deserializing the full [Puzzle], values, or notes JSON blobs.
+ */
+data class SavedSessionSummary(
+    val variant: VariantKind,
+    val difficulty: Difficulty,
+    val seed: Long,
+    val progressPct: Int,
+    val elapsedSeconds: Int,
+    val mistakes: Int,
+    val hintsUsed: Int,
+    val isDaily: Boolean,
+    val dailyDate: String? = null,
+    val savedAt: Long,
+)
+
+/**
  * Persisted in-progress Sudoku game snapshot stored in Room.
  *
- * Daily Challenge sessions occupy the isolated `"daily"` slot while normal games occupy
- * `"variant:<VariantKind>"` slots so starting a daily never overwrites a variant save.
+ * Daily Challenge sessions occupy the isolated `"daily"` slot and preserve their origin
+ * [dailyDate] (`YYYY-MM-DD`) so puzzles completed after midnight still credit the original day.
+ * Normal games occupy `"variant:<VariantKind>"` slots so starting a daily never overwrites them.
  */
 @Serializable
 data class SavedSession(
@@ -89,6 +107,7 @@ data class SavedSession(
     val mistakes: Int,
     val hintsUsed: Int,
     val isDaily: Boolean,
+    val dailyDate: String? = null,
     val savedAt: Long,
 ) {
     companion object {

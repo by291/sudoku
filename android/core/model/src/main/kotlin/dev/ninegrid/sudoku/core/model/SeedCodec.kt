@@ -1,6 +1,16 @@
 package dev.ninegrid.sudoku.core.model
 
 /**
+ * Outcome of validating an optional user-supplied custom seed string.
+ *
+ * A blank input yields `SeedValidationResult(seed = null, error = null)` meaning random generation.
+ */
+data class SeedValidationResult(
+    val seed: Long? = null,
+    val error: String? = null,
+)
+
+/**
  * Custom puzzle seed validation and plain-text ShareSheet formatting/extraction helpers.
  *
  * Seeds are bounded to positive 50-bit integers (`1..1125899906842623`) so seeds shared
@@ -34,6 +44,23 @@ object SeedCodec {
         }
 
         return parsed
+    }
+
+    /**
+     * Validates an optional custom seed field (blank = random puzzle; otherwise must parse as a
+     * positive 50-bit seed or return an inline Chinese error message).
+     */
+    fun validateCustomSeedInput(raw: String): SeedValidationResult {
+        if (raw.isBlank()) {
+            return SeedValidationResult()
+        }
+
+        val parsed = parseCustomSeed(raw)
+        return if (parsed != null) {
+            SeedValidationResult(seed = parsed)
+        } else {
+            SeedValidationResult(error = "请输入 1 到 $MAX_SAFE_SEED 之间的正整数种子，或粘贴 NineGrid 分享文本")
+        }
     }
 
     /** Formats a human-readable plain-text seed payload suitable for Android `ShareSheet`. */

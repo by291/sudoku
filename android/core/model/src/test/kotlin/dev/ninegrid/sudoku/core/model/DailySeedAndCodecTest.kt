@@ -1,9 +1,14 @@
 package dev.ninegrid.sudoku.core.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.Locale
 
 class DailySeedAndCodecTest {
     @Test
@@ -67,5 +72,68 @@ class DailySeedAndCodecTest {
 
         val dates = DailySeed.recentDateStrings(3, LocalDate.of(2026, 12, 26))
         assertEquals(listOf("2026-12-24", "2026-12-25", "2026-12-26"), dates)
+    }
+
+    @Test
+    fun `clock-injected date helpers produce deterministic dates independent of system clock`() {
+        val fixedClock = Clock.fixed(Instant.parse("2026-12-27T00:05:00Z"), ZoneOffset.UTC)
+
+        assertEquals("2026-12-27", DailySeed.todayDateString(fixedClock))
+        assertEquals(
+            listOf("2026-12-25", "2026-12-26", "2026-12-27"),
+            DailySeed.recentDateStrings(3, fixedClock),
+        )
+    }
+
+    @Test
+    fun `formatClock uses Locale ROOT ASCII digits regardless of active JVM locale`() {
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ar-EG"))
+            assertEquals("01:05", DailySeed.formatClock(65))
+        } finally {
+            Locale.setDefault(previous)
+        }
+    }
+
+    @Test
+    fun `formatRelativeTimestamp formats same-year and prior-year epochs using injected clock and ASCII digits`() {
+        val fixedClock = Clock.fixed(Instant.parse("2026-12-27T12:00:00Z"), ZoneOffset.UTC)
+        val sameYearEpoch = Instant.parse("2026-08-05T09:07:00Z").toEpochMilli()
+        val priorYearEpoch = Instant.parse("2025-11-03T18:45:00Z").toEpochMilli()
+
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ar-EG"))
+            assertEquals("08-05 09:07", DailySeed.formatRelativeTimestamp(sameYearEpoch, fixedClock))
+            assertEquals("2025-11-03", DailySeed.formatRelativeTimestamp(priorYearEpoch, fixedClock))
+        } finally {
+            Locale.setDefault(previous)
+        }
+    }
+
+    @Test
+    fun `validateCustomSeedInput accepts blank or valid seeds and returns Chinese error on invalid input`() {
+        assertEquals(SeedValidationResult(seed = null, error = null), SeedCodec.validateCustomSeedInput("   "))
+        assertEquals(
+            SeedValidationResult(seed = 20261226L, error = null),
+            SeedCodec.validateCustomSeedInput("20261226"),
+        )
+        assertEquals(
+            SeedValidationResult(seed = 448_607_352_125_436L, error = null),
+            SeedCodec.validateCustomSeedInput("NineGrid · 无马步数独（进阶）#448607352125436"),
+        )
+
+        val zeroResult = SeedCodec.validateCustomSeedInput("0")
+        assertNull(zeroResult.seed)
+        assertNotNull(zeroResult.error)
+
+        val overflowResult = SeedCodec.validateCustomSeedInput((SeedCodec.MAX_SAFE_SEED + 1L).toString())
+        assertNull(overflowResult.seed)
+        assertNotNull(overflowResult.error)
+
+        val garbageResult = SeedCodec.validateCustomSeedInput("abc-not-a-seed")
+        assertNull(garbageResult.seed)
+        assertNotNull(garbageResult.error)
     }
 }

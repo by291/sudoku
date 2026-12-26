@@ -1,7 +1,10 @@
 package dev.ninegrid.sudoku.core.model
 
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Pure Kotlin Daily Challenge date/clock formatting and deterministic seed helpers.
@@ -17,6 +20,12 @@ object DailySeed {
 
     private val ISO_DATE: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 
+    // Pin Locale.ROOT so numeric timestamps always render ASCII tabular digits across all OS locales.
+    private val SAME_YEAR_TIMESTAMP: DateTimeFormatter =
+        DateTimeFormatter.ofPattern("MM-dd HH:mm", Locale.ROOT)
+    private val PRIOR_YEAR_TIMESTAMP: DateTimeFormatter =
+        DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT)
+
     private val ROTATION_ORDER: List<VariantKind> =
         listOf(
             VariantKind.Classic,
@@ -29,8 +38,8 @@ object DailySeed {
     /** Formats a [LocalDate] as canonical `YYYY-MM-DD`. */
     fun formatDate(date: LocalDate): String = date.format(ISO_DATE)
 
-    /** Returns today's local calendar date formatted as `YYYY-MM-DD`. */
-    fun todayDateString(): String = formatDate(LocalDate.now())
+    /** Returns today's calendar date (`YYYY-MM-DD`) evaluated against [clock]. */
+    fun todayDateString(clock: Clock = Clock.systemDefaultZone()): String = formatDate(LocalDate.now(clock))
 
     /** Formats `YYYY-MM-DD` as compact `MM.DD` for UI stamps and badges. */
     fun formatShortDate(dateStr: String): String {
@@ -47,6 +56,12 @@ object DailySeed {
             val offset = (days - 1 - idx).toLong()
             formatDate(anchor.minusDays(offset))
         }
+
+    /** Returns an ordered list of the last [days] calendar dates ending on today per [clock]. */
+    fun recentDateStrings(
+        days: Int,
+        clock: Clock,
+    ): List<String> = recentDateStrings(days = days, anchor = LocalDate.now(clock))
 
     /** Deterministically rotates the featured Daily Challenge variant and difficulty (`Medium`). */
     fun featuredVariant(dateStr: String): Pair<VariantKind, Difficulty> {
@@ -89,11 +104,26 @@ object DailySeed {
         )
     }
 
-    /** Formats elapsed seconds as zero-padded `MM:SS`. */
+    /** Formats elapsed seconds as zero-padded ASCII `MM:SS` regardless of the device locale. */
     fun formatClock(totalSeconds: Int): String {
         val clamped = totalSeconds.coerceAtLeast(0)
         val minutes = clamped / 60
         val seconds = clamped % 60
-        return "%02d:%02d".format(minutes, seconds)
+        return String.format(Locale.ROOT, "%02d:%02d", minutes, seconds)
+    }
+
+    /**
+     * Formats an epoch timestamp relative to [clock]'s current year (`MM-dd HH:mm` for the current
+     * year, `yyyy-MM-dd` for prior years) using ASCII digits.
+     */
+    fun formatRelativeTimestamp(
+        epochMillis: Long,
+        clock: Clock = Clock.systemDefaultZone(),
+    ): String {
+        val zone = clock.zone
+        val target = Instant.ofEpochMilli(epochMillis).atZone(zone)
+        val currentYear = LocalDate.now(clock).year
+        val formatter = if (target.year == currentYear) SAME_YEAR_TIMESTAMP else PRIOR_YEAR_TIMESTAMP
+        return formatter.format(target)
     }
 }
