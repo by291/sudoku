@@ -5,7 +5,7 @@ import {
   getDailyFeaturedVariant,
   todayDateString,
 } from '@/features/play/model/dailySeed';
-import { recordCompletion, saveGameSession } from '@/features/play/model/storage';
+import { recordCompletion, saveGameSession, toggleBookmark } from '@/features/play/model/storage';
 import { HomeView } from './HomeView';
 
 describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
@@ -13,11 +13,14 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
     localStorage.clear();
   });
 
-  it('shows Start Game on fresh launch and routes cleanly to Modes, Daily, Academy, and Records', () => {
+  it('shows Start Game on fresh launch and routes cleanly to Modes, Daily, Academy, Archive, and Records', () => {
     const onLaunchPlay = vi.fn();
     const onOpenModes = vi.fn();
     const onOpenAcademy = vi.fn();
+    const onOpenArchive = vi.fn();
     const onOpenRecords = vi.fn();
+
+    toggleBookmark({ variant: 'Classic', difficulty: 'Hard', seed: 777 });
 
     render(
       <HomeView
@@ -26,6 +29,7 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
         onLaunchPlay={onLaunchPlay}
         onOpenModes={onOpenModes}
         onOpenAcademy={onOpenAcademy}
+        onOpenArchive={onOpenArchive}
         onOpenRecords={onOpenRecords}
       />,
     );
@@ -40,6 +44,9 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /技巧学院/ }));
     expect(onOpenAcademy).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /对局档案.*1 收藏/ }));
+    expect(onOpenArchive).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('button', { name: /我的纪录/ }));
     expect(onOpenRecords).toHaveBeenCalledTimes(1);
@@ -83,6 +90,7 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
         onLaunchPlay={onLaunchPlay}
         onOpenModes={onOpenModes}
         onOpenAcademy={vi.fn()}
+        onOpenArchive={vi.fn()}
         onOpenRecords={vi.fn()}
       />,
     );
@@ -143,6 +151,7 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
         onLaunchPlay={onLaunchPlay}
         onOpenModes={vi.fn()}
         onOpenAcademy={vi.fn()}
+        onOpenArchive={vi.fn()}
         onOpenRecords={vi.fn()}
       />,
     );
@@ -184,6 +193,7 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
         onLaunchPlay={onLaunchPlay}
         onOpenModes={vi.fn()}
         onOpenAcademy={vi.fn()}
+        onOpenArchive={vi.fn()}
         onOpenRecords={vi.fn()}
       />,
     );

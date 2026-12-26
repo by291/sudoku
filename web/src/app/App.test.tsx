@@ -42,7 +42,7 @@ function makeStubEngine(): EngineClient {
   } as unknown as EngineClient;
 }
 
-describe('NineGrid App 6-screen product flow', () => {
+describe('NineGrid App 7-screen product flow', () => {
   beforeEach(() => {
     localStorage.clear();
     useAppStore.setState({ theme: 'light', completedLessons: [] });
@@ -50,7 +50,7 @@ describe('NineGrid App 6-screen product flow', () => {
     delete document.documentElement.dataset.theme;
   });
 
-  it('navigates Home -> Modes -> Play -> Home (Resume) -> Academy -> Lesson -> Records and toggles theme', async () => {
+  it('navigates Home -> Modes -> Play (Bookmark) -> Home -> Archive -> Academy -> Records and toggles theme', async () => {
     const engine = makeStubEngine();
     render(<App engine={engine} />);
 
@@ -70,13 +70,22 @@ describe('NineGrid App 6-screen product flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /^4/ }));
     expect(screen.getByTestId('cell-2')).toHaveTextContent('4');
 
-    // 3. Return to Home and verify Resume Game + New Game appear.
+    // Star the puzzle from the Play header before returning Home.
+    fireEvent.click(screen.getByRole('button', { name: '收藏此题' }));
+
+    // 3. Return to Home and verify Resume Game + New Game + Archive bookmark badge appear.
     fireEvent.click(screen.getByRole('button', { name: /首页/ }));
     expect(await screen.findByRole('button', { name: /继续游戏/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /新游戏/ })).toBeInTheDocument();
 
-    // 4. Open Academy Hub -> enter Lesson 14 (XY-Chain) -> return to Home.
-    fireEvent.click(screen.getByRole('button', { name: /技巧学院/ }));
+    // 4. Open Match Archive, confirm starred seed #42 is listed, then return Home.
+    fireEvent.click(screen.getByRole('button', { name: /对局档案.*1 收藏/ }));
+    expect(await screen.findByRole('heading', { name: '对局档案' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '取消收藏 #42' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /首页/ }));
+
+    // 5. Open Academy Hub -> enter Lesson 14 (XY-Chain) -> return to Home.
+    fireEvent.click(await screen.findByRole('button', { name: /技巧学院/ }));
     expect(await screen.findByRole('heading', { name: '技巧学院' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /XY-Chain/ }));
@@ -86,7 +95,7 @@ describe('NineGrid App 6-screen product flow', () => {
     expect(await screen.findByRole('heading', { name: '技巧学院' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /首页/ }));
 
-    // 5. Open Personal Records and verify theme toggle persists.
+    // 6. Open Personal Records and verify theme toggle persists.
     fireEvent.click(await screen.findByRole('button', { name: /我的纪录/ }));
     expect(await screen.findByRole('heading', { name: '我的纪录' })).toBeInTheDocument();
 

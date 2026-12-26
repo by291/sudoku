@@ -1,26 +1,17 @@
 /**
  * Visual Personal Records & Mastery Ledger (`#/records`).
  *
- * Displays dual SVG mastery rings, a 28-day daily challenge ink-stamp grid, 5×4 visual
- * conquest tiles, and recent match pace bars backed by Zod-validated storage & Zustand.
+ * Displays dual SVG mastery rings, a 28-day daily challenge ink-stamp grid, and 5×4 visual
+ * conquest tiles backed by Zod-validated storage & Zustand. Detailed match history and puzzle
+ * bookmarks live on the dedicated Match Archive screen (`#/archive`).
  */
 
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useAppStore } from '@/app/store';
 import { VariantArtwork } from '@/ui/VariantArtwork';
-import {
-  formatClock,
-  formatShortDate,
-  recentDateStrings,
-  todayDateString,
-} from '@/features/play/model/dailySeed';
-import {
-  loadDailyCompletedDates,
-  loadRecentMatches,
-  loadStats,
-  statKey,
-} from '@/features/play/model/storage';
+import { formatClock, recentDateStrings, todayDateString } from '@/features/play/model/dailySeed';
+import { loadDailyCompletedDates, loadStats, statKey } from '@/features/play/model/storage';
 import { ThemeToggleButton, type ThemeMode } from '@/ui/ThemeToggleButton';
 import { ACADEMY_LESSON_COUNT } from '@/features/academy/constants';
 import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST } from '@/lib/variants';
@@ -68,7 +59,6 @@ function ProgressRing({ ratio, color }: { ratio: number; color: string }) {
 export function RecordsView({ theme, onToggleTheme, onBackHome, onOpenAcademy }: RecordsViewProps) {
   const masteredLessons = useAppStore((s) => s.completedLessons.length);
   const [stats] = useState(() => loadStats());
-  const [recentMatches] = useState(() => loadRecentMatches());
   const [dailyDates] = useState(() => loadDailyCompletedDates());
   const [today] = useState(() => todayDateString());
   const [last28Days] = useState(() => recentDateStrings(28));
@@ -105,11 +95,6 @@ export function RecordsView({ theme, onToggleTheme, onBackHome, onOpenAcademy }:
       : null,
     dailyInWindow: last28Days.filter((date) => dailyDates.has(date)).length,
   };
-
-  let maxRecentSeconds = 300;
-  for (const m of recentMatches) {
-    if (m.seconds > maxRecentSeconds) maxRecentSeconds = m.seconds;
-  }
 
   return (
     <div className="subpage-shell">
@@ -288,54 +273,6 @@ export function RecordsView({ theme, onToggleTheme, onBackHome, onOpenAcademy }:
               );
             })}
           </div>
-        </section>
-
-        <section className={`${styles.card} ${styles.recentCard}`} aria-label="近期对局节奏">
-          <h2 className={styles.sectionTitle}>近期对局节奏</h2>
-
-          {recentMatches.length === 0 ? (
-            <div className={styles.emptyNote}>完成第一局后，这里会记录你的通关节奏</div>
-          ) : (
-            <div className={styles.recentList}>
-              {recentMatches.slice(0, 8).map((match, idx) => {
-                const variantName =
-                  VARIANT_LIST.find((v) => v.kind === match.variant)?.name ?? match.variant;
-                const pct = Math.max(14, Math.round((match.seconds / maxRecentSeconds) * 100));
-
-                return (
-                  <div key={`${match.date}-${idx}`} className={styles.recentItem}>
-                    <div className={styles.variantIcon}>
-                      <VariantArtwork variant={match.variant} />
-                    </div>
-
-                    <div className={styles.recentBody}>
-                      <div className={styles.recentTop}>
-                        <div className={styles.recentTags}>
-                          <span className={styles.recentVariant}>{variantName}</span>
-                          <span className={styles.diffChip}>
-                            {DIFFICULTY_META[match.difficulty].label}
-                          </span>
-                          {match.isDaily && <span className={styles.goldPill}>今日</span>}
-                        </div>
-
-                        <div className={styles.recentMeta}>
-                          <span>{formatShortDate(match.date)}</span>
-                          <span className={styles.recentTime}>{formatClock(match.seconds)}</span>
-                        </div>
-                      </div>
-
-                      <div className={styles.paceTrack}>
-                        <div
-                          className={`${styles.paceFill} ${match.isDaily ? styles.paceFillGold : ''}`}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </section>
       </main>
     </div>

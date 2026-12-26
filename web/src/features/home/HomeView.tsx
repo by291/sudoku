@@ -16,6 +16,7 @@ import {
   todayDateString,
 } from '@/features/play/model/dailySeed';
 import {
+  loadBookmarks,
   loadDailyCompletedDates,
   loadPrimarySavedGame,
   loadSavedDailyGame,
@@ -40,10 +41,12 @@ interface HomeViewProps {
   onLaunchPlay: (intent: PlayLaunchIntent) => void;
   onOpenModes: () => void;
   onOpenAcademy: () => void;
+  onOpenArchive: () => void;
   onOpenRecords: () => void;
   onPrefetchModes?: () => void;
   onPrefetchPlay?: () => void;
   onPrefetchAcademy?: () => void;
+  onPrefetchArchive?: () => void;
   onPrefetchRecords?: () => void;
 }
 
@@ -61,10 +64,12 @@ export function HomeView({
   onLaunchPlay,
   onOpenModes,
   onOpenAcademy,
+  onOpenArchive,
   onOpenRecords,
   onPrefetchModes,
   onPrefetchPlay,
   onPrefetchAcademy,
+  onPrefetchArchive,
   onPrefetchRecords,
 }: HomeViewProps) {
   const [activeCell, setActiveCell] = useState<number>(40);
@@ -82,6 +87,7 @@ export function HomeView({
     loadDailyCompletedDates().has(today) ? null : loadSavedDailyGame(todayDailySeed),
   );
   const [primarySaved] = useState(() => loadPrimarySavedGame(todayDailySeed));
+  const [bookmarkCount] = useState(() => loadBookmarks().length);
 
   const savedVariantName = primarySaved
     ? (VARIANT_LIST.find((v) => v.kind === primarySaved.puzzle.variant)?.name ?? '')
@@ -217,6 +223,21 @@ export function HomeView({
             >
               <span>技巧学院</span>
               <span className={styles.linkMeta}>{ACADEMY_LESSON_COUNT} 课</span>
+            </button>
+
+            <button
+              type="button"
+              className={styles.linkRow}
+              onPointerEnter={onPrefetchArchive}
+              onFocus={onPrefetchArchive}
+              onClick={onOpenArchive}
+            >
+              <span>对局档案</span>
+              {bookmarkCount > 0 ? (
+                <span className={styles.linkMeta}>{bookmarkCount} 收藏</span>
+              ) : (
+                <ArrowRight size={15} className={styles.arrowMuted} />
+              )}
             </button>
 
             <button

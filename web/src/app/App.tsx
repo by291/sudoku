@@ -27,6 +27,7 @@ const preloadModesView = () => import('@/features/modes/ModesView');
 const preloadPlayView = () => import('@/features/play/PlayView');
 const preloadAcademyHubView = () => import('@/features/academy/AcademyHubView');
 const preloadLessonDetailView = () => import('@/features/academy/LessonDetailView');
+const preloadArchiveView = () => import('@/features/archive/ArchiveView');
 const preloadRecordsView = () => import('@/features/records/RecordsView');
 
 const ModesView = lazy(() => preloadModesView().then((m) => ({ default: m.ModesView })));
@@ -37,6 +38,7 @@ const AcademyHubView = lazy(() =>
 const LessonDetailView = lazy(() =>
   preloadLessonDetailView().then((m) => ({ default: m.LessonDetailView })),
 );
+const ArchiveView = lazy(() => preloadArchiveView().then((m) => ({ default: m.ArchiveView })));
 const RecordsView = lazy(() => preloadRecordsView().then((m) => ({ default: m.RecordsView })));
 
 export interface AppProps {
@@ -139,6 +141,7 @@ function AppShell({ engine }: AppProps) {
                 onLaunchPlay={handleLaunchPlay}
                 onOpenModes={() => navigateSmooth('/modes')}
                 onOpenAcademy={() => navigateSmooth('/academy')}
+                onOpenArchive={() => navigateSmooth('/archive')}
                 onOpenRecords={() => navigateSmooth('/records')}
                 onPrefetchModes={() => void preloadModesView()}
                 onPrefetchPlay={() => void preloadPlayView()}
@@ -146,6 +149,7 @@ function AppShell({ engine }: AppProps) {
                   void preloadAcademyHubView();
                   void preloadLessonDetailView();
                 }}
+                onPrefetchArchive={() => void preloadArchiveView()}
                 onPrefetchRecords={() => void preloadRecordsView()}
               />
             }
@@ -180,6 +184,18 @@ function AppShell({ engine }: AppProps) {
           />
 
           <Route path="/academy/:lessonId" element={<LessonRouteWrapper />} />
+
+          <Route
+            path="/archive"
+            element={
+              <ArchiveView
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onBackHome={() => navigateSmooth('/')}
+                onLaunchPlay={handleLaunchPlay}
+              />
+            }
+          />
 
           <Route
             path="/records"
