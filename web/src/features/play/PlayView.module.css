@@ -20,6 +20,97 @@
   color: #ffffff;
 }
 
+/* Lightweight anchored confirmation bubble beneath the header New Game button */
+
+@keyframes confirmPopoverEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.confirmPopoverPositioner {
+  z-index: 45;
+}
+
+.confirmPopover {
+  width: 256px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-board);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  outline: none;
+  animation: confirmPopoverEnter 0.14s ease-out;
+}
+
+.confirmPopoverArrow {
+  --arrow-size: 11px;
+  --arrow-background: var(--bg-surface);
+}
+
+.confirmPopoverArrowTip {
+  border-top: 1px solid var(--border-subtle);
+  border-left: 1px solid var(--border-subtle);
+}
+
+.confirmPopoverText {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink-primary);
+}
+
+.confirmPopoverActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirmCancelBtn {
+  padding: 7px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.confirmCancelBtn:hover {
+  background: var(--bg-surface-alt);
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.confirmOkBtn {
+  padding: 7px 16px;
+  border-radius: 9px;
+  border: none;
+  background: var(--ink-primary);
+  color: var(--bg-board);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.14s ease;
+}
+
+.confirmOkBtn:hover {
+  background: color-mix(in srgb, var(--ink-primary) 82%, var(--bg-surface));
+}
+
 .modeTitle {
   display: inline-flex;
   align-items: center;

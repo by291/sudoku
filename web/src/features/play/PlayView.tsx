@@ -6,6 +6,8 @@
  */
 
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
+import { Popover } from '@ark-ui/react/popover';
+import { Portal } from '@ark-ui/react/portal';
 import { useHotkeys } from 'react-hotkeys-hook';
 import {
   AlertCircle,
@@ -391,16 +393,6 @@ export function PlayView({
     }, 1500);
   };
 
-  const handleRequestNewGame = () => {
-    // Guard active sessions behind a confirmation modal so accidental clicks never discard progress.
-    if (state.status === 'playing') {
-      setConfirmNewGameOpen(true);
-      return;
-    }
-
-    void startNewGame(displayedVariant, displayedDifficulty);
-  };
-
   return (
     <div className="subpage-shell">
       <header className="subpage-header">
@@ -470,16 +462,66 @@ export function PlayView({
             <Sparkles size={15} />
           </button>
 
-          <button
-            type="button"
-            className={`round-icon-btn ${styles.compactRound}`}
-            disabled={loading}
-            aria-label="新开一局"
-            title="同玩法同难度新开一局"
-            onClick={handleRequestNewGame}
+          <Popover.Root
+            open={isActive && confirmNewGameOpen}
+            lazyMount
+            unmountOnExit
+            positioning={{ placement: 'bottom-end', gutter: 10 }}
+            onOpenChange={(details) => {
+              // Skip confirmation when the puzzle is already finished; guard active games only.
+              if (details.open && state.status !== 'playing') {
+                void startNewGame(displayedVariant, displayedDifficulty);
+                return;
+              }
+              setConfirmNewGameOpen(details.open);
+            }}
           >
-            <Shuffle size={14} />
-          </button>
+            <Popover.Trigger asChild>
+              <button
+                type="button"
+                className={`round-icon-btn ${styles.compactRound}`}
+                disabled={loading}
+                aria-label="新开一局"
+                title="同玩法同难度新开一局"
+              >
+                <Shuffle size={14} />
+              </button>
+            </Popover.Trigger>
+
+            <Portal>
+              <Popover.Positioner className={styles.confirmPopoverPositioner}>
+                <Popover.Content className={styles.confirmPopover} aria-label="确认新开一局">
+                  <Popover.Arrow className={styles.confirmPopoverArrow}>
+                    <Popover.ArrowTip className={styles.confirmPopoverArrowTip} />
+                  </Popover.Arrow>
+
+                  <Popover.Description className={styles.confirmPopoverText}>
+                    放弃当前进度，新开一局？
+                  </Popover.Description>
+
+                  <div className={styles.confirmPopoverActions}>
+                    <button
+                      type="button"
+                      className={styles.confirmCancelBtn}
+                      onClick={() => setConfirmNewGameOpen(false)}
+                    >
+                      取消
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.confirmOkBtn}
+                      onClick={() => {
+                        setConfirmNewGameOpen(false);
+                        void startNewGame(displayedVariant, displayedDifficulty);
+                      }}
+                    >
+                      确定
+                    </button>
+                  </div>
+                </Popover.Content>
+              </Popover.Positioner>
+            </Portal>
+          </Popover.Root>
 
           {onToggleTheme && <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />}
         </div>
@@ -612,34 +654,6 @@ export function PlayView({
       >
         <div className={styles.rulesShortcuts}>
           方向键 / WASD 移动 · 1–9 填数 · N 笔记 · Backspace 擦除 · ⌘/Ctrl+Z 撤销 · H 提示
-        </div>
-      </ModalDialog>
-
-      <ModalDialog
-        open={isActive && confirmNewGameOpen}
-        onOpenChange={setConfirmNewGameOpen}
-        title="新开一局？"
-        subtitle="当前对局的填数与计时将被覆盖，确定放弃本局并重新开始吗？"
-        ariaLabel="确认新开一局"
-      >
-        <div className={styles.menuActionGrid}>
-          <button
-            type="button"
-            className="secondary-btn"
-            onClick={() => setConfirmNewGameOpen(false)}
-          >
-            取消
-          </button>
-          <button
-            type="button"
-            className="primary-btn"
-            onClick={() => {
-              setConfirmNewGameOpen(false);
-              void startNewGame(displayedVariant, displayedDifficulty);
-            }}
-          >
-            确定新开
-          </button>
         </div>
       </ModalDialog>
 

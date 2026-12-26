@@ -45,3 +45,14 @@ if (
 if (typeof window !== 'undefined') {
   window.scrollTo = () => {};
 }
+
+// jsdom does not implement `ResizeObserver`, which Floating UI / Ark UI Popover requires.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  class ResizeObserverStub implements ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+
+  globalThis.ResizeObserver = ResizeObserverStub;
+}

@@ -312,26 +312,26 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('4'));
     expect(engine.generatePuzzle).toHaveBeenCalledTimes(1);
 
-    // Clicking 新开一局 during an active game opens the confirmation modal instead of wiping the board.
+    // Clicking 新开一局 during an active game opens the anchored confirmation popover instead of wiping the board.
     fireEvent.click(screen.getByRole('button', { name: '新开一局' }));
-    expect(await screen.findByRole('dialog', { name: /新开一局/ })).toBeInTheDocument();
+    expect(await screen.findByText('放弃当前进度，新开一局？')).toBeInTheDocument();
     expect(engine.generatePuzzle).toHaveBeenCalledTimes(1);
 
-    // Cancelling keeps the current puzzle untouched.
+    // Cancelling closes the popover and keeps the current puzzle untouched.
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: /新开一局/ })).not.toBeInTheDocument();
+      expect(screen.queryByText('放弃当前进度，新开一局？')).not.toBeInTheDocument();
     });
     expect(screen.getByTestId('cell-0')).toHaveTextContent('4');
 
-    // Confirming starts a fresh puzzle and closes the dialog.
+    // Confirming starts a fresh puzzle and dismisses the popover.
     fireEvent.click(screen.getByRole('button', { name: '新开一局' }));
-    fireEvent.click(await screen.findByRole('button', { name: '确定新开' }));
+    fireEvent.click(await screen.findByRole('button', { name: '确定' }));
 
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('9'));
     expect(engine.generatePuzzle).toHaveBeenCalledTimes(2);
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: /新开一局/ })).not.toBeInTheDocument();
+      expect(screen.queryByText('放弃当前进度，新开一局？')).not.toBeInTheDocument();
     });
   });
 });
