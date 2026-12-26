@@ -12,8 +12,6 @@ import { Moon, Sun } from 'lucide-react';
 import type { ThemeMode } from '@/lib/types';
 import { useAppStore } from '@/stores';
 
-export type { ThemeMode };
-
 // Track the currently active View Transition so an aborted earlier transition's `finally`
 // cannot clear the `data-theme-transition` attributes belonging to a newer click.
 let activeTransition: ViewTransition | null = null;

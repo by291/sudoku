@@ -14,6 +14,12 @@
   white-space: nowrap;
 }
 
+.md {
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+
 .neutral {
   font-weight: 600;
   background: var(--bg-surface-alt);

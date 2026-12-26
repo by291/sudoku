@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { Tabs } from '@ark-ui/react/tabs';
 import { BookOpen, ChevronLeft, ChevronRight, Target } from 'lucide-react';
 import { useAppStore } from '@/stores';
+import { Badge } from '@/ui/Badge';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { LessonPlayer } from './components/LessonPlayer';
 import { PracticeDrill } from './components/PracticeDrill';
@@ -46,7 +47,7 @@ export function LessonDetailView({
       centered
       headerLeft={
         <>
-          <span className="status-pill">{LESSON_TIER_META[activeLesson.tier].shortLabel}</span>
+          <Badge size="md">{LESSON_TIER_META[activeLesson.tier].shortLabel}</Badge>
           <h1 className={styles.lessonHeading}>{activeLesson.name}</h1>
           <span className={styles.lessonEnglish}>{activeLesson.englishName}</span>
         </>

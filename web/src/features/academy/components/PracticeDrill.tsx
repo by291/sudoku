@@ -4,6 +4,7 @@
 
 import { useState } from 'react';
 import { CheckCircle2, RotateCcw } from 'lucide-react';
+import { Badge } from '@/ui/Badge';
 import { SudokuBoard, type BoardOverlaySpec } from '@/ui/SudokuBoard';
 import {
   computeStandardCandidateMasks,
@@ -94,9 +95,7 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
 
       <div className={styles.stepPanel}>
         <div className={styles.drillStatusRow}>
-          <span className="status-pill">
-            {drill.mode === 'eliminate' ? '划掉候选数' : '填入唯一解'}
-          </span>
+          <Badge size="md">{drill.mode === 'eliminate' ? '划掉候选数' : '填入唯一解'}</Badge>
           {completed && (
             <span className={styles.drillMastered}>
               <CheckCircle2 size={14} />
