@@ -11,6 +11,8 @@ export const MASTER_LESSONS: TechniqueLesson[] = [
     id: 'skyscraper',
     order: 13,
     tier: 'master',
+    variant: 'Classic',
+    showAllCandidates: true,
     name: '摩天楼（单数链）',
     englishName: 'Skyscraper',
     coreIdea:
@@ -106,6 +108,8 @@ export const MASTER_LESSONS: TechniqueLesson[] = [
     id: 'xy-chain',
     order: 14,
     tier: 'master',
+    variant: 'Classic',
+    showAllCandidates: true,
     name: 'XY-Chain（双值链）',
     englishName: 'XY-Chain',
     coreIdea:

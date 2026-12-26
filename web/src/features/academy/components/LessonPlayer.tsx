@@ -1,16 +1,17 @@
 /**
  * Interactive step-by-step lesson walkthrough player (`LessonPlayer`).
  *
- * Supports all 5 Sudoku variants (passing variant geometry directly into `SudokuBoard` and
- * `computeLessonCandidateMasks`) and uses `@ark-ui/react/collapsible` for reference notes.
+ * Supports all 5 Sudoku variants (passing immutable variant geometry straight into `SudokuBoard`
+ * and `computeCandidateMasks`) and uses `@ark-ui/react/collapsible` for reference notes.
  */
 
 import { useMemo, useState } from 'react';
 import { Collapsible } from '@ark-ui/react/collapsible';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { computeCandidateMasks } from '@/lib/conflicts';
 import type { Cage } from '@/lib/types';
 import { SudokuBoard, type BoardOverlaySpec } from '@/ui/SudokuBoard';
-import { computeLessonCandidateMasks, parseBoardString, type TechniqueLesson } from '../data/types';
+import { parseBoardString, type TechniqueLesson } from '../data/types';
 import styles from '../AcademyView.module.css';
 
 const EMPTY_CAGES: readonly Cage[] = [];
@@ -22,18 +23,19 @@ interface LessonPlayerProps {
 export function LessonPlayer({ lesson }: LessonPlayerProps) {
   const [stepIdx, setStepIdx] = useState(0);
 
-  const variant = lesson.variant ?? 'Classic';
+  const variant = lesson.variant;
   const regions = lesson.demoRegions ?? null;
   const cages = lesson.demoCages ?? EMPTY_CAGES;
 
-  // Keep static board/candidate parsing isolated from stepIdx changes.
+  // Pass immutable `regions`/`cages` references directly so `conflicts.ts` WeakMap caches hit.
   const { baseBoard, baseNotes } = useMemo(() => {
     const parsed = parseBoardString(lesson.demoBoard);
-    const masks = computeLessonCandidateMasks(
+    const masks = computeCandidateMasks(
       { variant, regions, cages },
       parsed,
       lesson.demoCandidateOverrides,
     );
+
     return { baseBoard: parsed, baseNotes: masks };
   }, [variant, regions, cages, lesson.demoBoard, lesson.demoCandidateOverrides]);
 
@@ -50,9 +52,8 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
     links: step.links,
   };
 
-  const showAllCandidates = lesson.showAllCandidates ?? lesson.tier !== 'beginner';
   const displayNotes = (() => {
-    if (showAllCandidates) {
+    if (lesson.showAllCandidates) {
       return baseNotes;
     }
 

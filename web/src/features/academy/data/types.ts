@@ -1,10 +1,10 @@
 /**
- * Data types and multi-variant candidate utilities for the Techniques Academy feature.
+ * Data types and pure board-parsing helpers for the Techniques Academy curriculum.
  */
 
-import { computeCandidateMasks } from '@/lib/conflicts';
 import type { Cage, VariantKind } from '@/lib/types';
 import type { CandidateHighlight, ChainLink } from '@/ui/SudokuBoard';
+import type { LessonId } from './catalog';
 
 export type LessonTier = 'beginner' | 'intermediate' | 'advanced' | 'master' | 'variant';
 
@@ -61,13 +61,13 @@ export interface PracticeDrillSpec {
 
 /** Complete curriculum entry for one Sudoku solving technique. */
 export interface TechniqueLesson {
-  id: string;
+  id: LessonId;
   order: number;
   tier: LessonTier;
-  /** Target Sudoku variant (defaults to `'Classic'` when omitted). */
-  variant?: VariantKind;
-  /** Controls whether the demo player renders full candidate pencil marks by default. */
-  showAllCandidates?: boolean;
+  /** Target Sudoku variant (always explicit so Web and Android share identical geometry). */
+  variant: VariantKind;
+  /** Whether the demo player renders full peer-derived candidate pencil marks by default. */
+  showAllCandidates: boolean;
   name: string;
   englishName: string;
   coreIdea: string;
@@ -81,12 +81,6 @@ export interface TechniqueLesson {
   demoCandidateOverrides?: Record<number, number[]>;
   steps: LessonStep[];
   drill: PracticeDrillSpec;
-}
-
-export interface LessonBoardGeometry {
-  variant: VariantKind;
-  regions?: readonly number[] | null;
-  cages?: readonly Cage[];
 }
 
 /** Parses an 81-character Sudoku string into a numeric array (`0` for empty cells). */
@@ -108,31 +102,16 @@ export function parseBoardString(raw: string): number[] {
   return digits;
 }
 
-/** Computes peer-derived 9-bit candidate masks under any variant geometry for Academy boards. */
-export function computeLessonCandidateMasks(
-  geometry: LessonBoardGeometry,
-  board: readonly number[],
-  overrides?: Readonly<Record<number, readonly number[]>>,
-): number[] {
-  return computeCandidateMasks(
-    {
-      variant: geometry.variant,
-      regions: geometry.regions ? [...geometry.regions] : null,
-      cages: geometry.cages ? geometry.cages.map((c) => ({ cells: [...c.cells], sum: c.sum })) : [],
-    },
-    board,
-    overrides,
-  );
-}
-
 /** Helper building a uniform cell-tone highlight map for a region, row, or column. */
 export function mapCellTone(
   cells: readonly number[],
   tone: 'primary' | 'secondary' | 'target' | 'focus',
 ): Record<number, 'primary' | 'secondary' | 'target' | 'focus'> {
   const out: Record<number, 'primary' | 'secondary' | 'target' | 'focus'> = {};
+
   for (const c of cells) {
     out[c] = tone;
   }
+
   return out;
 }

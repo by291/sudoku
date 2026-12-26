@@ -3,7 +3,8 @@
  * `shared/academy/lessons.json` for zero-drift consumption by the Android client.
  *
  * Uses Vite's in-process SSR module loader (no listening TCP port required) so TypeScript
- * path aliases (`@/...`) resolve identically to the production Web build.
+ * path aliases (`@/...`) resolve identically to the production Web build. Every lesson
+ * explicitly declares `variant` and `showAllCandidates`, so no fallback normalization occurs.
  */
 
 import fs from 'node:fs';
@@ -25,16 +26,10 @@ const server = await createServer({
 try {
   const { ACADEMY_LESSONS } = await server.ssrLoadModule('/src/features/academy/data/index.ts');
 
-  const normalized = ACADEMY_LESSONS.map((lesson) => ({
-    ...lesson,
-    variant: lesson.variant ?? 'Classic',
-    showAllCandidates: lesson.showAllCandidates ?? false,
-  }));
-
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  fs.writeFileSync(outputPath, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8');
+  fs.writeFileSync(outputPath, `${JSON.stringify(ACADEMY_LESSONS, null, 2)}\n`, 'utf8');
 
-  console.log(`Exported ${normalized.length} Academy lessons to ${outputPath}`);
+  console.log(`Exported ${ACADEMY_LESSONS.length} Academy lessons to ${outputPath}`);
 } finally {
   await server.close();
 }

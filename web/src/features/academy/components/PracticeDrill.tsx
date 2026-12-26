@@ -6,10 +6,11 @@
 
 import { useMemo, useState } from 'react';
 import { CheckCircle2, RotateCcw } from 'lucide-react';
+import { computeCandidateMasks } from '@/lib/conflicts';
 import type { Cage } from '@/lib/types';
 import { Badge } from '@/ui/Badge';
 import { SudokuBoard, type BoardOverlaySpec } from '@/ui/SudokuBoard';
-import { computeLessonCandidateMasks, parseBoardString, type TechniqueLesson } from '../data/types';
+import { parseBoardString, type TechniqueLesson } from '../data/types';
 import styles from '../AcademyView.module.css';
 
 const EMPTY_CAGES: readonly Cage[] = [];
@@ -30,18 +31,19 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
     null,
   );
 
-  const variant = lesson.variant ?? 'Classic';
+  const variant = lesson.variant;
   const regions = drill.regions ?? null;
   const cages = drill.cages ?? EMPTY_CAGES;
 
-  // Keep static drill board & candidate mask parsing isolated from cell selection and solve state.
+  // Pass immutable `regions`/`cages` references directly so `conflicts.ts` WeakMap caches hit.
   const { baseBoard, baseNotes } = useMemo(() => {
     const parsed = parseBoardString(drill.board);
-    const masks = computeLessonCandidateMasks(
+    const masks = computeCandidateMasks(
       { variant, regions, cages },
       parsed,
       drill.candidateOverrides,
     );
+
     return { baseBoard: parsed, baseNotes: masks };
   }, [variant, regions, cages, drill.board, drill.candidateOverrides]);
 

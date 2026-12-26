@@ -19,7 +19,7 @@ import {
   preloadRecordsView,
   useSmoothNavigate,
 } from '@/app/routes';
-import { ACADEMY_LESSON_COUNT } from '@/lib/constants';
+import { ACADEMY_LESSON_COUNT } from '@/features/academy/data/catalog';
 import { computeDailySeed, getDailyFeaturedVariant } from '@/lib/dailySeed';
 import { formatShortDate, todayDateString } from '@/lib/date';
 import { formatClock } from '@/lib/format';

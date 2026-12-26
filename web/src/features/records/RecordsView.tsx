@@ -6,7 +6,7 @@
  */
 
 import { clsx } from 'clsx';
-import { ACADEMY_LESSON_COUNT } from '@/lib/constants';
+import { ACADEMY_LESSON_COUNT } from '@/features/academy/data/catalog';
 import { recentDateStrings, todayDateString } from '@/lib/date';
 import { formatClock } from '@/lib/format';
 import type { VariantKind } from '@/lib/types';

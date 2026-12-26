@@ -16,6 +16,8 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
     id: 'pointing',
     order: 4,
     tier: 'intermediate',
+    variant: 'Classic',
+    showAllCandidates: true,
     name: '区块摒除（宫指行列）',
     englishName: 'Pointing Pair / Triple',
     coreIdea:
@@ -80,6 +82,8 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
     id: 'claiming',
     order: 5,
     tier: 'intermediate',
+    variant: 'Classic',
+    showAllCandidates: true,
     name: '区块摒除（行列锁宫）',
     englishName: 'Box-Line Reduction / Claiming',
     coreIdea:
@@ -144,6 +148,8 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
     id: 'naked-pair',
     order: 6,
     tier: 'intermediate',
+    variant: 'Classic',
+    showAllCandidates: true,
     name: '显性数对',
     englishName: 'Naked Pair',
     coreIdea:
@@ -235,6 +241,8 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
     id: 'hidden-pair',
     order: 7,
     tier: 'intermediate',
+    variant: 'Classic',
+    showAllCandidates: true,
     name: '隐性数对',
     englishName: 'Hidden Pair',
     coreIdea:
@@ -317,6 +325,8 @@ export const INTERMEDIATE_LESSONS: TechniqueLesson[] = [
     id: 'naked-triple',
     order: 8,
     tier: 'intermediate',
+    variant: 'Classic',
+    showAllCandidates: true,
     name: '显性三数组',
     englishName: 'Naked Triple',
     coreIdea:

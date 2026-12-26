@@ -13,6 +13,8 @@ export const ADVANCED_LESSONS: TechniqueLesson[] = [
     id: 'x-wing',
     order: 9,
     tier: 'advanced',
+    variant: 'Classic',
+    showAllCandidates: true,
     name: 'X-Wing（矩形排除）',
     englishName: 'X-Wing',
     coreIdea:
@@ -120,6 +122,8 @@ export const ADVANCED_LESSONS: TechniqueLesson[] = [
     id: 'xy-wing',
     order: 10,
     tier: 'advanced',
+    variant: 'Classic',
+    showAllCandidates: true,
     name: 'XY-Wing（翼型排除）',
     englishName: 'XY-Wing / Y-Wing',
     coreIdea:
@@ -229,6 +233,8 @@ export const ADVANCED_LESSONS: TechniqueLesson[] = [
     id: 'swordfish',
     order: 11,
     tier: 'advanced',
+    variant: 'Classic',
+    showAllCandidates: true,
     name: 'Swordfish（三链列）',
     englishName: 'Swordfish',
     coreIdea:
@@ -308,6 +314,8 @@ export const ADVANCED_LESSONS: TechniqueLesson[] = [
     id: 'unique-rectangle',
     order: 12,
     tier: 'advanced',
+    variant: 'Classic',
+    showAllCandidates: true,
     name: '唯一矩形（Type 1）',
     englishName: 'Unique Rectangle Type 1',
     coreIdea:

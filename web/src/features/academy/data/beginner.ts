@@ -14,6 +14,8 @@ export const BEGINNER_LESSONS: TechniqueLesson[] = [
     id: 'hidden-single-box',
     order: 1,
     tier: 'beginner',
+    variant: 'Classic',
+    showAllCandidates: false,
     name: '宫内排除法',
     englishName: 'Hidden Single in Box',
     coreIdea:
@@ -69,6 +71,8 @@ export const BEGINNER_LESSONS: TechniqueLesson[] = [
     id: 'hidden-single-line',
     order: 2,
     tier: 'beginner',
+    variant: 'Classic',
+    showAllCandidates: false,
     name: '行列排除法',
     englishName: 'Hidden Single in Row / Col',
     coreIdea:
@@ -125,6 +129,8 @@ export const BEGINNER_LESSONS: TechniqueLesson[] = [
     id: 'naked-single',
     order: 3,
     tier: 'beginner',
+    variant: 'Classic',
+    showAllCandidates: false,
     name: '唯一余数法',
     englishName: 'Naked Single',
     coreIdea:

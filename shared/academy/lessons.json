@@ -3,6 +3,8 @@
     "id": "hidden-single-box",
     "order": 1,
     "tier": "beginner",
+    "variant": "Classic",
+    "showAllCandidates": false,
     "name": "宫内排除法",
     "englishName": "Hidden Single in Box",
     "coreIdea": "盯住一个数字，利用周边行列已出现的同数字把某个 3×3 宫里 8 个位置全部划掉，剩下的唯一空格必填该数。",
@@ -109,14 +111,14 @@
         }
       ],
       "successExplanation": "答对了！R1C8、R3C3、R6C5 和 R8C4 的 7 联手封锁了第 2 宫其它所有空格，因此 R2C6 必为 7。"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "hidden-single-line",
     "order": 2,
     "tier": "beginner",
+    "variant": "Classic",
+    "showAllCandidates": false,
     "name": "行列排除法",
     "englishName": "Hidden Single in Row / Col",
     "coreIdea": "不只盯着宫看——有时某个数字在宫内还有多个空位，但在某一行或某一列中却只剩唯一一格能放下它。",
@@ -224,14 +226,14 @@
         }
       ],
       "successExplanation": "精准命中！R2C2 封锁了第 1 宫，R7C6 封锁了第 6 列，因此第 1 行只有 R1C9 能放 4。"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "naked-single",
     "order": 3,
     "tier": "beginner",
+    "variant": "Classic",
+    "showAllCandidates": false,
     "name": "唯一余数法",
     "englishName": "Naked Single",
     "coreIdea": "反过来盯住某一个空格：数一数它所在的行、列、宫一共出现过哪 8 个数字，剩下的那 1 个数字别无选择。",
@@ -296,14 +298,14 @@
         }
       ],
       "successExplanation": "漂亮！R5C3 所在行已有 {1,3,5,6,9}，所在列补上 {4,7,8}，1–9 凑齐了 8 个数，唯一余数就是 2！"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "pointing",
     "order": 4,
     "tier": "intermediate",
+    "variant": "Classic",
+    "showAllCandidates": true,
     "name": "区块摒除（宫指行列）",
     "englishName": "Pointing Pair / Triple",
     "coreIdea": "即使暂时确定不了某数具体在哪一格，只要它在某个宫里全挤在同一行（或同一列），就能顺着那条线清除宫外同线的候选数。",
@@ -443,14 +445,14 @@
         }
       ],
       "successExplanation": "完全正确！第 1 宫的 1 锁定在第 1 行前两格，因此同行的 R1C9 不再可能为 1，直接剔除。"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "claiming",
     "order": 5,
     "tier": "intermediate",
+    "variant": "Classic",
+    "showAllCandidates": true,
     "name": "区块摒除（行列锁宫）",
     "englishName": "Box-Line Reduction / Claiming",
     "coreIdea": "与上一课刚好互为逆向：当某一行（或列）里某数字的全部候选位置都落在同一个宫内时，就能清除该宫里其它行的同数字候选。",
@@ -581,14 +583,14 @@
         }
       ],
       "successExplanation": "答对了！第 2 行把第 3 宫的 1 锁定在 R2C7/R2C8，因此同宫第 1 行的 R1C9 必须划掉 1。"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "naked-pair",
     "order": 6,
     "tier": "intermediate",
+    "variant": "Classic",
+    "showAllCandidates": true,
     "name": "显性数对",
     "englishName": "Naked Pair",
     "coreIdea": "同一行、列或宫中，如果恰有两个空格都只剩完全相同的两个候选数 {A, B}，那么 A 和 B 就被这两格锁死，同区域其它格都不能再出现 A 或 B。",
@@ -801,14 +803,14 @@
         }
       ],
       "successExplanation": "干得漂亮！R6C7 与 R6C8 锁死了第 6 行的 2 和 4，同行其它 4 个空格里的 2、4 都可以一并清理掉。"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "hidden-pair",
     "order": 7,
     "tier": "intermediate",
+    "variant": "Classic",
+    "showAllCandidates": true,
     "name": "隐性数对",
     "englishName": "Hidden Pair",
     "coreIdea": "在同一行、列或宫中，如果两个数字 {A, B} 各自都只出现在完全相同的两格里（即使这两格还夹杂其它候选数），那这两格里的其余杂数全都要删掉。",
@@ -997,14 +999,14 @@
         }
       ],
       "successExplanation": "准确！隐性数对 {1, 9} 独占了 R6C4 与 R6C5，它们格内其余的 2、4、7 都无法存活。"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "naked-triple",
     "order": 8,
     "tier": "intermediate",
+    "variant": "Classic",
+    "showAllCandidates": true,
     "name": "显性三数组",
     "englishName": "Naked Triple",
     "coreIdea": "同一行、列或宫内，若有 3 个空格的候选数并集恰好只有 3 个数字 {A, B, C}（不必每格都齐全 3 个！如 {A,B}、{B,C}、{A,C} 也算），则同区域其余格都能删去 A、B、C。",
@@ -1198,14 +1200,14 @@
         }
       ],
       "successExplanation": "敏锐！三格锁住 {4, 5, 7} 后，同列上下其余 5 个空格里的 4、5、7 全部都能一网打尽。"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "x-wing",
     "order": 9,
     "tier": "advanced",
+    "variant": "Classic",
+    "showAllCandidates": true,
     "name": "X-Wing（矩形排除）",
     "englishName": "X-Wing",
     "coreIdea": "某个数字在两行里都恰好只有 2 个落点，且恰好对齐在相同的两列上，形成矩形四角——那这两列的该数字已被这两行占满，两列其余行全可删除。",
@@ -1477,14 +1479,14 @@
         }
       ],
       "successExplanation": "太棒了！X-Wing 把第 7、8 列的数字 1 牢牢锁死在第 2 行和第 9 行，中间几行里的 1 全部可以清除。"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "xy-wing",
     "order": 10,
     "tier": "advanced",
+    "variant": "Classic",
+    "showAllCandidates": true,
     "name": "XY-Wing（翼型排除）",
     "englishName": "XY-Wing / Y-Wing",
     "coreIdea": "找一个双值枢轴格 {X, Y} 和它能看到的两个双值翼格 {X, Z}、{Y, Z}：不管枢轴选 X 还是 Y，两翼里必有一格变成 Z，所以同时看见两翼的格子绝不能填 Z。",
@@ -1725,14 +1727,14 @@
         }
       ],
       "successExplanation": "精准！R5C1–R5C3 既与 R5C9 同行，又与 R6C1 同处第 4 宫，因此它们同时看见两翼，候选数 1 必然被排除！"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "swordfish",
     "order": 11,
     "tier": "advanced",
+    "variant": "Classic",
+    "showAllCandidates": true,
     "name": "Swordfish（三链列）",
     "englishName": "Swordfish",
     "coreIdea": "X-Wing 的 3×3 升级版：某数字在 3 行里的所有候选位置，加起来总共只落在 3 列之内（每行 2–3 格即可），则这 3 列的其余行全都能删掉该数字。",
@@ -2011,14 +2013,14 @@
         }
       ],
       "successExplanation": "高手眼光！第 6 列除了构成三链列的第 2、3 行之外，底部 R8C6 的 3 被直接清除。"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "unique-rectangle",
     "order": 12,
     "tier": "advanced",
+    "variant": "Classic",
+    "showAllCandidates": true,
     "name": "唯一矩形（Type 1）",
     "englishName": "Unique Rectangle Type 1",
     "coreIdea": "正规数独必有唯一解！如果横跨恰好 2 个宫的矩形四角里，有三格都是纯双值 {A, B}，第四格含 {A, B, ...}，那第四格绝不能选 A 或 B，否则四角可互换产生双解。",
@@ -2216,14 +2218,14 @@
         }
       ],
       "successExplanation": "漂亮！划掉 R6C7 的 1 和 4 后，避免了第 4、6 宫的致命双解矩形，局面立刻豁然开朗。"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "skyscraper",
     "order": 13,
     "tier": "master",
+    "variant": "Classic",
+    "showAllCandidates": true,
     "name": "摩天楼（单数链）",
     "englishName": "Skyscraper",
     "coreIdea": "像“歪掉一边的 X-Wing”：某数字在两行都只有 2 个落点，其中一端对齐在同一列（底座），另一端错开（两座楼顶）。底座互斥导致两座楼顶至少有一座为真，共视格全删！",
@@ -2454,14 +2456,14 @@
         }
       ],
       "successExplanation": "大师级洞察！R5C4 与 R1C4 同列、与 R6C6 同处第 5 宫，同时看见两座楼顶，因此 R5C4 的 5 被精准清除！"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "xy-chain",
     "order": 14,
     "tier": "master",
+    "variant": "Classic",
+    "showAllCandidates": true,
     "name": "XY-Chain（双值链）",
     "englishName": "XY-Chain",
     "coreIdea": "XY-Wing 的任意长度推广：把一串首尾相连的双值格串成多米诺骨牌，只要链条起点与终点都以同一个数字 Z 结尾，那么起终点至少有一个是 Z，共视格全删 Z！",
@@ -2691,9 +2693,7 @@
         }
       ],
       "successExplanation": "登峰造极！R5C6 同时与 R5C3 同行、与 R9C6 同列，直接命中双值链的共同打击点，候选数 4 被完美清除！"
-    },
-    "variant": "Classic",
-    "showAllCandidates": false
+    }
   },
   {
     "id": "diagonal-hidden-single",
