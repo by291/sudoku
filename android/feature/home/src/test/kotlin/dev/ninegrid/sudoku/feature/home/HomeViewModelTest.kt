@@ -166,9 +166,10 @@ class HomeViewModelTest {
         )
 
         val state = vm.uiState.first { it.primarySession != null }
-        // Primary resume card points to newer Classic, yet Daily card still preserves its in-progress state!
+        // Primary resume card points to newer Classic, yet Daily row still preserves its in-progress clock!
         assertEquals(VariantKind.Classic, state.primarySession?.puzzle?.variant)
         assertTrue(state.hasDailyInProgress)
+        assertEquals(42, state.dailySessionElapsedSeconds)
     }
 
     private fun createViewModel(

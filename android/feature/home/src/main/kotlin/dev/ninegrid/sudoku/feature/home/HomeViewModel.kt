@@ -28,11 +28,12 @@ data class SeedValidationResult(
     val error: String? = null,
 )
 
-/** Reactive UI state rendered by the Home Hub screen. */
+/** Reactive UI state rendered by the editorial Home screen and launch sheet. */
 data class HomeUiState(
     val todayInfo: DailyChallengeInfo = DailySeed.dailyInfo(DailySeed.todayDateString()),
     val dailyCompleted: Boolean = false,
     val hasDailyInProgress: Boolean = false,
+    val dailySessionElapsedSeconds: Int? = null,
     val primarySession: SavedSession? = null,
     val sessionsByVariant: Map<VariantKind, SavedSession> = emptyMap(),
     val statsByKey: Map<String, StatBucket> = emptyMap(),
@@ -69,6 +70,7 @@ class HomeViewModel @Inject constructor(
             primary = primary,
             byVariant = byVariant,
             hasDailyInProgress = dailySession != null,
+            dailyElapsedSeconds = dailySession?.elapsedSeconds,
             dailyCompleted = todayDate in dailyDates,
         )
     }
@@ -102,6 +104,7 @@ class HomeViewModel @Inject constructor(
             todayInfo = todayInfo,
             dailyCompleted = session.dailyCompleted,
             hasDailyInProgress = !session.dailyCompleted && session.hasDailyInProgress,
+            dailySessionElapsedSeconds = if (!session.dailyCompleted) session.dailyElapsedSeconds else null,
             primarySession = session.primary,
             sessionsByVariant = session.byVariant,
             statsByKey = archive.stats,
@@ -162,6 +165,7 @@ class HomeViewModel @Inject constructor(
         val primary: SavedSession?,
         val byVariant: Map<VariantKind, SavedSession>,
         val hasDailyInProgress: Boolean,
+        val dailyElapsedSeconds: Int?,
         val dailyCompleted: Boolean,
     )
 
