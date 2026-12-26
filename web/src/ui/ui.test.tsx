@@ -16,6 +16,7 @@ import { Button } from './Button';
 import { Card } from './Card';
 import { CopySeedButton } from './CopySeedButton';
 import { EmptyState } from './EmptyState';
+import { ErrorBoundary } from './ErrorBoundary';
 import { IconButton } from './IconButton';
 import { ModalDialog } from './ModalDialog';
 import { Popover, PopoverDescription, PopoverTitle } from './Popover';
@@ -23,6 +24,13 @@ import { Progress } from './Progress';
 import { SegmentedControl } from './SegmentedControl';
 import { SubpageLayout } from './SubpageLayout';
 import { VariantArtwork } from './VariantArtwork';
+
+function ThrowingChild({ shouldThrow }: { shouldThrow: boolean }) {
+  if (shouldThrow) {
+    throw new Error('chunk load failed');
+  }
+  return <div>正常内容</div>;
+}
 
 function PopoverHarness({ padding }: { padding?: 'sm' | 'md' }) {
   const [open, setOpen] = useState(false);
@@ -378,5 +386,30 @@ describe('Shared UI primitives', () => {
     expect(segmentedCss).toContain('[data-focus-visible]');
     expect(playCss).not.toMatch(/\.confirmPopover\s*\{[^}]*padding:/);
     expect(modesCss).toContain('--board-max-width');
+  });
+
+  it('catches render errors in ErrorBoundary, renders fallback, and resets when resetKey changes', () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      const { rerender } = render(
+        <ErrorBoundary resetKey="seed-1" fallback={<div role="alert">加载失败</div>}>
+          <ThrowingChild shouldThrow />
+        </ErrorBoundary>,
+      );
+
+      expect(screen.getByRole('alert')).toHaveTextContent('加载失败');
+
+      rerender(
+        <ErrorBoundary resetKey="seed-2" fallback={<div role="alert">加载失败</div>}>
+          <ThrowingChild shouldThrow={false} />
+        </ErrorBoundary>,
+      );
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByText('正常内容')).toBeInTheDocument();
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
   });
 });

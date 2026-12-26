@@ -317,6 +317,31 @@
   gap: 8px;
 }
 
+.victoryFallback {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-gold);
+  box-shadow: var(--shadow-board);
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.victoryFallbackActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Subtle bottom keyboard-shortcut legend lifted comfortably off the viewport edge */
 
 .shortcutFooter {

@@ -6,7 +6,7 @@
  * board edits and `zundo` undo/redo history stay preserved in memory.
  */
 
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { ROUTES, useSmoothNavigate } from '@/app/routes';
 import { areAllEmptyCellsNoted } from '@/lib/boardOperations';
 import { computeConflicts } from '@/lib/conflicts';
@@ -15,19 +15,22 @@ import { getVariantMeta } from '@/lib/variants';
 import { sharedEngineClient, type EnginePort } from '@/services/engine';
 import { isBookmarkedRef, usePlayHistory, usePlayStore, useRecordsStore } from '@/stores';
 import { Button } from '@/ui/Button';
+import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { SudokuBoard } from '@/ui/SudokuBoard';
 import { ControlPanel } from './components/ControlPanel';
 import { HintHud } from './components/HintHud';
 import { PlayHeaderLeft, PlayHeaderRight } from './components/PlayHeader';
+import type { VictoryDialogProps } from './components/VictoryDialog';
 import { usePlayHotkeys } from './hooks/usePlayHotkeys';
 import { usePlayLifecycle } from './hooks/usePlayLifecycle';
 import { buildHintOverlay } from './model/hintFormatter';
 import styles from './PlayView.module.css';
 
-// Lazy-load VictoryDialog so `@ark-ui/react/dialog` and focus-trap stay out of the initial Play chunk.
+// Keep `@ark-ui/react/dialog` out of the initial Play chunk; preloaded lazily once gameplay settles.
+const preloadVictoryDialog = () => import('./components/VictoryDialog');
 const LazyVictoryDialog = lazy(() =>
-  import('./components/VictoryDialog').then((m) => ({ default: m.VictoryDialog })),
+  preloadVictoryDialog().then((m) => ({ default: m.VictoryDialog })),
 );
 
 const EMPTY_GRID: readonly number[] = Array.from({ length: 81 }, () => 0);
@@ -45,9 +48,14 @@ const SHORTCUT_LEGEND: ReadonlyArray<{ key: string; label: string }> = [
 
 export interface PlayViewProps {
   engine?: EnginePort;
+  /** Optional VictoryDialog component override used by tests to verify lazy chunk error recovery. */
+  VictoryDialogComponent?: ComponentType<VictoryDialogProps>;
 }
 
-export function PlayView({ engine = sharedEngineClient }: PlayViewProps) {
+export function PlayView({
+  engine = sharedEngineClient,
+  VictoryDialogComponent = LazyVictoryDialog,
+}: PlayViewProps) {
   const navigateSmooth = useSmoothNavigate();
   const [rulesOpen, setRulesOpen] = useState(false);
   const [confirmNewGameOpen, setConfirmNewGameOpen] = useState(false);
@@ -86,6 +94,21 @@ export function PlayView({ engine = sharedEngineClient }: PlayViewProps) {
     enabled: !loading && !paused && status === 'playing' && !rulesOpen && !confirmNewGameOpen,
     onRequestHint: () => void usePlayStore.getState().requestHint(engine),
   });
+
+  // Speculatively warm VictoryDialog after initial Play paint settles so offline wins stay smooth.
+  useEffect(() => {
+    if (loading || status !== 'playing' || VictoryDialogComponent !== LazyVictoryDialog) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void preloadVictoryDialog().catch(() => {
+        // Ignore speculative preload errors; ErrorBoundary provides inline fallback on win.
+      });
+    }, 1500);
+
+    return () => window.clearTimeout(timer);
+  }, [VictoryDialogComponent, loading, status]);
 
   const activePuzzleRef = puzzle
     ? { variant: puzzle.variant, difficulty: puzzle.difficulty, seed: puzzle.seed }
@@ -258,20 +281,37 @@ export function PlayView({ engine = sharedEngineClient }: PlayViewProps) {
       </SubpageLayout>
 
       {status === 'won' && puzzle && (
-        <Suspense fallback={null}>
-          <LazyVictoryDialog
-            open
-            variantName={activeVariantMeta.name}
-            difficulty={puzzle.difficulty}
-            isDaily={isDaily}
-            mistakes={mistakes}
-            hintsUsed={hintsUsed}
-            isBookmarked={isBookmarked}
-            onToggleBookmark={handleToggleBookmark}
-            onPlayAgain={handleStartNormalRematch}
-            onBackHome={() => navigateSmooth(ROUTES.home)}
-          />
-        </Suspense>
+        <ErrorBoundary
+          resetKey={`${puzzle.variant}:${puzzle.difficulty}:${puzzle.seed}`}
+          fallback={
+            <output className={styles.victoryFallback}>
+              <span>恭喜通关！</span>
+              <div className={styles.victoryFallbackActions}>
+                <Button variant="primary" size="sm" onClick={handleStartNormalRematch}>
+                  {isDaily ? '继续同玩法' : '再来一局'}
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => navigateSmooth(ROUTES.home)}>
+                  返回
+                </Button>
+              </div>
+            </output>
+          }
+        >
+          <Suspense fallback={null}>
+            <VictoryDialogComponent
+              open
+              variantName={activeVariantMeta.name}
+              difficulty={puzzle.difficulty}
+              isDaily={isDaily}
+              mistakes={mistakes}
+              hintsUsed={hintsUsed}
+              isBookmarked={isBookmarked}
+              onToggleBookmark={handleToggleBookmark}
+              onPlayAgain={handleStartNormalRematch}
+              onBackHome={() => navigateSmooth(ROUTES.home)}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
     </>
   );

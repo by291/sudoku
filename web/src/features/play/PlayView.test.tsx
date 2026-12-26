@@ -3,7 +3,7 @@
  * `usePlayLifecycle`, and URL search-param routing (`buildPlayRoute`).
  */
 
-import { StrictMode } from 'react';
+import { lazy, StrictMode, type ComponentType } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -18,6 +18,7 @@ import {
   useRecordsStore,
   useSessionStore,
 } from '@/stores';
+import type { VictoryDialogProps } from './components/VictoryDialog';
 import { PlayView } from './PlayView';
 
 function makePuzzle(
@@ -69,14 +70,17 @@ function LocationSearchProbe() {
 function renderPlayRoute(
   initialEntry: string,
   engine: EnginePort,
-  opts?: { strictMode?: boolean },
+  opts?: { strictMode?: boolean; victoryDialog?: ComponentType<VictoryDialogProps> },
 ) {
   const tree = (
     <MemoryRouter initialEntries={[initialEntry]}>
       <LocationSearchProbe />
       <Routes>
         <Route path={ROUTES.home} element={<div>HOME_ROUTE</div>} />
-        <Route path={ROUTES.play} element={<PlayView engine={engine} />} />
+        <Route
+          path={ROUTES.play}
+          element={<PlayView engine={engine} VictoryDialogComponent={opts?.victoryDialog} />}
+        />
       </Routes>
     </MemoryRouter>
   );
@@ -486,5 +490,40 @@ describe('PlayView (URL-driven routing, Zustand/zundo store, and lifecycle guard
     expect(screen.getByTestId('cell-1')).toHaveTextContent('2');
     expect(screen.getByText('今日挑战')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '新开一局' })).not.toBeInTheDocument();
+  });
+
+  it('recovers with an inline victory fallback instead of crashing if the lazy VictoryDialog chunk fails to load', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const BrokenLazyVictory = lazy(() => Promise.reject(new Error('offline chunk failure')));
+
+    const almostSolved = makePuzzle('Classic', 818, 5);
+    almostSolved.givens = [...almostSolved.solution];
+    almostSolved.givens[80] = 0;
+
+    const freshNext = makePuzzle('Classic', 819, 9);
+    const engine = makeEngineStub({
+      generatePuzzle: vi.fn().mockResolvedValueOnce(almostSolved).mockResolvedValueOnce(freshNext),
+    });
+
+    try {
+      renderPlayRoute(
+        buildPlayRoute({ variant: 'Classic', difficulty: 'Easy', resumeSaved: false }),
+        engine,
+        { victoryDialog: BrokenLazyVictory },
+      );
+
+      await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
+      fireEvent.click(screen.getByTestId('cell-80'));
+      fireEvent.keyDown(document, { key: '5', code: 'Digit5' });
+
+      // Instead of unmounting the app, PlayView renders an inline recovery bar with rematch & home actions.
+      const fallback = await screen.findByRole('status');
+      expect(fallback).toHaveTextContent(/恭喜通关/);
+
+      fireEvent.click(screen.getByRole('button', { name: '再来一局' }));
+      await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('9'));
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
   });
 });

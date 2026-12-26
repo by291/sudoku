@@ -15,7 +15,7 @@ import { Button } from '@/ui/Button';
 import { ModalDialog } from '@/ui/ModalDialog';
 import styles from '../PlayView.module.css';
 
-interface VictoryDialogProps {
+export interface VictoryDialogProps {
   open: boolean;
   variantName: string;
   difficulty: Difficulty;
