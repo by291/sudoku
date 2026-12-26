@@ -13,7 +13,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,10 +57,10 @@ fun ArchiveScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     var selectedTab by rememberSaveable { mutableIntStateOf(initialTabIndex.coerceIn(0, 1)) }
     var editingBookmarkKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingBookmarkDraft by rememberSaveable { mutableStateOf("") }
 
     val showImmediateSnackbar: (String) -> Unit = { message ->
         scope.launch {
@@ -82,8 +81,7 @@ fun ArchiveScreen(
         title = "对局档案",
         onBack = onNavigateBack,
         modifier = modifier,
-        snackbarHostState = snackbarHostState,
-        scrollBehavior = scrollBehavior
+        snackbarHostState = snackbarHostState
     ) { innerPadding ->
         Box(
             modifier =
@@ -118,10 +116,14 @@ fun ArchiveScreen(
                     BookmarksTabContent(
                         bookmarks = uiState.bookmarks,
                         formatTimestamp = viewModel::formatTimestamp,
-                        onEditNote = { editingBookmarkKey = it.key },
+                        onEditNote = { bm ->
+                            editingBookmarkKey = bm.key
+                            editingBookmarkDraft = bm.note
+                        },
                         onRemove = { bm ->
                             if (editingBookmarkKey == bm.key) {
                                 editingBookmarkKey = null
+                                editingBookmarkDraft = ""
                             }
                             viewModel.removeBookmark(bm)
                             scope.launch {
@@ -182,8 +184,13 @@ fun ArchiveScreen(
     if (editingBookmark != null) {
         BookmarkNoteBottomSheet(
             bookmark = editingBookmark,
+            draft = editingBookmarkDraft,
+            onDraftChange = { editingBookmarkDraft = it },
             onSave = { note -> viewModel.updateBookmarkNote(editingBookmark.key, note) },
-            onDismiss = { editingBookmarkKey = null }
+            onDismiss = {
+                editingBookmarkKey = null
+                editingBookmarkDraft = ""
+            }
         )
     }
 }

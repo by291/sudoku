@@ -147,12 +147,13 @@ fun LessonDetailScreen(
                 }
 
                 uiState.errorMessage != null || lesson == null -> {
+                    val isMissing = uiState.errorMessage == "未找到对应的技巧课程" || uiState.errorMessage == null
                     NineGridEmptyState(
                         icon = painterResource(NineGridIcons.ErrorOutline),
                         title = "无法打开本节课程",
-                        subtitle = uiState.errorMessage ?: "未找到对应的技巧课程，请重试或返回目录。",
-                        actionLabel = "重新加载",
-                        onAction = viewModel::retry,
+                        subtitle = uiState.errorMessage ?: "未找到对应的技巧课程，请返回目录选择其他课程。",
+                        actionLabel = if (isMissing) "返回目录" else "重新加载",
+                        onAction = if (isMissing) onNavigateBack else viewModel::retry,
                         modifier =
                             Modifier
                                 .widthIn(max = 480.dp)

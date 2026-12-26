@@ -165,6 +165,7 @@ internal fun HistoryTabContent(
                 NineGridFilterPill(
                     label = status.shortLabel,
                     selected = uiState.statusFilter == status,
+                    role = Role.RadioButton,
                     onClick = { onSelectStatus(status) }
                 )
             }

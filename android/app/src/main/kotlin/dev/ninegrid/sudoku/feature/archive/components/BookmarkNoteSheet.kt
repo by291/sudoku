@@ -9,10 +9,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.ninegrid.sudoku.core.model.BookmarkedPuzzle
@@ -22,16 +18,20 @@ import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 
 /**
  * Bottom sheet for editing a bookmarked puzzle's note (capped strictly at 80 characters).
+ *
+ * Accepts hoisted [draft] and [onDraftChange] state so parent screens preserve unsaved edits
+ * across both configuration changes and process death while Room re-emits the bookmark list.
  */
 @Composable
 fun BookmarkNoteBottomSheet(
     bookmark: BookmarkedPuzzle,
+    draft: String,
+    onDraftChange: (String) -> Unit,
     onSave: (String) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalPaperInkColors.current
-    var draft by rememberSaveable(bookmark.key) { mutableStateOf(bookmark.note) }
 
     NineGridBottomSheet(
         onDismissRequest = onDismiss,
@@ -52,7 +52,7 @@ fun BookmarkNoteBottomSheet(
 
         OutlinedTextField(
             value = draft,
-            onValueChange = { if (it.length <= BookmarkedPuzzle.MAX_NOTE_LENGTH) draft = it },
+            onValueChange = { if (it.length <= BookmarkedPuzzle.MAX_NOTE_LENGTH) onDraftChange(it) },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("写一句这道题的亮点或卡点思路…") },
             maxLines = 3,

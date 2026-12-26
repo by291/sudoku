@@ -38,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,12 +89,18 @@ fun AcademyCatalogScreen(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(end = 16.dp)
+                modifier =
+                    Modifier
+                        .padding(end = 16.dp)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = "已掌握 ${uiState.completedLessonIds.size} 门，共 $ACADEMY_LESSON_COUNT 门"
+                        }
             ) {
                 Text(
                     text = "${uiState.completedLessonIds.size} / $ACADEMY_LESSON_COUNT",
                     style = MonoTabularStyle.copy(fontSize = 12.sp),
-                    color = colors.inkSecondary
+                    color = colors.inkSecondary,
+                    modifier = Modifier.clearAndSetSemantics {}
                 )
                 Box(
                     modifier =

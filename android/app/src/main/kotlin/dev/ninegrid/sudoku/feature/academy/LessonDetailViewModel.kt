@@ -17,6 +17,7 @@ import dev.ninegrid.sudoku.core.model.DrillMode
 import dev.ninegrid.sudoku.core.model.TechniqueLesson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -78,6 +79,7 @@ constructor(
     val uiState: StateFlow<LessonDetailUiState> = _uiState.asStateFlow()
 
     private var completedIds: Set<String> = emptySet()
+    private var loadJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -100,54 +102,56 @@ constructor(
     }
 
     private fun loadLesson(targetLessonId: String) {
-        viewModelScope.launch {
-            val all =
-                try {
-                    curriculumSource.loadLessons()
-                } catch (ce: CancellationException) {
-                    throw ce
-                } catch (_: Exception) {
+        loadJob?.cancel()
+        loadJob =
+            viewModelScope.launch {
+                val all =
+                    try {
+                        curriculumSource.loadLessons()
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (_: Exception) {
+                        _uiState.update {
+                            it.copy(
+                                loading = false,
+                                lesson = null,
+                                errorMessage = "课程内容加载失败，请重试"
+                            )
+                        }
+                        return@launch
+                    }
+
+                val idx = all.indexOfFirst { it.id == targetLessonId }
+                val lesson = all.getOrNull(idx)
+                val nextId = if (idx >= 0 && idx + 1 < all.size) all[idx + 1].id else null
+
+                if (lesson == null) {
                     _uiState.update {
                         it.copy(
                             loading = false,
                             lesson = null,
-                            errorMessage = "课程内容加载失败，请重试"
+                            errorMessage = "未找到对应的技巧课程"
                         )
                     }
                     return@launch
                 }
 
-            val idx = all.indexOfFirst { it.id == targetLessonId }
-            val lesson = all.getOrNull(idx)
-            val nextId = if (idx >= 0 && idx + 1 < all.size) all[idx + 1].id else null
-
-            if (lesson == null) {
-                _uiState.update {
-                    it.copy(
+                _uiState.value =
+                    LessonDetailUiState(
                         loading = false,
-                        lesson = null,
-                        errorMessage = "未找到对应的技巧课程"
+                        errorMessage = null,
+                        lesson = lesson,
+                        nextLessonId = nextId,
+                        isMastered = lesson.id in completedIds,
+                        mode = LessonViewMode.Demo,
+                        stepIndex = 0,
+                        selectedDrillCell = null,
+                        drillSolved = false,
+                        drillWinningHit = null,
+                        drillFeedbackError = null,
+                        board = buildDemoSnapshot(lesson, stepIndex = 0)
                     )
-                }
-                return@launch
             }
-
-            _uiState.value =
-                LessonDetailUiState(
-                    loading = false,
-                    errorMessage = null,
-                    lesson = lesson,
-                    nextLessonId = nextId,
-                    isMastered = lesson.id in completedIds,
-                    mode = LessonViewMode.Demo,
-                    stepIndex = 0,
-                    selectedDrillCell = null,
-                    drillSolved = false,
-                    drillWinningHit = null,
-                    drillFeedbackError = null,
-                    board = buildDemoSnapshot(lesson, stepIndex = 0)
-                )
-        }
     }
 
     fun setMode(mode: LessonViewMode) {

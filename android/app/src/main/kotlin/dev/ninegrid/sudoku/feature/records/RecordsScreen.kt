@@ -260,7 +260,7 @@ fun RecordsScreen(
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 12.sp
                                                 ),
-                                            color = if (done) colors.accentJade else colors.inkMuted
+                                            color = if (bucket?.bestSeconds != null) colors.accentJade else colors.inkMuted
                                         )
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
@@ -325,15 +325,14 @@ private fun DailyFootprintCard(
             NineGridBadge(text = "$dailyCompletedInWindow / 28 天", tone = BadgeTone.Gold)
         }
 
-        // 4 rows × 7 columns stamp grid
+        // 4 rows × 7 columns stamp grid (defensive chunked(7) layout)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (row in 0 until 4) {
+            for (week in last28Days.chunked(7)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    for (col in 0 until 7) {
-                        val dateStr = last28Days[row * 7 + col]
+                    for (dateStr in week) {
                         val isDone = dateStr in dailyCompletedSet
                         val isToday = dateStr == todayDate
                         val isInspected = dateStr == inspectedDate
@@ -370,18 +369,22 @@ private fun DailyFootprintCard(
                                         shape = cellShape
                                     ).semantics(mergeDescendants = true) {
                                         contentDescription = "$dateStr，$statusDesc"
-                                        if (isInspected) selected = true
+                                        selected = isInspected
                                     }.clickable(role = Role.Button) { inspectedDate = dateStr },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = stampLabel,
-                                style = MonoTabularStyle.copy(fontSize = if (dayOfMonth == "01") 10.sp else 11.sp),
+                                style = MonoTabularStyle.copy(fontSize = if (dayOfMonth == "01") 9.sp else 11.sp),
                                 color = if (isDone) MaterialTheme.colorScheme.onSecondary else colors.inkMuted,
                                 maxLines = 1,
+                                softWrap = false,
                                 modifier = Modifier.clearAndSetSemantics {}
                             )
                         }
+                    }
+                    repeat(7 - week.size) {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }

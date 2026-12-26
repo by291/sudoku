@@ -8,6 +8,7 @@ import dev.ninegrid.sudoku.core.model.LessonTier
 import dev.ninegrid.sudoku.core.model.TechniqueLesson
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +40,7 @@ constructor(
     private val loadedFlow = MutableStateFlow(false)
     private val errorFlow = MutableStateFlow<String?>(null)
     private val tierFilterFlow = MutableStateFlow<LessonTier?>(null)
+    private var loadJob: Job? = null
 
     val uiState: StateFlow<AcademyCatalogUiState> =
         combine(
@@ -83,21 +85,23 @@ constructor(
     }
 
     private fun loadCurriculum() {
+        loadJob?.cancel()
         loadedFlow.value = false
         errorFlow.value = null
 
-        viewModelScope.launch {
-            try {
-                lessonsFlow.value = curriculumSource.loadLessons()
-                errorFlow.value = null
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (_: Exception) {
-                lessonsFlow.value = emptyList()
-                errorFlow.value = "课程目录加载失败，请重试"
-            } finally {
-                loadedFlow.value = true
+        loadJob =
+            viewModelScope.launch {
+                try {
+                    lessonsFlow.value = curriculumSource.loadLessons()
+                    errorFlow.value = null
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Exception) {
+                    lessonsFlow.value = emptyList()
+                    errorFlow.value = "课程目录加载失败，请重试"
+                } finally {
+                    loadedFlow.value = true
+                }
             }
-        }
     }
 }
