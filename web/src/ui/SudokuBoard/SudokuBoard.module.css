@@ -5,7 +5,7 @@
 .boardFrame {
   position: relative;
   width: 100%;
-  max-width: 540px;
+  max-width: 560px;
   aspect-ratio: 1 / 1;
   background: var(--bg-board);
   border: 2.5px solid var(--grid-thick);

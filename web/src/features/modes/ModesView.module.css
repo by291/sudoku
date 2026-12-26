@@ -2,14 +2,10 @@
  * Scoped CSS Module for the dedicated Mode & Variant Selection page (`ModesView`).
  */
 
-.modesContainer {
-  max-width: 1220px;
-}
-
 .workspace {
   display: grid;
-  grid-template-columns: 224px minmax(340px, 416px) minmax(320px, 1fr);
-  gap: clamp(32px, 4.4vw, 60px);
+  grid-template-columns: 204px minmax(330px, 392px) minmax(300px, 1fr);
+  gap: clamp(28px, 3.8vw, 48px);
   align-items: center;
 }
 
@@ -21,8 +17,8 @@
 
 .modeNavItem {
   width: 100%;
-  padding: 15px 18px;
-  border-radius: 14px;
+  padding: 14px 16px;
+  border-radius: 13px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-secondary);
@@ -31,7 +27,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 600;
   white-space: nowrap;
   transition:
@@ -69,17 +65,17 @@
 
 .previewStage :global(.variant-board-preview) {
   width: 100%;
-  max-width: 408px;
+  max-width: 392px;
   height: auto;
   display: block;
-  border-radius: 12px;
+  border-radius: 11px;
   box-shadow: var(--shadow-board);
 }
 
 .configCol {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
   min-width: 0;
 }
 
@@ -92,14 +88,14 @@
 .variantHeading {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 700;
-  line-height: 1.18;
+  line-height: 1.2;
 }
 
 .variantRule {
   margin: 0;
-  font-size: 15px;
+  font-size: 14.5px;
   color: var(--ink-secondary);
   line-height: 1.6;
 }
@@ -114,9 +110,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  padding: 18px 20px;
-  border-radius: 14px;
+  gap: 5px;
+  padding: 16px 18px;
+  border-radius: 13px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   color: var(--ink-primary);
@@ -138,13 +134,13 @@
 }
 
 .diffLabel {
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 
 .diffMeta {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12.5px;
   opacity: 0.75;
 }
 
@@ -156,9 +152,9 @@
 
 .startBtn {
   width: 100%;
-  padding: 16px 24px;
-  border-radius: 13px;
-  font-size: 15.5px;
+  padding: 15px 22px;
+  border-radius: 12px;
+  font-size: 15px;
 }
 
 .startLabel {

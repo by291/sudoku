@@ -45,7 +45,7 @@ export function LessonDetailView({
 
   return (
     <div className="subpage-shell">
-      <header className="subpage-header subpage-header--narrow">
+      <header className="subpage-header">
         <div className="subpage-header-left">
           <button type="button" className="icon-btn" onClick={onBackToHub}>
             <ArrowLeft size={15} />
@@ -79,7 +79,7 @@ export function LessonDetailView({
         </div>
       </header>
 
-      <main className="subpage-main subpage-main--narrow subpage-main--centered">
+      <main className="subpage-main subpage-main--centered">
         <div className={`panel-card ${styles.stageCard}`}>
           {modeTab === 'demo' ? (
             <LessonPlayer key={activeLesson.id} lesson={activeLesson} />

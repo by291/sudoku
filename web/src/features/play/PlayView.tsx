@@ -343,7 +343,7 @@ export function PlayView({
 
   return (
     <div className="subpage-shell">
-      <header className="subpage-header subpage-header--play">
+      <header className="subpage-header">
         <div className="subpage-header-left">
           <button type="button" className="icon-btn" onClick={onBackHome}>
             <ArrowLeft size={15} />
@@ -397,7 +397,7 @@ export function PlayView({
         </div>
       </header>
 
-      <main className="subpage-main subpage-main--play subpage-main--centered">
+      <main className="subpage-main subpage-main--centered">
         <div className={styles.zenStage}>
           <div className={styles.boardStage}>
             <SudokuBoard

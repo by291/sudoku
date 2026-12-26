@@ -57,10 +57,11 @@
 
 .zenStage {
   width: 100%;
-  max-width: 860px;
+  max-width: 900px;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 540px) 280px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 560px) 300px;
+  gap: 40px;
   align-items: center;
   justify-content: center;
 }
@@ -68,7 +69,7 @@
 .boardStage {
   position: relative;
   width: 100%;
-  max-width: 540px;
+  max-width: 560px;
 }
 
 .loadingVeil {
@@ -218,7 +219,8 @@
 
 .bannerWidth {
   width: 100%;
-  max-width: 860px;
+  max-width: 900px;
+  margin: 0 auto;
 }
 
 .menuSection {
