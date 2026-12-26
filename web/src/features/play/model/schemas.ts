@@ -46,6 +46,7 @@ export const SavedSessionSchema = z.object({
   mistakes: z.number().int().min(0),
   hintsUsed: z.number().int().min(0),
   isDaily: z.boolean(),
+  savedAt: z.number().int().min(0).optional(),
 });
 
 export const StatBucketSchema = z.object({

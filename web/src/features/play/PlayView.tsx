@@ -37,7 +37,14 @@ import { ControlPanel } from './components/ControlPanel';
 import { formatClock, todayDateString } from './model/dailySeed';
 import { createInitialGameState, gameReducer } from './model/gameState';
 import { buildHintOverlay, formatCellCoord, formatLogicalHintSummary } from './model/hintFormatter';
-import { clearSavedGame, loadSavedGame, recordCompletion, saveGameSession } from './model/storage';
+import {
+  clearSavedDailyGame,
+  clearSavedGame,
+  loadSavedDailyGame,
+  loadSavedGame,
+  recordCompletion,
+  saveGameSession,
+} from './model/storage';
 import styles from './PlayView.module.css';
 
 const EMPTY_GRID: number[] = Array.from({ length: 81 }, () => 0);
@@ -148,8 +155,14 @@ export function PlayView({
     setVariant(targetVariant);
     setDifficulty(targetDifficulty);
 
-    if (!opts?.forceNew && opts?.seed === undefined) {
-      const saved = loadSavedGame(targetVariant);
+    if (!opts?.forceNew) {
+      // Restore today's Daily Challenge from its dedicated slot, or the normal per-variant save.
+      const saved = opts?.isDaily
+        ? loadSavedDailyGame(opts.seed)
+        : opts?.seed === undefined
+          ? loadSavedGame(targetVariant)
+          : null;
+
       if (saved && saved.puzzle.difficulty === targetDifficulty) {
         reqSeqRef.current++;
         hintSeqRef.current++;
@@ -237,7 +250,11 @@ export function PlayView({
       const winKey = `${state.puzzle.variant}:${state.puzzle.difficulty}:${state.puzzle.seed}`;
       if (recordedWinSeedRef.current !== winKey) {
         recordedWinSeedRef.current = winKey;
-        clearSavedGame(state.puzzle.variant);
+        if (state.isDaily) {
+          clearSavedDailyGame();
+        } else {
+          clearSavedGame(state.puzzle.variant);
+        }
         recordCompletion(state.puzzle.variant, state.puzzle.difficulty, state.elapsedSeconds, {
           mistakes: state.mistakes,
           isDaily: state.isDaily,
@@ -497,66 +514,68 @@ export function PlayView({
             <Sparkles size={15} />
           </button>
 
-          <Popover.Root
-            open={isActive && confirmNewGameOpen}
-            lazyMount
-            unmountOnExit
-            positioning={{ placement: 'bottom-end', gutter: 10 }}
-            onOpenChange={(details) => {
-              // Skip confirmation when the puzzle is already finished; guard active games only.
-              if (details.open && state.status !== 'playing') {
-                void startNewGame(displayedVariant, displayedDifficulty);
-                return;
-              }
-              setConfirmNewGameOpen(details.open);
-            }}
-          >
-            <Popover.Trigger asChild>
-              <button
-                type="button"
-                className={`round-icon-btn ${styles.compactRound}`}
-                disabled={loading}
-                aria-label="新开一局"
-                title="同玩法同难度新开一局"
-              >
-                <Shuffle size={14} />
-              </button>
-            </Popover.Trigger>
+          {!state.isDaily && (
+            <Popover.Root
+              open={isActive && confirmNewGameOpen}
+              lazyMount
+              unmountOnExit
+              positioning={{ placement: 'bottom-end', gutter: 10 }}
+              onOpenChange={(details) => {
+                // Skip confirmation when the puzzle is already finished; guard active games only.
+                if (details.open && state.status !== 'playing') {
+                  void startNewGame(displayedVariant, displayedDifficulty);
+                  return;
+                }
+                setConfirmNewGameOpen(details.open);
+              }}
+            >
+              <Popover.Trigger asChild>
+                <button
+                  type="button"
+                  className={`round-icon-btn ${styles.compactRound}`}
+                  disabled={loading}
+                  aria-label="新开一局"
+                  title="同玩法同难度新开一局"
+                >
+                  <Shuffle size={14} />
+                </button>
+              </Popover.Trigger>
 
-            <Portal>
-              <Popover.Positioner className={styles.headerPopoverPositioner}>
-                <Popover.Content className={styles.confirmPopover} aria-label="确认新开一局">
-                  <Popover.Arrow className={styles.headerPopoverArrow}>
-                    <Popover.ArrowTip className={styles.headerPopoverArrowTip} />
-                  </Popover.Arrow>
+              <Portal>
+                <Popover.Positioner className={styles.headerPopoverPositioner}>
+                  <Popover.Content className={styles.confirmPopover} aria-label="确认新开一局">
+                    <Popover.Arrow className={styles.headerPopoverArrow}>
+                      <Popover.ArrowTip className={styles.headerPopoverArrowTip} />
+                    </Popover.Arrow>
 
-                  <Popover.Description className={styles.confirmPopoverText}>
-                    放弃当前进度，新开一局？
-                  </Popover.Description>
+                    <Popover.Description className={styles.confirmPopoverText}>
+                      放弃当前进度，新开一局？
+                    </Popover.Description>
 
-                  <div className={styles.confirmPopoverActions}>
-                    <button
-                      type="button"
-                      className={styles.confirmCancelBtn}
-                      onClick={() => setConfirmNewGameOpen(false)}
-                    >
-                      取消
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.confirmOkBtn}
-                      onClick={() => {
-                        setConfirmNewGameOpen(false);
-                        void startNewGame(displayedVariant, displayedDifficulty);
-                      }}
-                    >
-                      确定
-                    </button>
-                  </div>
-                </Popover.Content>
-              </Popover.Positioner>
-            </Portal>
-          </Popover.Root>
+                    <div className={styles.confirmPopoverActions}>
+                      <button
+                        type="button"
+                        className={styles.confirmCancelBtn}
+                        onClick={() => setConfirmNewGameOpen(false)}
+                      >
+                        取消
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.confirmOkBtn}
+                        onClick={() => {
+                          setConfirmNewGameOpen(false);
+                          void startNewGame(displayedVariant, displayedDifficulty);
+                        }}
+                      >
+                        确定
+                      </button>
+                    </div>
+                  </Popover.Content>
+                </Popover.Positioner>
+              </Portal>
+            </Popover.Root>
+          )}
 
           {onToggleTheme && <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />}
         </div>

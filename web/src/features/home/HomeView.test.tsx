@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { saveGameSession } from '@/features/play/model/storage';
+import {
+  computeDailySeed,
+  getDailyFeaturedVariant,
+  todayDateString,
+} from '@/features/play/model/dailySeed';
+import { recordCompletion, saveGameSession } from '@/features/play/model/storage';
 import { HomeView } from './HomeView';
 
 describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
@@ -91,5 +96,99 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /新游戏/ }));
     expect(onOpenModes).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats an unfinished Daily Challenge as an active game and locks the entry once completed today', () => {
+    const today = todayDateString();
+    const dailyFeature = getDailyFeaturedVariant(today);
+    const dailySeed = computeDailySeed(today, dailyFeature.variant.kind, dailyFeature.difficulty);
+    const blankGrid = Array.from({ length: 81 }, () => 0);
+    const solvedGrid = Array.from({ length: 81 }, () => 1);
+    const regions =
+      dailyFeature.variant.kind === 'Jigsaw' ? Array.from({ length: 81 }, (_, i) => i % 9) : null;
+    const cages = dailyFeature.variant.kind === 'Killer' ? [{ cells: [0], sum: 1 }] : [];
+
+    saveGameSession({
+      version: 1,
+      puzzle: {
+        variant: dailyFeature.variant.kind,
+        difficulty: dailyFeature.difficulty,
+        seed: dailySeed,
+        givens: blankGrid,
+        solution: solvedGrid,
+        regions,
+        cages,
+        report: {
+          tier: dailyFeature.difficulty,
+          score: 50,
+          max_logic_tier: 2,
+          requires_search: false,
+          backtracks: 0,
+          search_nodes: 0,
+        },
+      },
+      values: blankGrid,
+      notes: blankGrid,
+      elapsedSeconds: 75,
+      mistakes: 0,
+      hintsUsed: 0,
+      isDaily: true,
+    });
+
+    const onLaunchPlay = vi.fn();
+    const { unmount } = render(
+      <HomeView
+        theme="light"
+        onToggleTheme={vi.fn()}
+        onLaunchPlay={onLaunchPlay}
+        onOpenModes={vi.fn()}
+        onOpenAcademy={vi.fn()}
+        onOpenRecords={vi.fn()}
+      />,
+    );
+
+    // Primary Resume CTA surfaces the unfinished Daily Challenge.
+    expect(screen.getByRole('button', { name: /继续游戏/ })).toHaveTextContent(/今日挑战/);
+    fireEvent.click(screen.getByRole('button', { name: /继续游戏/ }));
+    expect(onLaunchPlay).toHaveBeenLastCalledWith({
+      variant: dailyFeature.variant.kind,
+      difficulty: dailyFeature.difficulty,
+      seed: dailySeed,
+      isDaily: true,
+      resumeSaved: true,
+    });
+
+    // Clicking the 今日挑战 menu row also resumes the in-progress Daily Challenge.
+    const dailyRow = screen.getByRole('button', { name: /今日挑战.*进行中/ });
+    fireEvent.click(dailyRow);
+    expect(onLaunchPlay).toHaveBeenLastCalledWith({
+      variant: dailyFeature.variant.kind,
+      difficulty: dailyFeature.difficulty,
+      seed: dailySeed,
+      isDaily: true,
+      resumeSaved: true,
+    });
+
+    unmount();
+
+    // Once today's Daily Challenge is completed, the entry displays 已完成 and is disabled.
+    recordCompletion(dailyFeature.variant.kind, dailyFeature.difficulty, 120, {
+      isDaily: true,
+      dateStr: today,
+    });
+
+    render(
+      <HomeView
+        theme="light"
+        onToggleTheme={vi.fn()}
+        onLaunchPlay={onLaunchPlay}
+        onOpenModes={vi.fn()}
+        onOpenAcademy={vi.fn()}
+        onOpenRecords={vi.fn()}
+      />,
+    );
+
+    const completedDailyRow = screen.getByRole('button', { name: /今日挑战.*已完成/ });
+    expect(completedDailyRow).toBeDisabled();
   });
 });

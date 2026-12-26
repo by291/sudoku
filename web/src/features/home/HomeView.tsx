@@ -7,7 +7,7 @@
  */
 
 import { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import {
   computeDailySeed,
   formatClock,
@@ -15,7 +15,11 @@ import {
   getDailyFeaturedVariant,
   todayDateString,
 } from '@/features/play/model/dailySeed';
-import { loadPrimarySavedGame } from '@/features/play/model/storage';
+import {
+  loadDailyCompletedDates,
+  loadPrimarySavedGame,
+  loadSavedDailyGame,
+} from '@/features/play/model/storage';
 import { ThemeToggleButton, type ThemeMode } from '@/ui/ThemeToggleButton';
 import { ACADEMY_LESSON_COUNT } from '@/features/academy/constants';
 import { DIFFICULTY_META, VARIANT_LIST } from '@/lib/variants';
@@ -66,21 +70,35 @@ export function HomeView({
   const [activeCell, setActiveCell] = useState<number>(40);
 
   const [today] = useState(() => todayDateString());
-  const [primarySaved] = useState(() => loadPrimarySavedGame());
   const dailyFeature = getDailyFeaturedVariant(today);
+  const todayDailySeed = computeDailySeed(
+    today,
+    dailyFeature.variant.kind,
+    dailyFeature.difficulty,
+  );
+
+  const [dailyCompleted] = useState(() => loadDailyCompletedDates().has(today));
+  const [dailySaved] = useState(() =>
+    loadDailyCompletedDates().has(today) ? null : loadSavedDailyGame(todayDailySeed),
+  );
+  const [primarySaved] = useState(() => loadPrimarySavedGame(todayDailySeed));
 
   const savedVariantName = primarySaved
     ? (VARIANT_LIST.find((v) => v.kind === primarySaved.puzzle.variant)?.name ?? '')
     : '';
 
   const handleStartDaily = () => {
-    const seed = computeDailySeed(today, dailyFeature.variant.kind, dailyFeature.difficulty);
+    if (dailyCompleted) {
+      return;
+    }
+
+    // Always attempt to resume today's in-progress Daily Challenge rather than restarting from scratch.
     onLaunchPlay({
       variant: dailyFeature.variant.kind,
       difficulty: dailyFeature.difficulty,
-      seed,
+      seed: todayDailySeed,
       isDaily: true,
-      resumeSaved: false,
+      resumeSaved: true,
     });
   };
 
@@ -89,6 +107,7 @@ export function HomeView({
     onLaunchPlay({
       variant: primarySaved.puzzle.variant,
       difficulty: primarySaved.puzzle.difficulty,
+      ...(primarySaved.isDaily ? { seed: primarySaved.puzzle.seed, isDaily: true } : {}),
       resumeSaved: true,
     });
   };
@@ -126,8 +145,9 @@ export function HomeView({
                   <span className={styles.btnCopy}>
                     <span className={styles.btnMain}>继续游戏</span>
                     <span className={styles.btnSub}>
-                      {savedVariantName} · {DIFFICULTY_META[primarySaved.puzzle.difficulty].label} ·{' '}
-                      {formatClock(primarySaved.elapsedSeconds)}
+                      {primarySaved.isDaily
+                        ? `今日挑战 · ${savedVariantName} · ${formatClock(primarySaved.elapsedSeconds)}`
+                        : `${savedVariantName} · ${DIFFICULTY_META[primarySaved.puzzle.difficulty].label} · ${formatClock(primarySaved.elapsedSeconds)}`}
                     </span>
                   </span>
                   <ArrowRight size={17} />
@@ -162,16 +182,29 @@ export function HomeView({
             <button
               type="button"
               className={styles.linkRow}
-              onPointerEnter={onPrefetchPlay}
-              onFocus={onPrefetchPlay}
+              disabled={dailyCompleted}
+              onPointerEnter={dailyCompleted ? undefined : onPrefetchPlay}
+              onFocus={dailyCompleted ? undefined : onPrefetchPlay}
               onClick={handleStartDaily}
             >
               <span className={styles.linkLabel}>
                 今日挑战
-                <span className={styles.dailyDot} aria-hidden="true" />
+                {dailyCompleted ? (
+                  <Check size={14} className={styles.dailyCheck} aria-hidden="true" />
+                ) : (
+                  <span className={styles.dailyDot} aria-hidden="true" />
+                )}
               </span>
-              <span className={`${styles.linkMeta} ${styles.linkMetaGold}`}>
-                {formatShortDate(today)}
+              <span
+                className={`${styles.linkMeta} ${
+                  dailyCompleted ? styles.linkMetaJade : styles.linkMetaGold
+                }`}
+              >
+                {dailyCompleted
+                  ? '已完成'
+                  : dailySaved
+                    ? `进行中 · ${formatClock(dailySaved.elapsedSeconds)}`
+                    : formatShortDate(today)}
               </span>
             </button>
 

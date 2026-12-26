@@ -181,9 +181,14 @@
   border-bottom: none;
 }
 
-.linkRow:hover {
+.linkRow:hover:not(:disabled) {
   color: var(--ink-primary);
   padding-left: 12px;
+}
+
+.linkRow:disabled {
+  cursor: default;
+  opacity: 0.78;
 }
 
 .linkLabel {
@@ -199,6 +204,10 @@
   background: var(--accent-gold);
 }
 
+.dailyCheck {
+  color: var(--accent-jade);
+}
+
 .linkMeta {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -207,6 +216,11 @@
 
 .linkMetaGold {
   color: var(--accent-gold);
+  font-weight: 600;
+}
+
+.linkMetaJade {
+  color: var(--accent-jade);
   font-weight: 600;
 }
 

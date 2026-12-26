@@ -5,7 +5,7 @@
 
 import { VARIANT_LIST } from '@/lib/variants';
 import type { Difficulty, Puzzle, VariantKind } from '@/lib/types';
-import { todayDateString } from './dailySeed';
+import { computeDailySeed, getDailyFeaturedVariant, todayDateString } from './dailySeed';
 import {
   DateStringSchema,
   MatchRecordSchema,
@@ -15,6 +15,7 @@ import {
 } from './schemas';
 
 const SESSION_PREFIX = 'moge_sudoku_session_';
+const DAILY_SESSION_KEY = 'ninegrid_daily_session';
 const STATS_KEY = 'moge_sudoku_stats';
 const HISTORY_KEY = 'ninegrid_match_history';
 const DAILY_DATES_KEY = 'ninegrid_daily_dates';
@@ -29,6 +30,7 @@ export interface SavedSession {
   mistakes: number;
   hintsUsed: number;
   isDaily: boolean;
+  savedAt?: number;
 }
 
 export interface StatBucket {
@@ -57,16 +59,26 @@ export function statKey(variant: VariantKind, difficulty: Difficulty): string {
   return `${variant}:${difficulty}`;
 }
 
-/** Saves an in-progress session keyed by variant. */
+/**
+ * Saves an in-progress session.
+ *
+ * Daily Challenges use a dedicated storage slot (`DAILY_SESSION_KEY`) so they never overwrite
+ * or collide with a player's normal per-variant game session.
+ */
 export function saveGameSession(session: SavedSession): void {
   try {
-    localStorage.setItem(`${SESSION_PREFIX}${session.puzzle.variant}`, JSON.stringify(session));
+    const key = session.isDaily ? DAILY_SESSION_KEY : `${SESSION_PREFIX}${session.puzzle.variant}`;
+    const payload: SavedSession = {
+      ...session,
+      savedAt: session.savedAt ?? Date.now(),
+    };
+    localStorage.setItem(key, JSON.stringify(payload));
   } catch {
     // Ignore quota or privacy-mode storage errors.
   }
 }
 
-/** Loads a Zod-validated saved session for `variant`, returning `null` if missing or malformed. */
+/** Loads a Zod-validated normal saved session for `variant`, returning `null` if missing or malformed. */
 export function loadSavedGame(variant: VariantKind): SavedSession | null {
   try {
     const raw = localStorage.getItem(`${SESSION_PREFIX}${variant}`);
@@ -75,7 +87,7 @@ export function loadSavedGame(variant: VariantKind): SavedSession | null {
     }
 
     const parsed = SavedSessionSchema.safeParse(JSON.parse(raw));
-    if (!parsed.success || parsed.data.puzzle.variant !== variant) {
+    if (!parsed.success || parsed.data.puzzle.variant !== variant || parsed.data.isDaily) {
       return null;
     }
     return parsed.data as SavedSession;
@@ -84,7 +96,43 @@ export function loadSavedGame(variant: VariantKind): SavedSession | null {
   }
 }
 
-/** Loads all valid saved sessions keyed by variant. */
+/**
+ * Loads the Zod-validated in-progress Daily Challenge session.
+ *
+ * When `expectedSeed` is supplied, stale sessions from earlier calendar days are ignored.
+ */
+export function loadSavedDailyGame(expectedSeed?: number): SavedSession | null {
+  try {
+    const raw = localStorage.getItem(DAILY_SESSION_KEY);
+    if (!raw) {
+      return null;
+    }
+
+    const parsed = SavedSessionSchema.safeParse(JSON.parse(raw));
+    if (!parsed.success || !parsed.data.isDaily) {
+      return null;
+    }
+
+    if (expectedSeed !== undefined && parsed.data.puzzle.seed !== expectedSeed) {
+      return null;
+    }
+
+    return parsed.data as SavedSession;
+  } catch {
+    return null;
+  }
+}
+
+/** Removes the saved in-progress Daily Challenge session. */
+export function clearSavedDailyGame(): void {
+  try {
+    localStorage.removeItem(DAILY_SESSION_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+/** Loads all valid normal saved sessions keyed by variant. */
 export function loadAllSavedGames(): Map<VariantKind, SavedSession> {
   const map = new Map<VariantKind, SavedSession>();
   for (const v of VARIANT_LIST) {
@@ -96,11 +144,35 @@ export function loadAllSavedGames(): Map<VariantKind, SavedSession> {
   return map;
 }
 
-/** Returns the most progressed active session across all 5 variants, or `null` if none exists. */
-export function loadPrimarySavedGame(): SavedSession | null {
+/**
+ * Returns the most recently active unfinished session across all 5 variants and today's
+ * Daily Challenge (falling back to highest `elapsedSeconds` for legacy saves without `savedAt`).
+ */
+export function loadPrimarySavedGame(todayDailySeed?: number): SavedSession | null {
+  const candidates: SavedSession[] = Array.from(loadAllSavedGames().values());
+
+  const today = todayDateString();
+  const dailyFeature = getDailyFeaturedVariant(today);
+  const expectedDailySeed =
+    todayDailySeed ?? computeDailySeed(today, dailyFeature.variant.kind, dailyFeature.difficulty);
+
+  if (!loadDailyCompletedDates().has(today)) {
+    const dailySaved = loadSavedDailyGame(expectedDailySeed);
+    if (dailySaved) {
+      candidates.push(dailySaved);
+    }
+  }
+
   let best: SavedSession | null = null;
-  for (const session of loadAllSavedGames().values()) {
-    if (!best || session.elapsedSeconds > best.elapsedSeconds) {
+  for (const session of candidates) {
+    if (!best) {
+      best = session;
+      continue;
+    }
+
+    const bestTs = best.savedAt ?? 0;
+    const curTs = session.savedAt ?? 0;
+    if (curTs !== bestTs ? curTs > bestTs : session.elapsedSeconds > best.elapsedSeconds) {
       best = session;
     }
   }

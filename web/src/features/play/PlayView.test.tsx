@@ -343,4 +343,52 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
       expect(screen.queryByText('放弃当前进度，新开一局？')).not.toBeInTheDocument();
     });
   });
+
+  it('resumes an in-progress Daily Challenge instead of regenerating it and hides 新开一局', async () => {
+    const dailyPuzzle = makePuzzle('Classic', 9090, 7);
+    const savedValues = [...dailyPuzzle.givens];
+    savedValues[1] = 2;
+
+    saveGameSession({
+      version: 1,
+      puzzle: dailyPuzzle,
+      values: savedValues,
+      notes: Array.from({ length: 81 }, () => 0),
+      elapsedSeconds: 45,
+      mistakes: 1,
+      hintsUsed: 0,
+      isDaily: true,
+    });
+
+    const engine = {
+      generatePuzzle: vi.fn(),
+      getHint: vi.fn(),
+      solvePuzzle: vi.fn(),
+      prefetch: vi.fn(),
+      cancelPendingGeneration: vi.fn(),
+      dispose: vi.fn(),
+    } as unknown as EngineClient;
+
+    render(
+      <PlayView
+        launchIntent={{
+          variant: 'Classic',
+          difficulty: 'Easy',
+          seed: 9090,
+          isDaily: true,
+          resumeSaved: true,
+        }}
+        launchNonce={1}
+        isActive
+        onBackHome={vi.fn()}
+        engine={engine}
+      />,
+    );
+
+    expect(engine.generatePuzzle).not.toHaveBeenCalled();
+    expect(screen.getByTestId('cell-0')).toHaveTextContent('7');
+    expect(screen.getByTestId('cell-1')).toHaveTextContent('2');
+    expect(screen.getByText('今日挑战')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '新开一局' })).not.toBeInTheDocument();
+  });
 });
