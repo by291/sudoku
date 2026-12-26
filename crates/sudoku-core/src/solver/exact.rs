@@ -2,6 +2,7 @@
 //! and MRV (Minimum Remaining Values) backtracking search.
 
 use crate::model::{ALL_DIGITS_MASK, ConstraintSet, SeededRng, bit_to_digit, digit_bit};
+use crate::solver::killer_pruning::{CagePruningOutcome, evaluate_cage_pruning};
 
 /// Search-effort metrics captured during MRV backtracking for hybrid difficulty grading.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -80,107 +81,17 @@ impl SolverState {
         true
     }
 
-    /// Restricts candidates inside every Killer cage using precomputed valid sum-combination masks.
+    /// Restricts candidates inside every Killer cage using the shared arithmetic combo pruner.
     fn prune_killer_cages(&mut self, constraints: &ConstraintSet) -> bool {
         for cage in constraints.cages() {
-            let mut placed_sum = 0u8;
-            let mut placed_mask = 0u16;
-            let mut empty_cells = [0usize; 9];
-            let mut empty_count = 0usize;
-
-            for &cell in &cage.cells {
-                let val = self.board[cell];
-                if val != 0 {
-                    let bit = digit_bit(val);
-                    if (placed_mask & bit) != 0 {
-                        return false;
-                    }
-                    placed_mask |= bit;
-                    placed_sum = placed_sum.saturating_add(val);
-                } else {
-                    empty_cells[empty_count] = cell;
-                    empty_count += 1;
-                }
-            }
-
-            if placed_sum > cage.sum {
-                return false;
-            }
-
-            if empty_count == 0 {
-                if placed_sum != cage.sum {
-                    return false;
-                }
-                continue;
-            }
-
-            let rem_sum = cage.sum - placed_sum;
-            let combos = ConstraintSet::cage_combos(empty_count, rem_sum);
-            if combos.is_empty() {
-                return false;
-            }
-
-            let mut union_cands = 0u16;
-            for &c in &empty_cells[..empty_count] {
-                union_cands |= self.cands[c];
-            }
-
-            // Use exact asymmetric pair matching for 2 empty cells; sound union filtering for 3+ cells.
-            if empty_count == 2 {
-                let c0 = empty_cells[0];
-                let c1 = empty_cells[1];
-                let mut mask0 = 0u16;
-                let mut mask1 = 0u16;
-
-                for &combo in combos {
-                    if (combo & placed_mask) != 0 || (combo & union_cands) != combo {
-                        continue;
-                    }
-
-                    let low = combo.isolate_lowest_one();
-                    let high = combo ^ low;
-
-                    if (self.cands[c0] & low) != 0 && (self.cands[c1] & high) != 0 {
-                        mask0 |= low;
-                        mask1 |= high;
-                    }
-                    if (self.cands[c0] & high) != 0 && (self.cands[c1] & low) != 0 {
-                        mask0 |= high;
-                        mask1 |= low;
-                    }
-                }
-
-                self.cands[c0] &= mask0;
-                self.cands[c1] &= mask1;
-
-                if self.cands[c0] == 0 || self.cands[c1] == 0 {
-                    return false;
-                }
-            } else {
-                let mut allowed_union = 0u16;
-
-                'combo_loop: for &combo in combos {
-                    if (combo & placed_mask) != 0 || (combo & union_cands) != combo {
-                        continue;
-                    }
-
-                    for &c in &empty_cells[..empty_count] {
-                        if (self.cands[c] & combo) == 0 {
-                            continue 'combo_loop;
+            match evaluate_cage_pruning(&self.board, &self.cands, cage) {
+                CagePruningOutcome::Contradiction => return false,
+                CagePruningOutcome::Feasible { entries, len } => {
+                    for &(cell, allowed_mask) in &entries[..len] {
+                        self.cands[cell] &= allowed_mask;
+                        if self.cands[cell] == 0 {
+                            return false;
                         }
-                    }
-
-                    allowed_union |= combo;
-                }
-
-                if allowed_union == 0 {
-                    return false;
-                }
-
-                for &c in &empty_cells[..empty_count] {
-                    self.cands[c] &= allowed_union;
-                    if self.cands[c] == 0 {
-                        return false;
                     }
                 }
             }

@@ -1,6 +1,7 @@
-//! Exact bitmask MRV solver and staged L1–L3 logical deduction solver.
+//! Exact bitmask MRV solver, shared Killer cage pruning, and staged L1–L3 logical deduction solver.
 
 pub mod exact;
+pub(crate) mod killer_pruning;
 pub mod logic;
 
 pub use exact::{
