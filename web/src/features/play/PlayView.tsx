@@ -8,15 +8,19 @@
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import {
+  AlertCircle,
   ArrowLeft,
   Check,
+  CheckCircle2,
   Copy,
   HelpCircle,
+  Lightbulb,
   Pause,
   Play,
   Shuffle,
   Sparkles,
   Trophy,
+  X,
 } from 'lucide-react';
 import type { PlayLaunchIntent } from '@/features/home';
 import { VariantArtwork } from '@/ui/VariantArtwork';
@@ -30,7 +34,7 @@ import type { Difficulty, VariantKind } from '@/lib/types';
 import { ControlPanel } from './components/ControlPanel';
 import { formatClock, todayDateString } from './model/dailySeed';
 import { createInitialGameState, gameReducer } from './model/gameState';
-import { buildHintOverlay } from './model/hintFormatter';
+import { buildHintOverlay, formatCellCoord, formatLogicalHintSummary } from './model/hintFormatter';
 import { clearSavedGame, loadSavedGame, recordCompletion, saveGameSession } from './model/storage';
 import styles from './PlayView.module.css';
 
@@ -494,24 +498,73 @@ export function PlayView({
             canRedo={state.future.length > 0}
             disabled={loading || state.paused || state.status !== 'playing'}
             hintLoading={hintLoading}
-            activeHint={state.activeHint}
+            hintActive={Boolean(state.activeHint)}
             onInputDigit={(digit) => dispatch({ type: 'INPUT_DIGIT', digit })}
             onErase={() => dispatch({ type: 'ERASE_CELL' })}
             onUndo={() => dispatch({ type: 'UNDO' })}
             onRedo={() => dispatch({ type: 'REDO' })}
             onToggleNotes={() => dispatch({ type: 'TOGGLE_NOTES_MODE' })}
             onRequestHint={() => void handleRequestHint()}
-            onRevealHint={() => dispatch({ type: 'REVEAL_HINT' })}
-            onClearHint={() => dispatch({ type: 'CLEAR_HINT' })}
           />
         </div>
 
         {errorMsg && (
-          <div className={`${styles.hintBanner} ${styles.hintMistake} ${styles.bannerWidth}`}>
-            {errorMsg}
-          </div>
+          <div className={`${styles.errorBanner} ${styles.bannerWidth}`}>{errorMsg}</div>
         )}
       </main>
+
+      {isActive && !state.paused && state.activeHint && (
+        <output
+          className={`${styles.hintHud} ${
+            state.activeHint.detail.kind === 'MistakeFound' ? styles.hintHudMistake : ''
+          }`}
+        >
+          <span className={styles.hintHudIcon} aria-hidden="true">
+            {state.activeHint.detail.kind === 'MistakeFound' ? (
+              <AlertCircle size={16} />
+            ) : state.activeHint.detail.kind === 'AlreadySolved' ? (
+              <CheckCircle2 size={16} />
+            ) : (
+              <Lightbulb size={16} />
+            )}
+          </span>
+
+          <span className={styles.hintHudText}>
+            {state.activeHint.detail.kind === 'MistakeFound' && (
+              <>
+                <strong>{state.activeHint.detail.wrong_cells.length} 处错格</strong>已标红
+              </>
+            )}
+            {state.activeHint.detail.kind === 'AlreadySolved' && '盘面已完成'}
+            {state.activeHint.detail.kind === 'LogicalPlacement' &&
+              formatLogicalHintSummary(state.activeHint.detail)}
+            {state.activeHint.detail.kind === 'RevealCell' &&
+              `${formatCellCoord(state.activeHint.detail.target_cell)}可突破`}
+          </span>
+
+          <div className={styles.hintHudActions}>
+            {(state.activeHint.detail.kind === 'LogicalPlacement' ||
+              state.activeHint.detail.kind === 'RevealCell') && (
+              <button
+                type="button"
+                className={styles.hintApplyBtn}
+                onClick={() => dispatch({ type: 'REVEAL_HINT' })}
+              >
+                填入
+              </button>
+            )}
+            <button
+              type="button"
+              className={styles.hintCloseBtn}
+              aria-label="关闭提示"
+              title="关闭提示"
+              onClick={() => dispatch({ type: 'CLEAR_HINT' })}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </output>
+      )}
 
       <ModalDialog
         open={isActive && rulesOpen}

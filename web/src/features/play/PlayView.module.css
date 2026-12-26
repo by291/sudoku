@@ -177,6 +177,12 @@
   border-color: var(--accent-primary);
 }
 
+.toolBtnHint {
+  border-color: var(--accent-jade);
+  background: var(--accent-jade-soft);
+  color: var(--accent-jade);
+}
+
 .toolBtn:disabled {
   opacity: 0.42;
   cursor: not-allowed;
@@ -231,38 +237,119 @@
   margin-top: 4px;
 }
 
-/* Contextual hint banner anchored beneath the numpad so toolbar and keypad never shift */
+/* Bottom-centered Floating HUD Pill for hints (zero layout shift on toolbar & keypad) */
 
-.hintBanner {
-  padding: 13px 15px;
-  border-radius: 14px;
-  border: 1px solid var(--accent-jade);
-  background: var(--accent-jade-soft);
-  font-size: 13px;
-  line-height: 1.55;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+@keyframes hintHudEnter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 
-.hintFloating {
-  position: absolute;
-  top: calc(100% + 14px);
-  left: 0;
-  right: 0;
-  z-index: 4;
-  box-shadow: var(--shadow-card);
+.hintHud {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(20px, 3.2vh, 34px);
+  transform: translateX(-50%);
+  z-index: 30;
+  max-width: min(760px, calc(100vw - 32px));
+  padding: 8px 10px 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-board);
+  color: var(--ink-primary);
+  box-shadow:
+    0 12px 32px rgba(24, 28, 34, 0.14),
+    0 2px 6px rgba(24, 28, 34, 0.06);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  animation: hintHudEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.hintMistake {
+:global([data-theme='dark']) .hintHud {
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.52),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.hintHudMistake {
   border-color: var(--accent-crimson);
-  background: var(--accent-crimson-soft);
 }
 
-.ctaRow {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+.hintHudIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-jade);
+  flex-shrink: 0;
+}
+
+.hintHudMistake .hintHudIcon {
+  color: var(--accent-crimson);
+}
+
+.hintHudText {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-primary);
+}
+
+.hintHudActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.hintApplyBtn {
+  border: none;
+  border-radius: 999px;
+  background: var(--ink-primary);
+  color: var(--bg-board);
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: opacity 0.14s ease;
+}
+
+.hintApplyBtn:hover {
+  opacity: 0.88;
+}
+
+.hintCloseBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.hintCloseBtn:hover {
+  background: var(--bg-surface-alt);
+  color: var(--ink-primary);
+}
+
+.errorBanner {
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--accent-crimson);
+  background: var(--accent-crimson-soft);
+  color: var(--accent-crimson);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .bannerWidth {
@@ -322,8 +409,11 @@
     gap: 18px;
   }
 
-  .hintFloating {
-    position: static;
+  .hintHud {
+    border-radius: 16px;
+    padding: 10px 12px 10px 14px;
+    flex-wrap: wrap;
+    justify-content: space-between;
   }
 
   .numpad {

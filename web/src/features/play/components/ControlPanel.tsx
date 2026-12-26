@@ -1,11 +1,9 @@
 /**
- * Zen Play control column: static 5-action toolbar (Undo, Redo, Erase, Notes, Hint),
- * crisp 3×3 numeric keypad, and a zero-shift floating hint banner anchored beneath the keypad.
+ * Zen Play control column: static 5-action toolbar (Undo, Redo, Erase, Notes, Hint)
+ * paired with a crisp 3×3 numeric keypad.
  */
 
 import { Eraser, Lightbulb, Pencil, Redo2, Undo2 } from 'lucide-react';
-import type { ActiveHint } from '../model/gameState';
-import { formatCellCoord, formatLogicalHintSummary } from '../model/hintFormatter';
 import styles from '../PlayView.module.css';
 
 interface ControlPanelProps {
@@ -15,15 +13,13 @@ interface ControlPanelProps {
   canRedo: boolean;
   disabled: boolean;
   hintLoading: boolean;
-  activeHint: ActiveHint | null;
+  hintActive: boolean;
   onInputDigit: (digit: number) => void;
   onErase: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onToggleNotes: () => void;
   onRequestHint: () => void;
-  onRevealHint: () => void;
-  onClearHint: () => void;
 }
 
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
@@ -35,15 +31,13 @@ export function ControlPanel({
   canRedo,
   disabled,
   hintLoading,
-  activeHint,
+  hintActive,
   onInputDigit,
   onErase,
   onUndo,
   onRedo,
   onToggleNotes,
   onRequestHint,
-  onRevealHint,
-  onClearHint,
 }: ControlPanelProps) {
   const counts = Array.from({ length: 10 }, () => 0);
   for (const v of values) {
@@ -92,7 +86,7 @@ export function ControlPanel({
 
         <button
           type="button"
-          className={styles.toolBtn}
+          className={`${styles.toolBtn} ${hintActive ? styles.toolBtnHint : ''}`}
           disabled={disabled || hintLoading}
           onClick={onRequestHint}
         >
@@ -118,66 +112,6 @@ export function ControlPanel({
           );
         })}
       </div>
-
-      {activeHint && (
-        <output
-          className={`${styles.hintBanner} ${styles.hintFloating} ${
-            activeHint.detail.kind === 'MistakeFound' ? styles.hintMistake : ''
-          }`}
-        >
-          {activeHint.detail.kind === 'MistakeFound' && (
-            <>
-              <div>
-                <strong>{activeHint.detail.wrong_cells.length} 处错格</strong>已标红
-              </div>
-              <div className={styles.ctaRow}>
-                <button type="button" className="secondary-btn" onClick={onClearHint}>
-                  关闭
-                </button>
-              </div>
-            </>
-          )}
-
-          {activeHint.detail.kind === 'AlreadySolved' && (
-            <>
-              <div>已完成</div>
-              <div className={styles.ctaRow}>
-                <button type="button" className="secondary-btn" onClick={onClearHint}>
-                  关闭
-                </button>
-              </div>
-            </>
-          )}
-
-          {activeHint.detail.kind === 'LogicalPlacement' && (
-            <>
-              <div>{formatLogicalHintSummary(activeHint.detail)}</div>
-              <div className={styles.ctaRow}>
-                <button type="button" className="primary-btn" onClick={onRevealHint}>
-                  填入答案
-                </button>
-                <button type="button" className="secondary-btn" onClick={onClearHint}>
-                  关闭
-                </button>
-              </div>
-            </>
-          )}
-
-          {activeHint.detail.kind === 'RevealCell' && (
-            <>
-              <div>{formatCellCoord(activeHint.detail.target_cell)}可突破</div>
-              <div className={styles.ctaRow}>
-                <button type="button" className="primary-btn" onClick={onRevealHint}>
-                  填入答案
-                </button>
-                <button type="button" className="secondary-btn" onClick={onClearHint}>
-                  关闭
-                </button>
-              </div>
-            </>
-          )}
-        </output>
-      )}
     </div>
   );
 }
