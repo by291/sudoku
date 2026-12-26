@@ -14,3 +14,11 @@ web/src/services/engine/pkg/
 .superpowers/
 .DS_Store
 *.log
+
+# Android build outputs, IDE metadata, and generated Rust JNI libraries
+android/**/.gradle/
+android/.gradle/
+android/.idea/
+android/local.properties
+android/**/build/
+android/core/engine/src/main/jniLibs/
