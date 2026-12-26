@@ -238,3 +238,30 @@ export const ACADEMY_CATALOG: readonly LessonSummary[] = [
 
 /** Single source of truth for total Academy lesson count across Home, Records, and validation tests. */
 export const ACADEMY_LESSON_COUNT = ACADEMY_CATALOG.length;
+
+// Pre-indexed map enabling O(1) summary and prev/next resolution from URL `:lessonId` params.
+const CATALOG_INDEX_BY_ID = new Map<string, number>(
+  ACADEMY_CATALOG.map((summary, idx) => [summary.id, idx]),
+);
+
+/** Resolves a lightweight `LessonSummary` by URL identifier, or `null` when unknown. */
+export function findLessonSummary(id: string): LessonSummary | null {
+  const idx = CATALOG_INDEX_BY_ID.get(id);
+  return idx !== undefined ? ACADEMY_CATALOG[idx] : null;
+}
+
+/** Returns the previous and next lesson summaries in curriculum order for lesson navigation. */
+export function getAdjacentLessonSummaries(id: LessonId): {
+  prev: LessonSummary | null;
+  next: LessonSummary | null;
+} {
+  const idx = CATALOG_INDEX_BY_ID.get(id);
+  if (idx === undefined) {
+    return { prev: null, next: null };
+  }
+
+  return {
+    prev: idx > 0 ? ACADEMY_CATALOG[idx - 1] : null,
+    next: idx < ACADEMY_CATALOG.length - 1 ? ACADEMY_CATALOG[idx + 1] : null,
+  };
+}
