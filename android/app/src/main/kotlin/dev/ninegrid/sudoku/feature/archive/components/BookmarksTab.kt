@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -112,15 +113,16 @@ internal fun BookmarksTabContent(
                     )
                 }
 
-                // Editable note strip
+                // Editable note strip (>= 48dp touch height for accessible thumb tapping)
                 Row(
                     modifier =
                         Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(9.dp))
                             .background(colors.bgSurfaceAlt)
                             .clickable(role = Role.Button, onClickLabel = "编辑题目备注") { onEditNote(item) }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {

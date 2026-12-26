@@ -95,8 +95,8 @@ constructor(
             initialValue = ArchiveUiState()
         )
 
-    /** Formats an archive timestamp deterministically against the injected [Clock]. */
-    fun formatTimestamp(epochMillis: Long): String = DailySeed.formatRelativeTimestamp(epochMillis, clock)
+    /** Formats an archive timestamp deterministically against [clock], returning empty for unset epochs. */
+    fun formatTimestamp(epochMillis: Long): String = if (epochMillis <= 0L) "" else DailySeed.formatRelativeTimestamp(epochMillis, clock)
 
     fun setVariantFilter(variant: VariantKind?) {
         variantFilterFlow.value = variant

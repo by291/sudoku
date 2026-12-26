@@ -118,7 +118,7 @@ constructor(
                 }
 
             val idx = all.indexOfFirst { it.id == targetLessonId }
-            val lesson = all.getOrNull(idx) ?: all.firstOrNull()
+            val lesson = all.getOrNull(idx)
             val nextId = if (idx >= 0 && idx + 1 < all.size) all[idx + 1].id else null
 
             if (lesson == null) {

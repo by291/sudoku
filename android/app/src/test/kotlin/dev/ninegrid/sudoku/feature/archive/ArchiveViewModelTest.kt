@@ -1,5 +1,9 @@
 package dev.ninegrid.sudoku.feature.archive
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
 import dev.ninegrid.sudoku.core.model.BookmarkedPuzzle
 import dev.ninegrid.sudoku.core.model.DailySeed
 import dev.ninegrid.sudoku.core.model.Difficulty
@@ -12,7 +16,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -20,6 +26,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -101,25 +108,39 @@ class ArchiveViewModelTest {
     }
 
     @Test
-    fun `bookmark mutations run on persistenceScope and survive ViewModel teardown`() = runTest(mainDispatcher) {
+    fun `bookmark mutations run on persistenceScope and survive ViewModelStore clear cancelling viewModelScope`() = runTest(mainDispatcher) {
         val fixtures = InMemoryDataFixtures()
         val appScope = CoroutineScope(SupervisorJob() + mainDispatcher)
-        val vm = ArchiveViewModel(fixtures.recordsRepo, appScope, fixtures.clock)
+        val store = ViewModelStore()
+        try {
+            val factory =
+                object : ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T = ArchiveViewModel(
+                        fixtures.recordsRepo,
+                        appScope,
+                        fixtures.clock
+                    ) as T
+                }
+            val vm = ViewModelProvider(store, factory)[ArchiveViewModel::class.java]
 
-        vm.toggleBookmark(VariantKind.Classic, Difficulty.Medium, 4242L)
-        // Clear the ViewModel immediately before the coroutine executes.
-        val onCleared = androidx.lifecycle.ViewModel::class.java.getDeclaredMethod("onCleared")
-        onCleared.isAccessible = true
-        onCleared.invoke(vm)
-        runCurrent()
+            vm.toggleBookmark(VariantKind.Classic, Difficulty.Medium, 4242L)
+            // Clearing ViewModelStore genuinely cancels viewModelScope before the queued coroutine runs.
+            store.clear()
+            assertFalse("Expected ViewModelStore.clear() to cancel viewModelScope", vm.viewModelScope.isActive)
 
-        val saved = fixtures.recordsRepo.observeBookmarks().first()
-        assertEquals(1, saved.size)
-        assertEquals(4242L, saved.single().seed)
+            runCurrent()
+
+            val saved = fixtures.recordsRepo.observeBookmarks().first()
+            assertEquals(1, saved.size)
+            assertEquals(4242L, saved.single().seed)
+        } finally {
+            appScope.cancel()
+        }
     }
 
     @Test
-    fun `formatTimestamp delegates deterministically to DailySeed formatRelativeTimestamp`() = runTest(mainDispatcher) {
+    fun `formatTimestamp delegates deterministically and returns empty string for non-positive epochs`() = runTest(mainDispatcher) {
         val fixedClock = MutableClock(Instant.parse("2026-12-26T12:00:00Z"))
         val fixtures = InMemoryDataFixtures(clock = fixedClock)
         val vm = ArchiveViewModel(fixtures.recordsRepo, backgroundScope, fixedClock)
@@ -129,5 +150,7 @@ class ArchiveViewModelTest {
             DailySeed.formatRelativeTimestamp(epoch, fixedClock),
             vm.formatTimestamp(epoch)
         )
+        assertEquals("", vm.formatTimestamp(0L))
+        assertEquals("", vm.formatTimestamp(-1L))
     }
 }

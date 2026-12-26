@@ -166,6 +166,17 @@ fun AcademyCatalogScreen(
                         )
                     }
 
+                    uiState.allLessons.isEmpty() -> {
+                        NineGridEmptyState(
+                            icon = painterResource(NineGridIcons.Lightbulb),
+                            title = "暂无可用课程",
+                            subtitle = "未能读取到技巧课程内容，请重试加载。",
+                            actionLabel = "重新加载",
+                            onAction = viewModel::retry,
+                            modifier = Modifier.padding(20.dp)
+                        )
+                    }
+
                     uiState.filteredLessons.isEmpty() -> {
                         NineGridEmptyState(
                             icon = painterResource(NineGridIcons.Lightbulb),

@@ -112,16 +112,20 @@ class AcademyRepositoryAndDrillTest {
     }
 
     @Test
-    fun `demo snapshot for beginner lesson with showAllCandidates false only shows highlighted candidates`() = runTest(mainDispatcher) {
+    fun `demo snapshot for beginner lesson with showAllCandidates false only shows highlighted candidates on empty cells`() = runTest(mainDispatcher) {
         val raw = resolveSharedLessonsFile().readText(Charsets.UTF_8)
         val lessons = AcademyCurriculumParser.parseLessons(raw)
         val targetLesson =
             lessons.first { lesson ->
                 !lesson.showAllCandidates &&
-                    lesson.steps.any { it.highlightCandidates.isNotEmpty() || it.eliminations.isNotEmpty() }
+                    lesson.steps.any { step ->
+                        step.placement == null && (step.highlightCandidates.isNotEmpty() || step.eliminations.isNotEmpty())
+                    }
             }
         val targetStepIndex =
-            targetLesson.steps.indexOfFirst { it.highlightCandidates.isNotEmpty() || it.eliminations.isNotEmpty() }
+            targetLesson.steps.indexOfFirst { step ->
+                step.placement == null && (step.highlightCandidates.isNotEmpty() || step.eliminations.isNotEmpty())
+            }
 
         val progressRepo = AcademyProgressRepository(FakeLessonProgressDao(), MutableClock())
         val vm =
@@ -137,22 +141,56 @@ class AcademyRepositoryAndDrillTest {
 
         repeat(targetStepIndex) { vm.nextStep() }
         val step = targetLesson.steps[targetStepIndex]
-        val expectedCells =
-            (step.highlightCandidates.map { it.cell } + step.eliminations.map { it.cell }).toSet()
+        val expectedMaskByCell = IntArray(81)
+        for (hc in step.highlightCandidates) {
+            expectedMaskByCell[hc.cell] = expectedMaskByCell[hc.cell] or (1 shl (hc.digit - 1))
+        }
+        for (elim in step.eliminations) {
+            expectedMaskByCell[elim.cell] = expectedMaskByCell[elim.cell] or (1 shl (elim.digit - 1))
+        }
 
         val values = vm.uiState.value.board.values
         val notes = vm.uiState.value.board.notes
+        var verifiedHighlightedEmptyCell = 0
         for (cell in 0 until 81) {
-            if (cell !in expectedCells || values[cell] != 0) {
+            if (expectedMaskByCell[cell] == 0 || values[cell] != 0) {
                 assertEquals(
                     "Beginner lesson ${targetLesson.id} step $targetStepIndex leaked candidate mask into cell $cell",
                     0,
                     notes[cell]
                 )
             } else {
-                assertTrue("Highlighted empty cell $cell must display its candidate bits", notes[cell] != 0)
+                assertEquals(
+                    "Highlighted empty cell $cell must display strictly its highlighted candidate bits",
+                    expectedMaskByCell[cell],
+                    notes[cell]
+                )
+                verifiedHighlightedEmptyCell += 1
             }
         }
+        assertTrue("Expected at least one highlighted empty cell to be verified", verifiedHighlightedEmptyCell > 0)
+    }
+
+    @Test
+    fun `missing lessonId surfaces errorMessage instead of silently falling back to lesson 1`() = runTest(mainDispatcher) {
+        val raw = resolveSharedLessonsFile().readText(Charsets.UTF_8)
+        val lessons = AcademyCurriculumParser.parseLessons(raw)
+        val progressRepo = AcademyProgressRepository(FakeLessonProgressDao(), MutableClock())
+
+        val vm =
+            LessonDetailViewModel(
+                lessonId = "non-existent-lesson-id",
+                curriculumSource = object : AcademyCurriculumSource {
+                    override suspend fun loadLessons(): List<TechniqueLesson> = lessons
+                },
+                academyProgressRepository = progressRepo,
+                persistenceScope = backgroundScope
+            )
+        runCurrent()
+
+        assertFalse(vm.uiState.value.loading)
+        assertEquals(null, vm.uiState.value.lesson)
+        assertTrue(vm.uiState.value.errorMessage != null)
     }
 
     @Test
