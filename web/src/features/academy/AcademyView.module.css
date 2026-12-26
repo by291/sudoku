@@ -101,6 +101,18 @@
   display: none;
 }
 
+.lessonStatus {
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
 .lessonHeading {
   margin: 0;
   font-family: var(--font-serif);

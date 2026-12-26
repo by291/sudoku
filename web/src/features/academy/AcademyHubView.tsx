@@ -1,15 +1,16 @@
 /**
  * Techniques Academy Curriculum Hub (`#/academy`).
  *
- * Uses `SubpageLayout`, `SegmentedControl` (valid `radiogroup` tier filtering), `Progress`
- * (accessible `progressbar`), and `useRecordsStore` for reactive mastery progress across all
- * 23 solver-verified techniques.
+ * Uses `ACADEMY_CATALOG` (~2 kB static metadata, zero 81-cell board payloads) together with
+ * `SubpageLayout`, `SegmentedControl` (valid `radiogroup` tier filtering), `Progress`
+ * (accessible `progressbar`), and `useRecordsStore`. Speculatively preloads both
+ * `LessonDetailView` and the hovered/focused lesson's tier chunk for instant navigation.
  */
 
 import { useState } from 'react';
 import { clsx } from 'clsx';
 import { CheckCircle2 } from 'lucide-react';
-import { ROUTES, useSmoothNavigate } from '@/app/routes';
+import { ROUTES, preloadLessonDetailView, useSmoothNavigate } from '@/app/routes';
 import { getVariantMeta } from '@/lib/variants';
 import { useRecordsStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
@@ -18,7 +19,8 @@ import { Progress } from '@/ui/Progress';
 import { SegmentedControl, type SegmentedOption } from '@/ui/SegmentedControl';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { TechniqueMotifIcon } from './components/TechniqueMotifIcon';
-import { ACADEMY_LESSONS } from './data';
+import { ACADEMY_CATALOG, ACADEMY_LESSON_COUNT } from './data/catalog';
+import { preloadLessonTier } from './data/loader';
 import { LESSON_TIER_META, LESSON_TIER_ORDER, type LessonTier } from './data/types';
 import styles from './AcademyView.module.css';
 
@@ -31,6 +33,11 @@ const TIER_FILTER_OPTIONS: readonly SegmentedOption<TierFilter>[] = [
     label: LESSON_TIER_META[tier].shortLabel,
   })),
 ];
+
+function warmLesson(tier: LessonTier): void {
+  void preloadLessonDetailView();
+  preloadLessonTier(tier);
+}
 
 export function AcademyHubView() {
   const navigateSmooth = useSmoothNavigate();
@@ -48,14 +55,14 @@ export function AcademyHubView() {
       headerLeft={
         <div className={styles.progressInline}>
           <span className={styles.progressCount}>
-            {completedSet.size} / {ACADEMY_LESSONS.length}
+            {completedSet.size} / {ACADEMY_LESSON_COUNT}
           </span>
           <Progress
             variant="linear"
             value={completedSet.size}
-            max={ACADEMY_LESSONS.length}
+            max={ACADEMY_LESSON_COUNT}
             tone="jade"
-            ariaLabel={`已完成 ${completedSet.size} / ${ACADEMY_LESSONS.length}`}
+            ariaLabel={`已完成 ${completedSet.size} / ${ACADEMY_LESSON_COUNT}`}
           />
         </div>
       }
@@ -70,7 +77,7 @@ export function AcademyHubView() {
       }
     >
       {visibleTiers.map((tier) => {
-        const lessons = ACADEMY_LESSONS.filter((l) => l.tier === tier);
+        const lessons = ACADEMY_CATALOG.filter((l) => l.tier === tier);
         if (lessons.length === 0) {
           return null;
         }
@@ -91,6 +98,8 @@ export function AcademyHubView() {
                       cardVariants({ padding: 'none', radius: 'md', interactive: true }),
                       styles.lessonCard,
                     )}
+                    onPointerEnter={() => warmLesson(lesson.tier)}
+                    onFocus={() => warmLesson(lesson.tier)}
                     onClick={() => navigateSmooth(ROUTES.lesson(lesson.id))}
                   >
                     <TechniqueMotifIcon lessonId={lesson.id} />
