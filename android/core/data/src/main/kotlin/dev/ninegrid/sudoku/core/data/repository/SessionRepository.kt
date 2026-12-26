@@ -183,6 +183,11 @@ class SessionRepository(
         sessionDao.upsert(entity)
     }
 
+    /** Evicts the cached encoded puzzle JSON for [slotKey] after external slot deletion (e.g. victory settlement). */
+    fun evictEncodedPuzzleCache(slotKey: String) {
+        encodedPuzzleCache.remove(slotKey)
+    }
+
     /** Deletes the normal-mode saved slot for [variant]. */
     suspend fun clearVariantSession(variant: VariantKind) {
         val key = SavedSession.variantSlotKey(variant)
