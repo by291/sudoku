@@ -6,7 +6,7 @@
  * board edits and `zundo` undo/redo history stay preserved in memory.
  */
 
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { ROUTES, useSmoothNavigate } from '@/app/routes';
 import { areAllEmptyCellsNoted } from '@/lib/boardOperations';
 import { computeConflicts } from '@/lib/conflicts';
@@ -20,11 +20,15 @@ import { SudokuBoard } from '@/ui/SudokuBoard';
 import { ControlPanel } from './components/ControlPanel';
 import { HintHud } from './components/HintHud';
 import { PlayHeaderLeft, PlayHeaderRight } from './components/PlayHeader';
-import { VictoryDialog } from './components/VictoryDialog';
 import { usePlayHotkeys } from './hooks/usePlayHotkeys';
 import { usePlayLifecycle } from './hooks/usePlayLifecycle';
 import { buildHintOverlay } from './model/hintFormatter';
 import styles from './PlayView.module.css';
+
+// Lazy-load VictoryDialog so `@ark-ui/react/dialog` and focus-trap stay out of the initial Play chunk.
+const LazyVictoryDialog = lazy(() =>
+  import('./components/VictoryDialog').then((m) => ({ default: m.VictoryDialog })),
+);
 
 const EMPTY_GRID: readonly number[] = Array.from({ length: 81 }, () => 0);
 const EMPTY_CAGES: readonly Cage[] = [];
@@ -253,18 +257,22 @@ export function PlayView({ engine = sharedEngineClient }: PlayViewProps) {
         )}
       </SubpageLayout>
 
-      <VictoryDialog
-        open={status === 'won' && Boolean(puzzle)}
-        variantName={activeVariantMeta.name}
-        difficulty={puzzle?.difficulty ?? displayedDifficulty}
-        isDaily={isDaily}
-        mistakes={mistakes}
-        hintsUsed={hintsUsed}
-        isBookmarked={isBookmarked}
-        onToggleBookmark={handleToggleBookmark}
-        onPlayAgain={handleStartNormalRematch}
-        onBackHome={() => navigateSmooth(ROUTES.home)}
-      />
+      {status === 'won' && puzzle && (
+        <Suspense fallback={null}>
+          <LazyVictoryDialog
+            open
+            variantName={activeVariantMeta.name}
+            difficulty={puzzle.difficulty}
+            isDaily={isDaily}
+            mistakes={mistakes}
+            hintsUsed={hintsUsed}
+            isBookmarked={isBookmarked}
+            onToggleBookmark={handleToggleBookmark}
+            onPlayAgain={handleStartNormalRematch}
+            onBackHome={() => navigateSmooth(ROUTES.home)}
+          />
+        </Suspense>
+      )}
     </>
   );
 }
