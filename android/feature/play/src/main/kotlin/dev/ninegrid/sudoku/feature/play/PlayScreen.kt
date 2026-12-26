@@ -211,9 +211,9 @@ fun PlayScreen(
                                 Box(
                                     modifier = Modifier
                                         .matchParentSize()
-                                        .clip(RoundedCornerShape(14.dp))
+                                        .clip(RoundedCornerShape(8.dp))
                                         .background(colors.bgSurface.copy(alpha = 0.92f))
-                                        .border(1.dp, colors.borderSubtle, RoundedCornerShape(14.dp))
+                                        .border(1.dp, colors.borderSubtle, RoundedCornerShape(8.dp))
                                         .clickable(onClick = viewModel::onTogglePause),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -302,22 +302,28 @@ fun PlayScreen(
                                 )
                             }
                         } else {
+                            // Keep board and controls grouped as one cohesive unit with balanced breathing room
                             Column(
                                 modifier = Modifier.fillMaxSize(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.SpaceBetween,
                             ) {
+                                Spacer(modifier = Modifier.weight(0.45f))
+
                                 boardBlock(
                                     Modifier
                                         .fillMaxWidth()
                                         .widthIn(max = 460.dp),
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
+
+                                Spacer(modifier = Modifier.height(22.dp))
+
                                 controlsBlock(
                                     Modifier
                                         .fillMaxWidth()
                                         .padding(bottom = 8.dp),
                                 )
+
+                                Spacer(modifier = Modifier.weight(0.55f))
                             }
                         }
                     }

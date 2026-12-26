@@ -1,6 +1,7 @@
 package dev.ninegrid.sudoku.core.ui.board
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -120,7 +121,8 @@ fun SudokuBoard(
     }
 
     val valuesArray = remember(values) { IntArray(81) { values.getOrElse(it) { 0 } } }
-    val boardShape = RoundedCornerShape(if (readOnly) 10.dp else 14.dp)
+    val boardShape = RoundedCornerShape(if (readOnly) 6.dp else 8.dp)
+    val outerBorderWidth = if (readOnly) 1.5.dp else 2.2.dp
 
     val a11yDescription = remember(variant, selectedCell, values, conflicts, readOnly) {
         if (readOnly) {
@@ -193,6 +195,7 @@ fun SudokuBoard(
             .aspectRatio(1f)
             .shadow(elevation = if (readOnly) 2.dp else 6.dp, shape = boardShape, clip = false)
             .clip(boardShape)
+            .border(width = outerBorderWidth, color = colors.gridThick, shape = boardShape)
             .semantics { contentDescription = a11yDescription }
             .then(touchModifier),
     ) {
@@ -226,7 +229,7 @@ fun SudokuBoard(
                 readOnly = readOnly,
             )
 
-            // Layer 4: Thin cell grid + thick 3×3 or Jigsaw region borders + outer frame.
+            // Layer 4: Thin cell grid + thick 3×3 or Jigsaw region borders (outer frame drawn via Modifier.border).
             drawGridLines(
                 variant = variant,
                 jigsawEdges = jigsawEdges,
@@ -425,16 +428,6 @@ private fun DrawScope.drawGridLines(
             drawLine(colors.gridThick, Offset(0f, pos), Offset(boardPx, pos), strokeWidth = thickWidth)
         }
     }
-
-    // Crisp outer border
-    val outerWidth = thickWidth * 1.1f
-    val half = outerWidth / 2f
-    drawRect(
-        color = colors.gridThick,
-        topLeft = Offset(half, half),
-        size = Size(boardPx - outerWidth, boardPx - outerWidth),
-        style = Stroke(width = outerWidth),
-    )
 }
 
 private fun DrawScope.drawKillerCages(
