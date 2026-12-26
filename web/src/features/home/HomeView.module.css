@@ -3,14 +3,16 @@
  */
 
 .page {
+  --page-max-width: 1140px;
+  --page-gutter: clamp(20px, 3.5vw, 40px);
+  --header-pad-top: clamp(20px, 3vh, 32px);
   position: relative;
-  height: 100dvh;
-  flex: 1;
-  min-height: 0;
+  min-height: 100vh;
   width: 100%;
+  padding-top: calc(var(--header-pad-top) + 52px);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-x: hidden;
 }
 
 .deskGrid {
@@ -30,36 +32,36 @@
   pointer-events: none;
 }
 
+/* Fixed at the exact same 1140px viewport coordinate as all subpage theme toggles */
 .cornerBar {
-  flex-shrink: 0;
-  position: relative;
-  z-index: 10;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
   width: 100%;
-  max-width: 1140px;
-  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding: clamp(20px, 3vh, 32px) clamp(20px, 3.5vw, 40px) 16px;
+  padding: var(--header-pad-top)
+    max(var(--page-gutter), calc((100% - var(--page-max-width)) / 2 + var(--page-gutter))) 16px;
+  pointer-events: none;
+}
+
+.cornerBar > * {
+  pointer-events: auto;
 }
 
 .stage {
   position: relative;
   z-index: 10;
   flex: 1;
-  min-height: 0;
   width: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior-y: contain;
-  padding: 0
-    max(
-      clamp(24px, 4vw, 64px),
-      calc((100% - clamp(900px, 68vw, 1140px)) / 2 + clamp(24px, 4vw, 64px))
-    )
-    clamp(48px, 7vh, 84px);
+  max-width: clamp(900px, 68vw, 1140px);
+  margin: 0 auto;
+  padding: 0 clamp(24px, 4vw, 64px) clamp(48px, 7vh, 84px);
   display: flex;
-  align-items: safe center;
+  align-items: center;
   justify-content: space-between;
   gap: clamp(40px, 6vw, 96px);
 }
@@ -322,7 +324,7 @@
 @media (max-width: 820px) {
   .stage {
     flex-direction: column;
-    justify-content: safe center;
+    justify-content: center;
     gap: 32px;
     padding-top: 20px;
     padding-bottom: 48px;
