@@ -26,13 +26,15 @@ object EngineModule {
     fun provideSudokuEngine(): SudokuEngine {
         val generationLane = Dispatchers.Default.limitedParallelism(2)
         val hintLane = Dispatchers.Default.limitedParallelism(1)
-        val prefetchScope = CoroutineScope(SupervisorJob() + generationLane)
+        val prefetchLane = Dispatchers.Default.limitedParallelism(1)
+        val prefetchScope = CoroutineScope(SupervisorJob() + prefetchLane)
 
         return RustSudokuEngine(
             invoker = NativeSudokuBridge,
             generationDispatcher = generationLane,
             hintDispatcher = hintLane,
             prefetchScope = prefetchScope,
+            prefetchDispatcher = prefetchLane,
         )
     }
 }

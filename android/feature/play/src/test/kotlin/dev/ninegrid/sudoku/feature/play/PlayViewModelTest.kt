@@ -170,7 +170,64 @@ class PlayViewModelTest {
         runCurrent()
     }
 
-    private fun createHarness(scope: kotlinx.coroutines.CoroutineScope): TestHarness {
+    @Test
+    fun `initializeIfNeeded preserves in-progress game across configuration recreation`() = runTest(mainDispatcher) {
+        val harness = createHarness(backgroundScope)
+        val intent = PlayLaunchIntent(VariantKind.Classic, Difficulty.Easy, seed = 12345L, resumeSaved = false)
+
+        harness.viewModel.initializeIfNeeded(intent)
+        runCurrent()
+        harness.viewModel.onToggleNotesMode()
+        harness.viewModel.onInputDigit(5)
+        runCurrent()
+        val notesBeforeRotate = harness.viewModel.uiState.value.game.notes[0]
+
+        // Simulated Activity rotation re-enters composition and calls initializeIfNeeded again.
+        harness.viewModel.initializeIfNeeded(intent)
+        runCurrent()
+
+        assertEquals(notesBeforeRotate, harness.viewModel.uiState.value.game.notes[0])
+        assertTrue(harness.recordsRepo.observeHistory().first().isEmpty())
+
+        harness.viewModel.onAppBackgrounded()
+        runCurrent()
+    }
+
+    @Test
+    fun `failed launch stops previous clock loop`() = runTest(mainDispatcher) {
+        val failingEngine = object : SudokuEngine {
+            var failNext = false
+            override suspend fun generatePuzzle(variant: VariantKind, difficulty: Difficulty, seed: Long?): EngineResult<Puzzle> {
+                return if (failNext) EngineResult.Error("synthetic fail") else EngineResult.Success(oneMovePuzzle(seed ?: 1L))
+            }
+            override suspend fun getHint(puzzle: Puzzle, currentBoard: List<Int>): EngineResult<Hint> = EngineResult.Error("unused")
+            override suspend fun solvePuzzle(variant: VariantKind, board: List<Int>, regions: List<Int>?, cages: List<Cage>): EngineResult<SolveResult> = EngineResult.Error("unused")
+            override suspend fun getDailyChallengeInfo(date: LocalDate): DailyChallengeInfo = DailySeed.dailyInfo(DailySeed.formatDate(date))
+            override fun prefetch(variant: VariantKind, difficulty: Difficulty) = Unit
+            override fun cancelPendingGeneration() = Unit
+        }
+        val harness = createHarness(backgroundScope, engineOverride = failingEngine)
+
+        harness.viewModel.launch(PlayLaunchIntent(VariantKind.Classic, Difficulty.Easy, seed = 1L))
+        runCurrent()
+        advanceTimeBy(3_100L)
+        runCurrent()
+        assertEquals(3, harness.viewModel.uiState.value.game.elapsedSeconds)
+
+        failingEngine.failNext = true
+        harness.viewModel.launch(PlayLaunchIntent(VariantKind.Killer, Difficulty.Expert, seed = 2L))
+        runCurrent()
+        advanceTimeBy(5_000L)
+        runCurrent()
+
+        // Elapsed seconds must stay frozen because prior timer loop was cancelled at launch start.
+        assertEquals(3, harness.viewModel.uiState.value.game.elapsedSeconds)
+    }
+
+    private fun createHarness(
+        scope: kotlinx.coroutines.CoroutineScope,
+        engineOverride: SudokuEngine? = null,
+    ): TestHarness {
         val sessionDao = CountingSessionDao()
         val matchDao = InMemMatchDao()
         val bookmarkDao = InMemBookmarkDao()
@@ -186,13 +243,14 @@ class PlayViewModelTest {
             produceFile = { File(tempFolder.newFolder("play_ds_${System.nanoTime()}"), "prefs.preferences_pb") },
         )
         val prefs = UserPreferencesDataSource(dataStore)
-        val engine = FakeSudokuEngine(oneMovePuzzle())
+        val engine = engineOverride ?: FakeSudokuEngine(oneMovePuzzle())
 
         val vm = PlayViewModel(
             engine = engine,
             sessionRepository = sessionRepo,
             recordsRepository = recordsRepo,
             preferencesDataSource = prefs,
+            persistenceScope = scope,
         )
         return TestHarness(vm, sessionDao, sessionRepo, recordsRepo)
     }

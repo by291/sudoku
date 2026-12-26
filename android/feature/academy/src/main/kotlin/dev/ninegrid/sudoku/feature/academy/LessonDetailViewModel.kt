@@ -3,6 +3,7 @@ package dev.ninegrid.sudoku.feature.academy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.ninegrid.sudoku.core.data.di.ApplicationScope
 import dev.ninegrid.sudoku.core.data.repository.AcademyProgressRepository
 import dev.ninegrid.sudoku.core.model.BoardGeometry
 import dev.ninegrid.sudoku.core.model.BoardOverlaySpec
@@ -12,6 +13,7 @@ import dev.ninegrid.sudoku.core.model.CellDigitTarget
 import dev.ninegrid.sudoku.core.model.DrillMode
 import dev.ninegrid.sudoku.core.model.TechniqueLesson
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -58,12 +60,14 @@ data class LessonDetailUiState(
 class LessonDetailViewModel @Inject constructor(
     private val curriculumSource: AcademyCurriculumSource,
     private val academyProgressRepository: AcademyProgressRepository,
+    @param:ApplicationScope private val persistenceScope: CoroutineScope,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LessonDetailUiState())
     val uiState: StateFlow<LessonDetailUiState> = _uiState.asStateFlow()
 
     private var completedIds: Set<String> = emptySet()
+    private var loadedLessonId: String? = null
 
     init {
         viewModelScope.launch {
@@ -77,8 +81,11 @@ class LessonDetailViewModel @Inject constructor(
         }
     }
 
-    /** Loads the lesson matching [lessonId] and resets demo/drill state cleanly. */
+    /** Loads the lesson matching [lessonId], preserving demo/drill progress if already loaded. */
     fun loadLesson(lessonId: String) {
+        if (loadedLessonId == lessonId && _uiState.value.lesson != null) return
+        loadedLessonId = lessonId
+
         viewModelScope.launch {
             val all = curriculumSource.loadLessons()
             val idx = all.indexOfFirst { it.id == lessonId }
@@ -191,7 +198,7 @@ class LessonDetailViewModel @Inject constructor(
                     board = buildDrillSnapshot(lesson, solved = true, winningHit = matched),
                 )
             }
-            viewModelScope.launch {
+            persistenceScope.launch {
                 academyProgressRepository.markLessonCompleted(lesson.id)
             }
             return true

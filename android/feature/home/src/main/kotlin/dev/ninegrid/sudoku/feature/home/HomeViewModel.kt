@@ -62,9 +62,15 @@ class HomeViewModel @Inject constructor(
     private val sessionSlice = combine(
         sessionRepository.observePrimarySession(todayDate),
         sessionRepository.observeByVariant(),
+        sessionRepository.observeTodayDailySession(todayDate),
         recordsRepository.observeDailyCompletedDates(),
-    ) { primary, byVariant, dailyDates ->
-        Triple(primary, byVariant, todayDate in dailyDates)
+    ) { primary, byVariant, dailySession, dailyDates ->
+        SessionSlice(
+            primary = primary,
+            byVariant = byVariant,
+            hasDailyInProgress = dailySession != null,
+            dailyCompleted = todayDate in dailyDates,
+        )
     }
 
     private val archiveSlice = combine(
@@ -85,7 +91,7 @@ class HomeViewModel @Inject constructor(
         sessionSlice,
         archiveSlice,
         preferencesDataSource.preferencesFlow,
-    ) { (primary, byVariant, dailyDone), archive, prefs ->
+    ) { session, archive, prefs ->
         val conquered = archive.stats.values.count { it.completedCount > 0 }
         val fastest = archive.stats.values
             .filter { it.completedCount > 0 }
@@ -94,10 +100,10 @@ class HomeViewModel @Inject constructor(
 
         HomeUiState(
             todayInfo = todayInfo,
-            dailyCompleted = dailyDone,
-            hasDailyInProgress = !dailyDone && primary?.isDaily == true,
-            primarySession = primary,
-            sessionsByVariant = byVariant,
+            dailyCompleted = session.dailyCompleted,
+            hasDailyInProgress = !session.dailyCompleted && session.hasDailyInProgress,
+            primarySession = session.primary,
+            sessionsByVariant = session.byVariant,
             statsByKey = archive.stats,
             conqueredSlotCount = conquered,
             fastestSeconds = fastest,
@@ -151,6 +157,13 @@ class HomeViewModel @Inject constructor(
     fun setDigitLockEnabled(enabled: Boolean) {
         viewModelScope.launch { preferencesDataSource.setDigitLockEnabled(enabled) }
     }
+
+    private data class SessionSlice(
+        val primary: SavedSession?,
+        val byVariant: Map<VariantKind, SavedSession>,
+        val hasDailyInProgress: Boolean,
+        val dailyCompleted: Boolean,
+    )
 
     private data class ArchiveSummary(
         val stats: Map<String, StatBucket>,

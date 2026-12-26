@@ -104,7 +104,6 @@ fun ArchiveScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .safeDrawingPadding()
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter,
         ) {

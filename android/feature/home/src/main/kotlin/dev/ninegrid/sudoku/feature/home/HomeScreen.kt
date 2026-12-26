@@ -80,7 +80,7 @@ import dev.ninegrid.sudoku.feature.home.components.PreferencesBottomSheet
 fun HomeScreen(
     onLaunchPlay: (PlayLaunchIntent) -> Unit,
     onOpenAcademy: () -> Unit,
-    onOpenArchive: () -> Unit,
+    onOpenArchive: (initialTabIndex: Int) -> Unit,
     onOpenRecords: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -169,7 +169,7 @@ fun HomeScreen(
                         ),
                     )
                 },
-                onOpenArchiveForReplay = onOpenArchive,
+                onOpenArchiveForReplay = { onOpenArchive(1) },
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
 
@@ -237,7 +237,7 @@ fun HomeScreen(
                         icon = Icons.Rounded.BookmarkBorder,
                         title = "对局档案",
                         caption = "收藏 ${uiState.bookmarkCount} · 历史 ${uiState.historyCount}",
-                        onClick = onOpenArchive,
+                        onClick = { onOpenArchive(0) },
                         modifier = Modifier.weight(1f),
                     )
 

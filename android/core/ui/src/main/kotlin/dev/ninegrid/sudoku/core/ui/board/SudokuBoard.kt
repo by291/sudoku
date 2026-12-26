@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -73,7 +75,8 @@ fun SudokuBoard(
     onSelectCell: (Int) -> Unit = {},
 ) {
     val colors = LocalPaperInkColors.current
-    val textMeasurer = rememberTextMeasurer()
+    val textMeasurer = rememberTextMeasurer(cacheSize = 64)
+    val latestOnSelectCell by rememberUpdatedState(onSelectCell)
 
     val selectedPeers = remember(variant, selectedCell, regions, cages, readOnly) {
         if (readOnly || selectedCell == null) {
@@ -149,7 +152,7 @@ fun SudokuBoard(
                         boardSizePx = size.width.toFloat(),
                     )
                     if (cell != null) {
-                        onSelectCell(cell)
+                        latestOnSelectCell(cell)
                     }
                 }
             }
@@ -164,7 +167,7 @@ fun SudokuBoard(
                         )
                         if (cell != null) {
                             lastDraggedCell = cell
-                            onSelectCell(cell)
+                            latestOnSelectCell(cell)
                         }
                     },
                     onDragEnd = { lastDraggedCell = -1 },
@@ -177,7 +180,7 @@ fun SudokuBoard(
                         )
                         if (cell != null && cell != lastDraggedCell) {
                             lastDraggedCell = cell
-                            onSelectCell(cell)
+                            latestOnSelectCell(cell)
                         }
                     },
                 )
@@ -448,7 +451,8 @@ private fun DrawScope.drawKillerCages(
     val dashEffect = PathEffect.dashPathEffect(floatArrayOf(dashLen, gapLen))
     val strokeWidth = if (readOnly) 0.9.dp.toPx() else 1.2.dp.toPx()
 
-    val sumFontSp = ((cellPx / density) * 0.22f).coerceIn(6.5f, 10.5f).sp
+    val safeFontScale = fontScale.coerceAtLeast(0.5f)
+    val sumFontSp = ((cellPx / (density * safeFontScale)) * 0.22f).coerceIn(6.5f, 10.5f).sp
 
     for ((cage, borders) in killerBordersByCage) {
         val violated = !readOnly && BoardGeometryLayout.isKillerCageViolated(cage, valuesArray)
@@ -522,8 +526,9 @@ private fun DrawScope.drawDigitsAndNotes(
     textMeasurer: TextMeasurer,
     readOnly: Boolean,
 ) {
-    val digitFontSp = ((cellPx / density) * 0.56f).coerceIn(8f, 26f).sp
-    val noteFontSp = ((cellPx / density) * 0.23f).coerceIn(6f, 11f).sp
+    val safeFontScale = fontScale.coerceAtLeast(0.5f)
+    val digitFontSp = ((cellPx / (density * safeFontScale)) * 0.56f).coerceIn(8f, 26f).sp
+    val noteFontSp = ((cellPx / (density * safeFontScale)) * 0.23f).coerceIn(6f, 11f).sp
 
     val candidateHighlights = overlay?.highlightCandidates
         ?.associateBy { (it.cell shl 4) or it.digit }

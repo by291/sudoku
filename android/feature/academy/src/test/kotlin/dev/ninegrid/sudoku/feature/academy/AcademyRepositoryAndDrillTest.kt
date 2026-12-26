@@ -84,7 +84,7 @@ class AcademyRepositoryAndDrillTest {
             override suspend fun loadLessons(): List<TechniqueLesson> = lessons
         }
 
-        val vm = LessonDetailViewModel(curriculumRepo, progressRepo)
+        val vm = LessonDetailViewModel(curriculumRepo, progressRepo, backgroundScope)
         vm.loadLesson(multiTargetLesson.id)
         runCurrent()
 

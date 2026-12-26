@@ -25,7 +25,10 @@ class HintFormatterTest {
             "观察高亮区域，利用「排除法」可以直接确定第 2 行第 2 列的数字。",
             HintFormatter.formatLogicalHintSummary(direct),
         )
-        assertNull(HintFormatter.buildHintOverlay(direct))
+        val directOverlay = HintFormatter.buildHintOverlay(direct)
+        assertNotNull(directOverlay)
+        assertEquals(CellHighlightTone.Focus, directOverlay!!.highlightCells[0])
+        assertEquals(CellHighlightTone.Target, directOverlay.highlightCells[10])
 
         val chained = HintKind.LogicalPlacement(
             primaryTechnique = TechniqueId.NakedSingle,

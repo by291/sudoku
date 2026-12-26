@@ -73,6 +73,24 @@ class SessionRepository @Inject constructor(
         }
     }
 
+    /**
+     * Observes today's isolated Daily Challenge save independently of [observePrimarySession],
+     * returning `null` once today's daily is completed or if the stored daily seed is stale.
+     */
+    fun observeTodayDailySession(todayDate: String): Flow<SavedSession?> {
+        val todayInfo = DailySeed.dailyInfo(todayDate)
+
+        return combine(
+            sessionDao.observeAll(),
+            dailyCompletionDao.observeDates(),
+        ) { entities, completedDates ->
+            if (todayDate in completedDates) return@combine null
+            entities.firstOrNull { it.slotKey == SavedSession.DAILY_SLOT_KEY }
+                ?.toModelOrNull()
+                ?.takeIf { it.isDaily && it.puzzle.seed == todayInfo.seed }
+        }
+    }
+
     /** Loads the saved normal-mode session for [variant], if any. */
     suspend fun getVariantSession(variant: VariantKind): SavedSession? {
         return sessionDao.getBySlot(SavedSession.variantSlotKey(variant))?.toModelOrNull()

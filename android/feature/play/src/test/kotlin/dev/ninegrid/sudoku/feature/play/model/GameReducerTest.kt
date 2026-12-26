@@ -112,7 +112,13 @@ class GameReducerTest {
         assertEquals(1, state.hintsUsed)
         assertEquals(hint, state.activeHint)
 
-        // Stage 2: Apply hint solves the board.
+        // Stage 2: Apply hint is blocked while paused (anti-cheat veil invariant).
+        val pausedState = GameReducer.reduce(state, GameAction.SetPaused(true))
+        val blocked = GameReducer.reduce(pausedState, GameAction.ApplyHint)
+        assertEquals(0, blocked.values[1])
+        assertEquals(GameStatus.Playing, blocked.status)
+
+        // Unpaused Stage 2: Apply hint solves the board.
         state = GameReducer.reduce(state, GameAction.ApplyHint)
         assertEquals(3, state.values[1])
         assertEquals(GameStatus.Won, state.status)

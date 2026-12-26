@@ -83,7 +83,7 @@ fun PlayScreen(
     var showInfoSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(launchIntent) {
-        viewModel.launch(launchIntent)
+        viewModel.initializeIfNeeded(launchIntent)
     }
 
     // Collect one-shot haptic cues and transient snackbar messages.
@@ -133,7 +133,6 @@ fun PlayScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .safeDrawingPadding()
                 .padding(innerPadding),
         ) {
             PlayTopBar(
@@ -245,7 +244,7 @@ fun PlayScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             HintBar(
-                                hint = uiState.game.activeHint,
+                                hint = if (uiState.game.paused) null else uiState.game.activeHint,
                                 onApply = viewModel::onApplyHint,
                                 onDismiss = viewModel::onDismissHint,
                             )

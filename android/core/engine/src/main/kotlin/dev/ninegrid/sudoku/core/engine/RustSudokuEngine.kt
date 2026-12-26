@@ -43,6 +43,7 @@ class RustSudokuEngine(
     private val generationDispatcher: CoroutineDispatcher,
     private val hintDispatcher: CoroutineDispatcher,
     private val prefetchScope: CoroutineScope,
+    private val prefetchDispatcher: CoroutineDispatcher = generationDispatcher,
 ) : SudokuEngine {
 
     private val json = Json {
@@ -51,6 +52,7 @@ class RustSudokuEngine(
     }
 
     private val generationSeq = AtomicLong(0L)
+    private val prefetchSeq = AtomicLong(0L)
     private val prefetchMutex = Mutex()
     private var cachedSlot: PrefetchKey? = null
     private var cachedPuzzle: Puzzle? = null
@@ -157,13 +159,16 @@ class RustSudokuEngine(
 
     override fun prefetch(variant: VariantKind, difficulty: Difficulty) {
         val key = PrefetchKey(variant, difficulty)
+        val seq = prefetchSeq.incrementAndGet()
         prefetchJob?.cancel()
 
-        prefetchJob = prefetchScope.launch(generationDispatcher) {
+        prefetchJob = prefetchScope.launch(prefetchDispatcher) {
+            if (prefetchSeq.get() != seq) return@launch
+
             val alreadyCached = prefetchMutex.withLock {
                 cachedSlot == key && cachedPuzzle != null
             }
-            if (alreadyCached) return@launch
+            if (alreadyCached || prefetchSeq.get() != seq) return@launch
 
             val requestJson = json.encodeToString(
                 GeneratePayload(
@@ -174,10 +179,13 @@ class RustSudokuEngine(
             )
 
             val result = decodeEnvelope<Puzzle>(invoker.generatePuzzleJson(requestJson))
-            if (result is EngineResult.Success) {
+            // Guard against a superseded blocking JNI call overwriting a newer cache slot.
+            if (result is EngineResult.Success && prefetchSeq.get() == seq) {
                 prefetchMutex.withLock {
-                    cachedSlot = key
-                    cachedPuzzle = result.value
+                    if (prefetchSeq.get() == seq) {
+                        cachedSlot = key
+                        cachedPuzzle = result.value
+                    }
                 }
             }
         }

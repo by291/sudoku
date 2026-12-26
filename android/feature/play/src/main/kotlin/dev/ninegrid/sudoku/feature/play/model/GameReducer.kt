@@ -214,6 +214,7 @@ object GameReducer {
     private fun applyActiveHint(state: GameState): GameState {
         val puzzle = state.puzzle ?: return state
         val detail = state.activeHint ?: return state
+        if (state.status != GameStatus.Playing || state.paused) return state
 
         val (targetCell, digit) = when (detail) {
             is HintKind.LogicalPlacement -> detail.targetCell to detail.value

@@ -49,7 +49,7 @@ fun NineGridNavHost(
                 HomeScreen(
                     onLaunchPlay = { intent -> backStack.add(PlayRoute.from(intent)) },
                     onOpenAcademy = { backStack.add(AcademyRoute) },
-                    onOpenArchive = { backStack.add(ArchiveRoute()) },
+                    onOpenArchive = { tabIdx -> backStack.add(ArchiveRoute(initialTabIndex = tabIdx)) },
                     onOpenRecords = { backStack.add(RecordsRoute) },
                 )
             }

@@ -7,6 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -369,6 +372,7 @@ private fun DemoPanel(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DrillPanel(
     uiState: LessonDetailUiState,
@@ -479,16 +483,18 @@ private fun DrillPanel(
                     color = colors.inkSecondary,
                 )
 
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     for (d in candidates) {
                         FilledTonalButton(
                             onClick = { onSubmitAction(selected, d) },
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                             modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
+                                .widthIn(min = 68.dp)
+                                .height(46.dp),
                         ) {
                             Text(text = "删 $d", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }

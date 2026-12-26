@@ -20,7 +20,19 @@ import dev.ninegrid.sudoku.core.data.db.RoomTransactionRunner
 import dev.ninegrid.sudoku.core.data.db.SessionDao
 import dev.ninegrid.sudoku.core.data.db.StatBucketDao
 import dev.ninegrid.sudoku.core.data.db.TransactionRunner
+import javax.inject.Qualifier
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/**
+ * Qualifier for an application-lifetime [CoroutineScope] used by fire-and-forget persistence
+ * commits (session flushes, victory settlements, lesson mastery) that must survive ViewModel teardown.
+ */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class ApplicationScope
 
 /**
  * Hilt DI module providing the Room database, DAOs, transaction runner, and Preferences DataStore.
@@ -30,6 +42,11 @@ import javax.inject.Singleton
 object DataModule {
 
     private const val PREFERENCES_FILE_NAME = "ninegrid_preferences"
+
+    @Provides
+    @Singleton
+    @ApplicationScope
+    fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Provides
     @Singleton

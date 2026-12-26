@@ -114,13 +114,70 @@ class HomeViewModelTest {
         assertEquals(Difficulty.Easy, state.statsByKey["Classic:Easy"]?.difficulty)
     }
 
+    @Test
+    fun `hasDailyInProgress remains true even when a newer normal variant game becomes primary`() = runTest(mainDispatcher) {
+        val today = DailySeed.todayDateString()
+        val dailyInfo = DailySeed.dailyInfo(today)
+        val sessionDao = FakeSessionDao()
+        val dailyDao = FakeDailyDao()
+        val sessionRepo = SessionRepository(sessionDao, dailyDao)
+
+        val sol = List(81) { (it % 9) + 1 }
+        val dailyPuzzle = dev.ninegrid.sudoku.core.model.Puzzle(
+            variant = dailyInfo.variant,
+            difficulty = dailyInfo.difficulty,
+            seed = dailyInfo.seed,
+            givens = List(81) { if (it == 0) 0 else sol[it] },
+            solution = sol,
+            report = dev.ninegrid.sudoku.core.model.DifficultyReport(dailyInfo.difficulty, 100, 1, false, 0, 0),
+        )
+        val classicPuzzle = dailyPuzzle.copy(variant = VariantKind.Classic, seed = 999L)
+
+        // Start today's daily at t=1000, then play a newer Classic game at t=2000.
+        sessionRepo.saveSession(
+            dev.ninegrid.sudoku.core.model.SavedSession(
+                puzzle = dailyPuzzle,
+                values = dailyPuzzle.givens,
+                notes = List(81) { 0 },
+                elapsedSeconds = 42,
+                mistakes = 0,
+                hintsUsed = 0,
+                isDaily = true,
+                savedAt = 1_000L,
+            ),
+        )
+        sessionRepo.saveSession(
+            dev.ninegrid.sudoku.core.model.SavedSession(
+                puzzle = classicPuzzle,
+                values = classicPuzzle.givens,
+                notes = List(81) { 0 },
+                elapsedSeconds = 10,
+                mistakes = 0,
+                hintsUsed = 0,
+                isDaily = false,
+                savedAt = 2_000L,
+            ),
+        )
+
+        val vm = createViewModel(
+            scope = backgroundScope,
+            dailyDao = dailyDao,
+            sessionDao = sessionDao,
+        )
+
+        val state = vm.uiState.first { it.primarySession != null }
+        // Primary resume card points to newer Classic, yet Daily card still preserves its in-progress state!
+        assertEquals(VariantKind.Classic, state.primarySession?.puzzle?.variant)
+        assertTrue(state.hasDailyInProgress)
+    }
+
     private fun createViewModel(
         scope: kotlinx.coroutines.CoroutineScope,
         dailyDao: FakeDailyDao = FakeDailyDao(),
         lessonDao: FakeLessonDao = FakeLessonDao(),
         statDao: FakeStatDao = FakeStatDao(),
+        sessionDao: FakeSessionDao = FakeSessionDao(),
     ): HomeViewModel {
-        val sessionDao = FakeSessionDao()
         val matchDao = FakeMatchDao()
         val bookmarkDao = FakeBookmarkDao()
         val tx = object : TransactionRunner {

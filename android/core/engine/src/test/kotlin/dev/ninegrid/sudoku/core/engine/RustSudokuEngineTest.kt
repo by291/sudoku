@@ -184,4 +184,51 @@ class RustSudokuEngineTest {
         val result = slowJob.await()
         assertTrue(result is EngineResult.Cancelled)
     }
+
+    @Test
+    fun `stale superseded prefetch cannot overwrite newer cached slot`() = runTest {
+        val slowStarted = CompletableDeferred<Unit>()
+        val releaseSlow = CompletableDeferred<Unit>()
+
+        val invoker = object : NativeSudokuInvoker {
+            override fun generatePuzzleJson(requestJson: String): String {
+                return if (requestJson.contains("Classic")) {
+                    slowStarted.complete(Unit)
+                    while (!releaseSlow.isCompleted) {
+                        Thread.sleep(5)
+                    }
+                    """{"ok":${json.encodeToString(samplePuzzle(VariantKind.Classic, Difficulty.Easy, seed = 111L))}}"""
+                } else {
+                    """{"ok":${json.encodeToString(samplePuzzle(VariantKind.Killer, Difficulty.Hard, seed = 222L))}}"""
+                }
+            }
+
+            override fun getHintJson(requestJson: String): String = """{"err":"unused"}"""
+            override fun solvePuzzleJson(requestJson: String): String = """{"err":"unused"}"""
+            override fun computeDailyInfoJson(dateStr: String): String = """{"err":"unused"}"""
+        }
+
+        val engine = RustSudokuEngine(
+            invoker = invoker,
+            generationDispatcher = Dispatchers.Default.limitedParallelism(2),
+            hintDispatcher = Dispatchers.Default.limitedParallelism(1),
+            prefetchScope = backgroundScope,
+            prefetchDispatcher = Dispatchers.Default.limitedParallelism(2),
+        )
+
+        // Launch slow Classic prefetch, wait until it's inside JNI, then supersede with Killer prefetch.
+        engine.prefetch(VariantKind.Classic, Difficulty.Easy)
+        slowStarted.await()
+        engine.prefetch(VariantKind.Killer, Difficulty.Hard)
+
+        // Allow slow Classic prefetch to finish AFTER Killer prefetch completes.
+        Thread.sleep(40)
+        releaseSlow.complete(Unit)
+        Thread.sleep(40)
+
+        // Cache must still serve Killer (222), not overwritten Classic (111).
+        val killer = engine.generatePuzzle(VariantKind.Killer, Difficulty.Hard, seed = null)
+        assertTrue(killer is EngineResult.Success)
+        assertEquals(222L, (killer as EngineResult.Success).value.seed)
+    }
 }

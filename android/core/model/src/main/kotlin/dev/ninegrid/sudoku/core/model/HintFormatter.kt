@@ -59,9 +59,10 @@ object HintFormatter {
     fun buildHintOverlay(detail: HintKind?): BoardOverlaySpec? {
         if (detail !is HintKind.LogicalPlacement) return null
 
+        val hasFocus = detail.focusCells.isNotEmpty()
         val hasEliminations = detail.eliminations.isNotEmpty()
         val hasLinks = detail.links.isNotEmpty()
-        if (!hasEliminations && !hasLinks) return null
+        if (!hasFocus && !hasEliminations && !hasLinks) return null
 
         val highlightCells = buildMap {
             for (cell in detail.focusCells) {

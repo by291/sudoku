@@ -3,6 +3,7 @@ package dev.ninegrid.sudoku.feature.play
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.ninegrid.sudoku.core.data.di.ApplicationScope
 import dev.ninegrid.sudoku.core.data.preferences.UserPreferencesDataSource
 import dev.ninegrid.sudoku.core.data.repository.RecordsRepository
 import dev.ninegrid.sudoku.core.data.repository.SessionRepository
@@ -20,6 +21,7 @@ import dev.ninegrid.sudoku.feature.play.model.GameReducer
 import dev.ninegrid.sudoku.feature.play.model.GameState
 import dev.ninegrid.sudoku.feature.play.model.GameStatus
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -69,6 +71,7 @@ class PlayViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val recordsRepository: RecordsRepository,
     private val preferencesDataSource: UserPreferencesDataSource,
+    @param:ApplicationScope private val persistenceScope: CoroutineScope,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlayUiState())
@@ -77,6 +80,7 @@ class PlayViewModel @Inject constructor(
     private val _events = MutableSharedFlow<PlayUiEvent>(extraBufferCapacity = 16)
     val events: SharedFlow<PlayUiEvent> = _events.asSharedFlow()
 
+    private var hasInitialized = false
     private var requestSeq = 0L
     private var hintSeq = 0L
     private var recordedWinKey: String? = null
@@ -105,12 +109,23 @@ class PlayViewModel @Inject constructor(
         }
     }
 
+    /**
+     * One-time initializer called from [PlayScreen]. Preserves live state across Activity
+     * recreation (rotation, theme, or font-scale changes) without wiping or regenerating the board.
+     */
+    fun initializeIfNeeded(intent: PlayLaunchIntent) {
+        if (hasInitialized) return
+        launch(intent)
+    }
+
     /** Loads or resumes a game matching [intent]. Safe to invoke again for replaying the same seed. */
     fun launch(intent: PlayLaunchIntent) {
+        hasInitialized = true
         lastLaunchIntent = intent
         val seq = ++requestSeq
         hintSeq += 1
         recordedWinKey = null
+        stopClockLoop()
         prefetchJob?.cancel()
         engine.cancelPendingGeneration()
 
@@ -298,8 +313,11 @@ class PlayViewModel @Inject constructor(
 
             _uiState.update { it.copy(hintLoading = false) }
 
-            // Drop stale hint if board changed while hint solver was running.
-            if (_uiState.value.game.values != boardSnapshot) return@launch
+            // Drop stale hint if board changed, paused, or finished while hint solver was running.
+            val latestGame = _uiState.value.game
+            if (latestGame.values != boardSnapshot || latestGame.paused || latestGame.status != GameStatus.Playing) {
+                return@launch
+            }
 
             when (result) {
                 is EngineResult.Success -> {
@@ -477,7 +495,8 @@ class PlayViewModel @Inject constructor(
         if (recordedWinKey == winKey) return
         recordedWinKey = winKey
 
-        viewModelScope.launch {
+        // Commit victory transaction on application scope so navigating Back never aborts the write.
+        persistenceScope.launch {
             recordsRepository.recordCompletion(
                 variant = puzzle.variant,
                 difficulty = puzzle.difficulty,
@@ -495,7 +514,8 @@ class PlayViewModel @Inject constructor(
         val puzzle = cur.puzzle ?: return
         if (cur.status != GameStatus.Playing) return
 
-        viewModelScope.launch {
+        // Flush on application scope so Back / Predictive Back teardown never cancels Room persistence.
+        persistenceScope.launch {
             sessionRepository.saveSession(
                 SavedSession(
                     puzzle = puzzle,
