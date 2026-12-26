@@ -15,7 +15,6 @@ import { clsx } from 'clsx';
 import { HomeView } from '@/features/home';
 import type { PlayLaunchIntent } from '@/lib/types';
 import type { EnginePort } from '@/services/engine';
-import { usePreferencesStore } from '@/stores';
 import {
   ROUTES,
   preloadAcademyHubView,
@@ -59,7 +58,6 @@ function LessonRouteWrapper() {
 function AppShell({ engine }: AppProps) {
   const location = useLocation();
   const navigateSmooth = useSmoothNavigate();
-  const theme = usePreferencesStore((s) => s.theme);
 
   const isPlayRoute = location.pathname === ROUTES.play;
   const [playMounted, setPlayMounted] = useState(isPlayRoute);
@@ -70,27 +68,6 @@ function AppShell({ engine }: AppProps) {
   if (isPlayRoute && !playMounted) {
     setPlayMounted(true);
   }
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (root.dataset.theme === theme) {
-      return;
-    }
-
-    // Freeze hover transitions for one frame so buttons and surfaces flip light/dark in lockstep.
-    root.dataset.themeSwitching = '';
-    root.dataset.theme = theme;
-    void window.getComputedStyle(root).backgroundColor;
-
-    const rafId = window.requestAnimationFrame(() => {
-      delete root.dataset.themeSwitching;
-    });
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      delete root.dataset.themeSwitching;
-    };
-  }, [theme]);
 
   useEffect(() => {
     if (location.pathname) {

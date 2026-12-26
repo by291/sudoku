@@ -7,6 +7,15 @@
     <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>NineGrid · 九格</title>
+    <script>
+      // Apply persisted dark theme synchronously before first paint to prevent light FOUC.
+      try {
+        const raw = localStorage.getItem('ninegrid_prefs_v3');
+        if (raw && JSON.parse(raw)?.state?.theme === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
