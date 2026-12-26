@@ -35,7 +35,7 @@
     color 0.14s ease;
 }
 
-.modeNavItem:hover {
+.modeNavItem:not(.modeNavItemActive):hover {
   color: var(--ink-primary);
   background: var(--bg-surface-alt);
 }
@@ -43,6 +43,10 @@
 .modeNavItemActive {
   background: var(--ink-primary);
   color: var(--bg-board);
+}
+
+.modeNavItemActive:hover {
+  background: color-mix(in srgb, var(--ink-primary) 82%, var(--bg-surface));
 }
 
 .savedDot {
@@ -119,10 +123,11 @@
   cursor: pointer;
   transition:
     border-color 0.14s ease,
-    background 0.14s ease;
+    background 0.14s ease,
+    box-shadow 0.14s ease;
 }
 
-.diffItem:hover {
+.diffItem:not([data-state='checked']):hover {
   border-color: var(--ink-primary);
   background: var(--bg-board);
 }
@@ -131,6 +136,11 @@
   border-color: var(--accent-primary);
   background: var(--accent-primary-soft);
   color: var(--accent-primary);
+}
+
+.diffItem[data-state='checked']:hover {
+  background: color-mix(in srgb, var(--accent-primary) 24%, var(--bg-surface));
+  box-shadow: 0 0 0 1px var(--accent-primary);
 }
 
 .diffLabel {

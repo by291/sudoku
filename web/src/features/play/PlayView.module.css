@@ -13,10 +13,11 @@
   color: #ffffff;
 }
 
-.compactRoundActive:hover {
-  background: var(--accent-primary);
-  border-color: var(--accent-primary);
-  opacity: 0.92;
+.compactRoundActive:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-primary) 80%, var(--bg-board));
+  border-color: color-mix(in srgb, var(--accent-primary) 80%, var(--bg-board));
+  box-shadow: 0 0 0 2px var(--accent-primary-soft);
+  color: #ffffff;
 }
 
 .modeTitle {
@@ -63,7 +64,7 @@
     background 0.14s ease;
 }
 
-.seedChip:hover {
+.seedChip:not(.seedChipCopied):hover {
   border-color: var(--ink-primary);
   color: var(--ink-primary);
   background: var(--bg-board);
@@ -73,6 +74,10 @@
   border-color: var(--accent-jade);
   color: var(--accent-jade);
   background: var(--accent-jade-soft);
+}
+
+.seedChipCopied:hover {
+  background: color-mix(in srgb, var(--accent-jade) 26%, var(--bg-surface));
 }
 
 .metrics {
@@ -167,7 +172,7 @@
   transition: all 0.14s ease;
 }
 
-.toolBtn:hover:not(:disabled) {
+.toolBtn:not(.toolBtnActive):not(.toolBtnHint):hover:not(:disabled) {
   border-color: var(--accent-primary);
   background: var(--accent-primary-soft);
 }
@@ -178,10 +183,22 @@
   border-color: var(--accent-primary);
 }
 
+.toolBtnActive:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-primary) 80%, var(--bg-board));
+  border-color: color-mix(in srgb, var(--accent-primary) 80%, var(--bg-board));
+  box-shadow: 0 0 0 2px var(--accent-primary-soft);
+}
+
 .toolBtnHint {
   border-color: var(--accent-jade);
   background: var(--accent-jade-soft);
   color: var(--accent-jade);
+}
+
+.toolBtnHint:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-jade) 26%, var(--bg-surface));
+  border-color: var(--accent-jade);
+  box-shadow: 0 0 0 1px var(--accent-jade);
 }
 
 .toolBtn:disabled {

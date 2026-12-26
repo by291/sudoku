@@ -221,11 +221,25 @@
 .cellNoteDigitInteractive {
   pointer-events: auto;
   cursor: pointer;
+  transition:
+    background 0.12s ease,
+    box-shadow 0.12s ease,
+    filter 0.12s ease;
 }
 
-.cellNoteDigitInteractive:hover {
+.cellNoteDigitInteractive:not([data-tone]):hover {
   background: var(--accent-primary-soft);
   color: var(--accent-primary);
+}
+
+.cellNoteDigitInteractive[data-tone]:hover {
+  filter: brightness(0.9);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.cellNoteDigitInteractive[data-tone='eliminate']:hover {
+  background: color-mix(in srgb, var(--accent-crimson) 28%, var(--bg-board));
+  filter: none;
 }
 
 .cellNoteDigit[data-tone='focus'] {

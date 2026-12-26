@@ -152,9 +152,14 @@ button {
     border-color 0.15s ease;
 }
 
-.icon-btn:hover {
+.icon-btn:hover:not(:disabled) {
   background: var(--bg-board);
   border-color: var(--ink-primary);
+}
+
+.icon-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 
 .round-icon-btn {
@@ -170,12 +175,18 @@ button {
   flex-shrink: 0;
   transition:
     border-color 0.15s ease,
-    background 0.15s ease;
+    background 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.round-icon-btn:hover {
+.round-icon-btn:hover:not(:disabled) {
   border-color: var(--ink-primary);
   background: var(--bg-board);
+}
+
+.round-icon-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 
 .progress-track {
