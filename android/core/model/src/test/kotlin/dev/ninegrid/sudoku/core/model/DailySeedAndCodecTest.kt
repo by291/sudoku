@@ -1,14 +1,15 @@
 package dev.ninegrid.sudoku.core.model
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Test
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.Locale
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
 
 class DailySeedAndCodecTest {
     @Test
@@ -17,14 +18,14 @@ class DailySeedAndCodecTest {
             val date: String,
             val expectedVariant: VariantKind,
             val expectedFeaturedSeed: Long,
-            val expectedKillerExpertSeed: Long,
+            val expectedKillerExpertSeed: Long
         )
 
         val vectors =
             listOf(
                 Vector("2026-01-01", VariantKind.Classic, 546_568_534_011_506L, 1_074_510_690_744_134L),
                 Vector("2026-12-25", VariantKind.Jigsaw, 872_957_899_932_383L, 387_408_187_757_268L),
-                Vector("2026-12-26", VariantKind.AntiKnight, 448_607_352_125_436L, 510_430_019_604_473L),
+                Vector("2026-12-26", VariantKind.AntiKnight, 448_607_352_125_436L, 510_430_019_604_473L)
             )
 
         for (v in vectors) {
@@ -46,7 +47,7 @@ class DailySeedAndCodecTest {
         assertEquals(20261226L, SeedCodec.parseCustomSeed("  #20261226  "))
         assertEquals(
             448_607_352_125_436L,
-            SeedCodec.parseCustomSeed("NineGrid · 无马步数独（进阶）#448607352125436"),
+            SeedCodec.parseCustomSeed("NineGrid · 无马步数独（进阶）#448607352125436")
         )
         assertEquals(SeedCodec.MAX_SAFE_SEED, SeedCodec.parseCustomSeed(SeedCodec.MAX_SAFE_SEED.toString()))
 
@@ -60,7 +61,7 @@ class DailySeedAndCodecTest {
 
         assertEquals(
             "NineGrid · 杀手数独（进阶）#123456789",
-            SeedCodec.formatShareText(VariantKind.Killer, Difficulty.Medium, 123_456_789L),
+            SeedCodec.formatShareText(VariantKind.Killer, Difficulty.Medium, 123_456_789L)
         )
     }
 
@@ -81,7 +82,7 @@ class DailySeedAndCodecTest {
         assertEquals("2026-12-27", DailySeed.todayDateString(fixedClock))
         assertEquals(
             listOf("2026-12-25", "2026-12-26", "2026-12-27"),
-            DailySeed.recentDateStrings(3, fixedClock),
+            DailySeed.recentDateStrings(3, fixedClock)
         )
     }
 
@@ -117,11 +118,11 @@ class DailySeedAndCodecTest {
         assertEquals(SeedValidationResult(seed = null, error = null), SeedCodec.validateCustomSeedInput("   "))
         assertEquals(
             SeedValidationResult(seed = 20261226L, error = null),
-            SeedCodec.validateCustomSeedInput("20261226"),
+            SeedCodec.validateCustomSeedInput("20261226")
         )
         assertEquals(
             SeedValidationResult(seed = 448_607_352_125_436L, error = null),
-            SeedCodec.validateCustomSeedInput("NineGrid · 无马步数独（进阶）#448607352125436"),
+            SeedCodec.validateCustomSeedInput("NineGrid · 无马步数独（进阶）#448607352125436")
         )
 
         val zeroResult = SeedCodec.validateCustomSeedInput("0")
@@ -135,5 +136,22 @@ class DailySeedAndCodecTest {
         val garbageResult = SeedCodec.validateCustomSeedInput("abc-not-a-seed")
         assertNull(garbageResult.seed)
         assertNotNull(garbageResult.error)
+    }
+
+    @Test
+    fun `sealed PlayLaunchIntent round-trips cleanly through kotlinx serialization`() {
+        val json = Json { encodeDefaults = true }
+        val intents = listOf(
+            PlayLaunchIntent.Daily,
+            PlayLaunchIntent.ResumeVariant(VariantKind.Killer, Difficulty.Hard),
+            PlayLaunchIntent.NewGame(VariantKind.Jigsaw, Difficulty.Expert),
+            PlayLaunchIntent.Seeded(VariantKind.Diagonal, Difficulty.Medium, 448_607_352_125_436L)
+        )
+
+        for (intent in intents) {
+            val encoded = json.encodeToString(PlayLaunchIntent.serializer(), intent)
+            val decoded = json.decodeFromString(PlayLaunchIntent.serializer(), encoded)
+            assertEquals(intent, decoded)
+        }
     }
 }

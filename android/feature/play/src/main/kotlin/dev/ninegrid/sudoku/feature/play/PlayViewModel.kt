@@ -10,6 +10,7 @@ import dev.ninegrid.sudoku.core.data.repository.SessionRepository
 import dev.ninegrid.sudoku.core.engine.EngineResult
 import dev.ninegrid.sudoku.core.engine.SudokuEngine
 import dev.ninegrid.sudoku.core.model.BoardGeometry
+import dev.ninegrid.sudoku.core.model.DailySeed
 import dev.ninegrid.sudoku.core.model.Difficulty
 import dev.ninegrid.sudoku.core.model.HintKind
 import dev.ninegrid.sudoku.core.model.PlayLaunchIntent
@@ -20,6 +21,7 @@ import dev.ninegrid.sudoku.feature.play.model.GameAction
 import dev.ninegrid.sudoku.feature.play.model.GameReducer
 import dev.ninegrid.sudoku.feature.play.model.GameState
 import dev.ninegrid.sudoku.feature.play.model.GameStatus
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -145,10 +147,30 @@ constructor(
         engine.cancelPendingGeneration()
         engine.cancelPrefetch()
 
+        val (initialVariant, initialDifficulty) =
+            when (intent) {
+                PlayLaunchIntent.Daily -> {
+                    val info = DailySeed.dailyInfo(DailySeed.todayDateString())
+                    info.variant to info.difficulty
+                }
+
+                is PlayLaunchIntent.ResumeVariant -> {
+                    intent.variant to intent.fallbackDifficulty
+                }
+
+                is PlayLaunchIntent.NewGame -> {
+                    intent.variant to intent.difficulty
+                }
+
+                is PlayLaunchIntent.Seeded -> {
+                    intent.variant to intent.difficulty
+                }
+            }
+
         _uiState.update {
             it.copy(
-                requestedVariant = intent.variant,
-                requestedDifficulty = intent.difficulty,
+                requestedVariant = initialVariant,
+                requestedDifficulty = initialDifficulty,
                 loading = true,
                 hintLoading = false,
                 errorMessage = null,
@@ -157,76 +179,114 @@ constructor(
         }
 
         viewModelScope.launch {
-            if (intent.resumeSaved) {
-                val saved =
-                    if (intent.isDaily) {
-                        sessionRepository.getDailySession(expectedSeed = intent.seed)
-                    } else if (intent.seed == null) {
-                        sessionRepository.getVariantSession(intent.variant)
-                    } else {
-                        null
+            when (intent) {
+                PlayLaunchIntent.Daily -> {
+                    val todayDate = DailySeed.todayDateString()
+                    val todayInfo = engine.getDailyChallengeInfo(LocalDate.parse(todayDate))
+                    val saved = sessionRepository.getDailySession(expectedSeed = todayInfo.seed)
+                    if (saved != null && requestSeq == seq) {
+                        restoreSavedSession(saved)
+                        return@launch
                     }
 
-                if (saved != null && saved.puzzle.difficulty == intent.difficulty && requestSeq == seq) {
-                    val restored =
-                        GameReducer.reduce(
-                            GameState.initial(),
-                            GameAction.RestoreSession(
-                                puzzle = saved.puzzle,
-                                values = saved.values,
-                                notes = saved.notes,
-                                elapsedSeconds = saved.elapsedSeconds,
-                                mistakes = saved.mistakes,
-                                hintsUsed = saved.hintsUsed,
-                                isDaily = saved.isDaily
-                            )
-                        )
-                    applyLoadedGame(restored)
-                    if (!saved.isDaily) {
-                        schedulePrefetch(saved.puzzle.variant, saved.puzzle.difficulty)
-                    }
-                    return@launch
+                    generateAndLoad(
+                        seq = seq,
+                        variant = todayInfo.variant,
+                        difficulty = todayInfo.difficulty,
+                        seed = todayInfo.seed,
+                        isDaily = true
+                    )
                 }
-            }
 
-            // Archive any progressed normal session being overwritten by a brand-new or seeded launch.
-            if (!intent.isDaily) {
-                val overwritten = sessionRepository.getVariantSession(intent.variant)
-                if (overwritten != null) {
-                    recordsRepository.recordAbandonedGame(
-                        variant = overwritten.puzzle.variant,
-                        difficulty = overwritten.puzzle.difficulty,
-                        seed = overwritten.puzzle.seed,
-                        seconds = overwritten.elapsedSeconds,
-                        mistakes = overwritten.mistakes,
-                        hintsUsed = overwritten.hintsUsed,
-                        givens = overwritten.puzzle.givens,
-                        values = overwritten.values,
-                        notes = overwritten.notes,
+                is PlayLaunchIntent.ResumeVariant -> {
+                    val saved = sessionRepository.getVariantSession(intent.variant)
+                    if (saved != null && requestSeq == seq) {
+                        restoreSavedSession(saved)
+                        schedulePrefetch(saved.puzzle.variant, saved.puzzle.difficulty)
+                        return@launch
+                    }
+
+                    generateAndLoad(
+                        seq = seq,
+                        variant = intent.variant,
+                        difficulty = intent.fallbackDifficulty,
+                        seed = null,
                         isDaily = false
                     )
-                    sessionRepository.clearVariantSession(intent.variant)
+                }
+
+                is PlayLaunchIntent.NewGame -> {
+                    archiveOverwrittenNormalSession(intent.variant)
+                    generateAndLoad(
+                        seq = seq,
+                        variant = intent.variant,
+                        difficulty = intent.difficulty,
+                        seed = null,
+                        isDaily = false
+                    )
+                }
+
+                is PlayLaunchIntent.Seeded -> {
+                    archiveOverwrittenNormalSession(intent.variant)
+                    generateAndLoad(
+                        seq = seq,
+                        variant = intent.variant,
+                        difficulty = intent.difficulty,
+                        seed = intent.seed,
+                        isDaily = false
+                    )
                 }
             }
-
-            generateAndLoad(
-                seq = seq,
-                variant = intent.variant,
-                difficulty = intent.difficulty,
-                seed = intent.seed,
-                isDaily = intent.isDaily
-            )
         }
+    }
+
+    private fun restoreSavedSession(saved: SavedSession) {
+        val restored =
+            GameReducer.reduce(
+                GameState.initial(),
+                GameAction.RestoreSession(
+                    puzzle = saved.puzzle,
+                    values = saved.values,
+                    notes = saved.notes,
+                    elapsedSeconds = saved.elapsedSeconds,
+                    mistakes = saved.mistakes,
+                    hintsUsed = saved.hintsUsed,
+                    isDaily = saved.isDaily
+                )
+            )
+        applyLoadedGame(restored)
+    }
+
+    private suspend fun archiveOverwrittenNormalSession(variant: VariantKind) {
+        val overwritten = sessionRepository.getVariantSession(variant) ?: return
+        recordsRepository.recordAbandonedGame(
+            variant = overwritten.puzzle.variant,
+            difficulty = overwritten.puzzle.difficulty,
+            seed = overwritten.puzzle.seed,
+            seconds = overwritten.elapsedSeconds,
+            mistakes = overwritten.mistakes,
+            hintsUsed = overwritten.hintsUsed,
+            givens = overwritten.puzzle.givens,
+            values = overwritten.values,
+            notes = overwritten.notes,
+            isDaily = false
+        )
+        sessionRepository.clearVariantSession(variant)
     }
 
     /** Retries puzzle generation after an error. */
     fun onRetryLoad() {
         val intent =
-            lastLaunchIntent ?: PlayLaunchIntent(
-                variant = _uiState.value.requestedVariant,
-                difficulty = _uiState.value.requestedDifficulty
-            )
-        launch(intent.copy(resumeSaved = false))
+            when (val last = lastLaunchIntent) {
+                null -> PlayLaunchIntent.NewGame(_uiState.value.requestedVariant, _uiState.value.requestedDifficulty)
+
+                is PlayLaunchIntent.ResumeVariant -> PlayLaunchIntent.NewGame(last.variant, last.fallbackDifficulty)
+
+                PlayLaunchIntent.Daily,
+                is PlayLaunchIntent.NewGame,
+                is PlayLaunchIntent.Seeded -> last
+            }
+        launch(intent)
     }
 
     fun onSelectCell(cell: Int) {
@@ -439,12 +499,9 @@ constructor(
             }
 
             launch(
-                PlayLaunchIntent(
+                PlayLaunchIntent.NewGame(
                     variant = variant,
-                    difficulty = difficulty,
-                    seed = null,
-                    isDaily = false,
-                    resumeSaved = false
+                    difficulty = difficulty
                 )
             )
         }

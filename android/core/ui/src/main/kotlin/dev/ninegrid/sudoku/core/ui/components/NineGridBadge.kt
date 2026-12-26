@@ -21,7 +21,7 @@ enum class BadgeTone {
     Jade,
     Crimson,
     Violet,
-    Muted,
+    Muted
 }
 
 /** Compact pill badge matching the Paper & Ink Craft visual grammar across all screens. */
@@ -29,7 +29,7 @@ enum class BadgeTone {
 fun NineGridBadge(
     text: String,
     modifier: Modifier = Modifier,
-    tone: BadgeTone = BadgeTone.Neutral,
+    tone: BadgeTone = BadgeTone.Neutral
 ) {
     val colors = LocalPaperInkColors.current
 
@@ -56,6 +56,6 @@ fun NineGridBadge(
                 .clip(shape)
                 .background(bg)
                 .border(width = 0.75.dp, color = border, shape = shape)
-                .padding(horizontal = 8.dp, vertical = 3.dp),
+                .padding(horizontal = 8.dp, vertical = 3.dp)
     )
 }

@@ -202,13 +202,14 @@ fun HomeScreen(
                                 subtitle = formatPrimarySessionSubtitle(primary),
                                 onClick = {
                                     onLaunchPlay(
-                                        PlayLaunchIntent(
-                                            variant = primary.variant,
-                                            difficulty = primary.difficulty,
-                                            seed = if (primary.isDaily) primary.seed else null,
-                                            isDaily = primary.isDaily,
-                                            resumeSaved = true
-                                        )
+                                        if (primary.isDaily) {
+                                            PlayLaunchIntent.Daily
+                                        } else {
+                                            PlayLaunchIntent.ResumeVariant(
+                                                variant = primary.variant,
+                                                fallbackDifficulty = primary.difficulty
+                                            )
+                                        }
                                     )
                                 }
                             )
@@ -280,17 +281,7 @@ fun HomeScreen(
                                     color = if (uiState.dailyCompleted) colors.accentJade else colors.accentGold
                                 )
                             },
-                            onClick = {
-                                onLaunchPlay(
-                                    PlayLaunchIntent(
-                                        variant = uiState.todayInfo.variant,
-                                        difficulty = uiState.todayInfo.difficulty,
-                                        seed = uiState.todayInfo.seed,
-                                        isDaily = true,
-                                        resumeSaved = uiState.hasDailyInProgress
-                                    )
-                                )
-                            }
+                            onClick = { onLaunchPlay(PlayLaunchIntent.Daily) }
                         )
 
                         HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)

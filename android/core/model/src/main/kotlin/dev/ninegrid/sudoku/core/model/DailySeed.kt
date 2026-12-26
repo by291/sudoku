@@ -32,7 +32,7 @@ object DailySeed {
             VariantKind.Diagonal,
             VariantKind.Killer,
             VariantKind.Jigsaw,
-            VariantKind.AntiKnight,
+            VariantKind.AntiKnight
         )
 
     /** Formats a [LocalDate] as canonical `YYYY-MM-DD`. */
@@ -50,17 +50,16 @@ object DailySeed {
     /** Returns an ordered list of the last [days] calendar dates ending with [anchor]. */
     fun recentDateStrings(
         days: Int,
-        anchor: LocalDate = LocalDate.now(),
-    ): List<String> =
-        List(days) { idx ->
-            val offset = (days - 1 - idx).toLong()
-            formatDate(anchor.minusDays(offset))
-        }
+        anchor: LocalDate = LocalDate.now()
+    ): List<String> = List(days) { idx ->
+        val offset = (days - 1 - idx).toLong()
+        formatDate(anchor.minusDays(offset))
+    }
 
     /** Returns an ordered list of the last [days] calendar dates ending on today per [clock]. */
     fun recentDateStrings(
         days: Int,
-        clock: Clock,
+        clock: Clock
     ): List<String> = recentDateStrings(days = days, anchor = LocalDate.now(clock))
 
     /** Deterministically rotates the featured Daily Challenge variant and difficulty (`Medium`). */
@@ -79,7 +78,7 @@ object DailySeed {
     fun computeSeed(
         dateStr: String,
         variant: VariantKind,
-        difficulty: Difficulty,
+        difficulty: Difficulty
     ): Long {
         val input = "ninegrid:$dateStr:${variant.name}:${difficulty.name}"
         var hash = FNV_OFFSET_BASIS
@@ -100,7 +99,7 @@ object DailySeed {
             date = dateStr,
             variant = variant,
             difficulty = difficulty,
-            seed = computeSeed(dateStr, variant, difficulty),
+            seed = computeSeed(dateStr, variant, difficulty)
         )
     }
 
@@ -118,7 +117,7 @@ object DailySeed {
      */
     fun formatRelativeTimestamp(
         epochMillis: Long,
-        clock: Clock = Clock.systemDefaultZone(),
+        clock: Clock = Clock.systemDefaultZone()
     ): String {
         val zone = clock.zone
         val target = Instant.ofEpochMilli(epochMillis).atZone(zone)

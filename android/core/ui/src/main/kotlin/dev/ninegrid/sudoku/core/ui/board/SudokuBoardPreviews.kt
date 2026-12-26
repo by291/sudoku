@@ -32,7 +32,7 @@ private fun PreviewClassicLightBoard() {
             modifier =
                 Modifier
                     .background(LocalPaperInkColors.current.bgCanvas)
-                    .padding(16.dp),
+                    .padding(16.dp)
         ) {
             SudokuBoard(
                 variant = VariantKind.Classic,
@@ -46,13 +46,13 @@ private fun PreviewClassicLightBoard() {
                         highlightCandidates =
                             listOf(
                                 CandidateHighlight(cell = 3, digit = 2, tone = CandidateTone.Eliminate),
-                                CandidateHighlight(cell = 11, digit = 2, tone = CandidateTone.Target),
+                                CandidateHighlight(cell = 11, digit = 2, tone = CandidateTone.Target)
                             ),
                         links =
                             listOf(
-                                ChainLink(3, 2, 11, 2, ChainLinkStyle.Strong),
-                            ),
-                    ),
+                                ChainLink(3, 2, 11, 2, ChainLinkStyle.Strong)
+                            )
+                    )
             )
         }
     }
@@ -66,14 +66,14 @@ private fun PreviewKillerDarkBoard() {
             modifier =
                 Modifier
                     .background(LocalPaperInkColors.current.bgCanvas)
-                    .padding(16.dp),
+                    .padding(16.dp)
         ) {
             SudokuBoard(
                 variant = VariantKind.Killer,
                 givens = VariantMetaCatalog.SAMPLE_CLASSIC_BOARD,
                 values = VariantMetaCatalog.SAMPLE_CLASSIC_BOARD,
                 cages = VariantMetaCatalog.PREVIEW_KILLER_CAGES,
-                selectedCell = 0,
+                selectedCell = 0
             )
         }
     }
@@ -87,14 +87,14 @@ private fun PreviewJigsawLightBoard() {
             modifier =
                 Modifier
                     .background(LocalPaperInkColors.current.bgCanvas)
-                    .padding(16.dp),
+                    .padding(16.dp)
         ) {
             SudokuBoard(
                 variant = VariantKind.Jigsaw,
                 givens = VariantMetaCatalog.SAMPLE_CLASSIC_BOARD,
                 values = VariantMetaCatalog.SAMPLE_CLASSIC_BOARD,
                 regions = VariantMetaCatalog.PREVIEW_JIGSAW_REGIONS,
-                selectedCell = 12,
+                selectedCell = 12
             )
         }
     }

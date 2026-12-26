@@ -17,7 +17,7 @@ enum class VariantKind {
     Diagonal,
     Killer,
     Jigsaw,
-    AntiKnight,
+    AntiKnight
 }
 
 /**
@@ -28,7 +28,7 @@ enum class Difficulty {
     Easy,
     Medium,
     Hard,
-    Expert,
+    Expert
 }
 
 /**
@@ -39,7 +39,7 @@ enum class Difficulty {
 @Serializable
 data class Cage(
     val cells: List<Int>,
-    val sum: Int,
+    val sum: Int
 )
 
 /**
@@ -52,7 +52,7 @@ data class DifficultyReport(
     val maxLogicTier: Int,
     val requiresSearch: Boolean,
     val backtracks: Int,
-    val searchNodes: Int,
+    val searchNodes: Int
 )
 
 /**
@@ -72,7 +72,7 @@ data class Puzzle(
     val solution: List<Int>,
     val regions: List<Int>? = null,
     val cages: List<Cage> = emptyList(),
-    val report: DifficultyReport,
+    val report: DifficultyReport
 )
 
 /**
@@ -95,14 +95,14 @@ enum class TechniqueId {
     Swordfish,
     Skyscraper,
     UniqueRectangle,
-    XYChain,
+    XYChain
 }
 
 /** Single candidate elimination derived during a logical hint step. */
 @Serializable
 data class HintElimination(
     val cell: Int,
-    val digit: Int,
+    val digit: Int
 )
 
 /** Directed inference link rendered as a strong (solid) or weak (dashed) arrow on the board. */
@@ -112,7 +112,7 @@ data class HintLink(
     val fromDigit: Int? = null,
     val toCell: Int,
     val toDigit: Int? = null,
-    val strong: Boolean,
+    val strong: Boolean
 )
 
 /**
@@ -125,7 +125,7 @@ sealed interface HintKind {
     @Serializable
     @SerialName("MistakeFound")
     data class MistakeFound(
-        val wrongCells: List<Int>,
+        val wrongCells: List<Int>
     ) : HintKind
 
     @Serializable
@@ -141,28 +141,28 @@ sealed interface HintKind {
         val targetCell: Int,
         val value: Int,
         val eliminations: List<HintElimination> = emptyList(),
-        val links: List<HintLink> = emptyList(),
+        val links: List<HintLink> = emptyList()
     ) : HintKind
 
     @Serializable
     @SerialName("RevealCell")
     data class RevealCell(
         val targetCell: Int,
-        val value: Int,
+        val value: Int
     ) : HintKind
 }
 
 /** Top-level hint wrapper emitted by `sudoku-core::get_hint`. */
 @Serializable
 data class Hint(
-    val detail: HintKind,
+    val detail: HintKind
 )
 
 /** Exact solver response returned by `sudoku-core::dispatch_solve`. */
 @Serializable
 data class SolveResult(
     val solution: List<Int>? = null,
-    val solutionCount: Int,
+    val solutionCount: Int
 )
 
 /** Deterministic Daily Challenge descriptor for a single calendar date (`YYYY-MM-DD`). */
@@ -171,5 +171,5 @@ data class DailyChallengeInfo(
     val date: String,
     val variant: VariantKind,
     val difficulty: Difficulty,
-    val seed: Long,
+    val seed: Long
 )

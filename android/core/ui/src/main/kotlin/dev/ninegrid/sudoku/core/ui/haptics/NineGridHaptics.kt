@@ -44,7 +44,7 @@ object NoOpNineGridHaptics : NineGridHaptics {
 
 private class ViewNineGridHaptics(
     private val view: View,
-    private val enabled: Boolean,
+    private val enabled: Boolean
 ) : NineGridHaptics {
     override fun tick() {
         if (!enabled) return

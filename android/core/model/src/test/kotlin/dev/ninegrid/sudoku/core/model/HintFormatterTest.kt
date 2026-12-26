@@ -19,11 +19,11 @@ class HintFormatterTest {
                 targetCell = 10,
                 value = 4,
                 eliminations = emptyList(),
-                links = emptyList(),
+                links = emptyList()
             )
         assertEquals(
             "观察高亮区域，利用「排除法」可以直接确定第 2 行第 2 列的数字。",
-            HintFormatter.formatLogicalHintSummary(direct),
+            HintFormatter.formatLogicalHintSummary(direct)
         )
         val directOverlay = HintFormatter.buildHintOverlay(direct)
         assertNotNull(directOverlay)
@@ -45,13 +45,13 @@ class HintFormatterTest {
                             fromDigit = 4,
                             toCell = 2,
                             toDigit = null,
-                            strong = true,
-                        ),
-                    ),
+                            strong = true
+                        )
+                    )
             )
         assertEquals(
             "先结合「XY-Wing 翼型排除」删去 1 处候选数，再用「唯一余数法」即可确定第 1 行第 3 列的数字。",
-            HintFormatter.formatLogicalHintSummary(chained),
+            HintFormatter.formatLogicalHintSummary(chained)
         )
 
         val overlay = HintFormatter.buildHintOverlay(chained)

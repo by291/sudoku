@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -47,20 +48,20 @@ private val PlayRouteTransitions: Map<String, Any> =
             targetContentEnter =
                 scaleIn(
                     initialScale = 0.95f,
-                    animationSpec = tween(PLAY_ENTER_MS, easing = PaperDecelerate),
+                    animationSpec = tween(PLAY_ENTER_MS, easing = PaperDecelerate)
                 ) +
                     fadeIn(
-                        animationSpec = tween(210, easing = PaperDecelerate),
+                        animationSpec = tween(210, easing = PaperDecelerate)
                     ),
             initialContentExit =
                 scaleOut(
                     targetScale = 1.03f,
-                    animationSpec = tween(260, easing = PaperDecelerate),
+                    animationSpec = tween(260, easing = PaperDecelerate)
                 ) +
                     fadeOut(
-                        animationSpec = tween(170, easing = PaperAccelerate),
+                        animationSpec = tween(170, easing = PaperAccelerate)
                     ),
-            targetContentZIndex = 1f,
+            targetContentZIndex = 1f
         )
     } +
         NavDisplay.popTransitionSpec {
@@ -68,20 +69,20 @@ private val PlayRouteTransitions: Map<String, Any> =
                 targetContentEnter =
                     scaleIn(
                         initialScale = 1.03f,
-                        animationSpec = tween(PLAY_POP_MS + 30, easing = PaperDecelerate),
+                        animationSpec = tween(PLAY_POP_MS + 30, easing = PaperDecelerate)
                     ) +
                         fadeIn(
-                            animationSpec = tween(190, easing = PaperDecelerate),
+                            animationSpec = tween(190, easing = PaperDecelerate)
                         ),
                 initialContentExit =
                     scaleOut(
                         targetScale = 0.95f,
-                        animationSpec = tween(PLAY_POP_MS, easing = PaperAccelerate),
+                        animationSpec = tween(PLAY_POP_MS, easing = PaperAccelerate)
                     ) +
                         fadeOut(
-                            animationSpec = tween(160, easing = PaperAccelerate),
+                            animationSpec = tween(160, easing = PaperAccelerate)
                         ),
-                targetContentZIndex = 0f,
+                targetContentZIndex = 0f
             )
         } +
         NavDisplay.predictivePopTransitionSpec { swipeEdge ->
@@ -90,26 +91,45 @@ private val PlayRouteTransitions: Map<String, Any> =
                 targetContentEnter =
                     scaleIn(
                         initialScale = 0.97f,
-                        animationSpec = tween(240, easing = PaperDecelerate),
+                        animationSpec = tween(240, easing = PaperDecelerate)
                     ) +
                         fadeIn(
-                            animationSpec = tween(200, easing = PaperDecelerate),
+                            animationSpec = tween(200, easing = PaperDecelerate)
                         ),
                 initialContentExit =
                     scaleOut(
                         targetScale = 0.90f,
-                        animationSpec = tween(240, easing = PaperDecelerate),
+                        animationSpec = tween(240, easing = PaperDecelerate)
                     ) +
                         slideOutHorizontally(
                             targetOffsetX = { fullWidth -> driftSign * (fullWidth / 14) },
-                            animationSpec = tween(240, easing = PaperDecelerate),
+                            animationSpec = tween(240, easing = PaperDecelerate)
                         ) +
                         fadeOut(
-                            animationSpec = tween(180, easing = PaperAccelerate),
+                            animationSpec = tween(180, easing = PaperAccelerate)
                         ),
-                targetContentZIndex = 0f,
+                targetContentZIndex = 0f
             )
         }
+
+/**
+ * Pushes [route] onto a Navigation 3 back stack only when the current top entry does not already
+ * represent the same destination, preventing rapid double-taps from stacking duplicate screens.
+ *
+ * For [PlayRoute], equivalence compares [PlayRoute.intent] rather than [PlayRoute.launchNonce]
+ * because two taps of the same CTA generate distinct nonces for the same destination.
+ */
+internal fun MutableList<NavKey>.pushGuarded(route: NavKey): Boolean {
+    val top = lastOrNull()
+    val isDuplicate = when {
+        top is PlayRoute && route is PlayRoute -> top.intent == route.intent
+        else -> top == route
+    }
+    if (isDuplicate) return false
+
+    add(route)
+    return true
+}
 
 /**
  * Top-level game-style Hub-and-Spoke Navigation 3 graph (strictly no bottom navigation bar).
@@ -120,7 +140,7 @@ private val PlayRouteTransitions: Map<String, Any> =
  */
 @Composable
 fun NineGridNavHost(
-    onPlayScreenActiveChange: (Boolean) -> Unit,
+    onPlayScreenActiveChange: (Boolean) -> Unit
 ) {
     val backStack = rememberNavBackStack(HomeRoute)
     val isPlayTop = backStack.lastOrNull() is PlayRoute
@@ -142,7 +162,7 @@ fun NineGridNavHost(
         entryDecorators =
             listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator()
             ),
         transitionSpec = {
             // Subtle Shared-Axis-X horizontal glide + fade for subpages
@@ -150,20 +170,20 @@ fun NineGridNavHost(
                 targetContentEnter =
                     slideInHorizontally(
                         initialOffsetX = { fullWidth -> (fullWidth * 0.18f).toInt() },
-                        animationSpec = tween(SUBPAGE_ENTER_MS, easing = PaperDecelerate),
+                        animationSpec = tween(SUBPAGE_ENTER_MS, easing = PaperDecelerate)
                     ) +
                         fadeIn(
-                            animationSpec = tween(190, easing = PaperDecelerate),
+                            animationSpec = tween(190, easing = PaperDecelerate)
                         ),
                 initialContentExit =
                     slideOutHorizontally(
                         targetOffsetX = { fullWidth -> -(fullWidth * 0.06f).toInt() },
-                        animationSpec = tween(SUBPAGE_ENTER_MS, easing = PaperDecelerate),
+                        animationSpec = tween(SUBPAGE_ENTER_MS, easing = PaperDecelerate)
                     ) +
                         fadeOut(
-                            animationSpec = tween(150, easing = PaperAccelerate),
+                            animationSpec = tween(150, easing = PaperAccelerate)
                         ),
-                targetContentZIndex = 1f,
+                targetContentZIndex = 1f
             )
         },
         popTransitionSpec = {
@@ -172,20 +192,20 @@ fun NineGridNavHost(
                 targetContentEnter =
                     slideInHorizontally(
                         initialOffsetX = { fullWidth -> -(fullWidth * 0.06f).toInt() },
-                        animationSpec = tween(SUBPAGE_POP_MS, easing = PaperDecelerate),
+                        animationSpec = tween(SUBPAGE_POP_MS, easing = PaperDecelerate)
                     ) +
                         fadeIn(
-                            animationSpec = tween(170, easing = PaperDecelerate),
+                            animationSpec = tween(170, easing = PaperDecelerate)
                         ),
                 initialContentExit =
                     slideOutHorizontally(
                         targetOffsetX = { fullWidth -> (fullWidth * 0.18f).toInt() },
-                        animationSpec = tween(SUBPAGE_POP_MS, easing = PaperAccelerate),
+                        animationSpec = tween(SUBPAGE_POP_MS, easing = PaperAccelerate)
                     ) +
                         fadeOut(
-                            animationSpec = tween(150, easing = PaperAccelerate),
+                            animationSpec = tween(150, easing = PaperAccelerate)
                         ),
-                targetContentZIndex = 0f,
+                targetContentZIndex = 0f
             )
         },
         predictivePopTransitionSpec = { swipeEdge ->
@@ -195,41 +215,41 @@ fun NineGridNavHost(
                 targetContentEnter =
                     scaleIn(
                         initialScale = 0.97f,
-                        animationSpec = tween(240, easing = PaperDecelerate),
+                        animationSpec = tween(240, easing = PaperDecelerate)
                     ) +
                         fadeIn(
-                            animationSpec = tween(200, easing = PaperDecelerate),
+                            animationSpec = tween(200, easing = PaperDecelerate)
                         ),
                 initialContentExit =
                     scaleOut(
                         targetScale = 0.92f,
-                        animationSpec = tween(240, easing = PaperDecelerate),
+                        animationSpec = tween(240, easing = PaperDecelerate)
                     ) +
                         slideOutHorizontally(
                             targetOffsetX = { fullWidth -> driftSign * (fullWidth / 10) },
-                            animationSpec = tween(240, easing = PaperDecelerate),
+                            animationSpec = tween(240, easing = PaperDecelerate)
                         ) +
                         fadeOut(
-                            animationSpec = tween(190, easing = PaperAccelerate),
+                            animationSpec = tween(190, easing = PaperAccelerate)
                         ),
-                targetContentZIndex = 0f,
+                targetContentZIndex = 0f
             )
         },
         entryProvider =
             entryProvider {
                 entry<HomeRoute> {
                     HomeScreen(
-                        onLaunchPlay = { intent -> backStack.add(PlayRoute.from(intent)) },
-                        onOpenAcademy = { backStack.add(AcademyRoute) },
-                        onOpenArchive = { tabIdx -> backStack.add(ArchiveRoute(initialTabIndex = tabIdx)) },
-                        onOpenRecords = { backStack.add(RecordsRoute) },
+                        onLaunchPlay = { intent -> backStack.pushGuarded(PlayRoute(intent = intent)) },
+                        onOpenAcademy = { backStack.pushGuarded(AcademyRoute) },
+                        onOpenArchive = { tabIdx -> backStack.pushGuarded(ArchiveRoute(initialTabIndex = tabIdx)) },
+                        onOpenRecords = { backStack.pushGuarded(RecordsRoute) }
                     )
                 }
 
                 entry<PlayRoute>(metadata = PlayRouteTransitions) { route ->
                     PlayScreen(
-                        launchIntent = route.toLaunchIntent(),
-                        onNavigateBack = popBack,
+                        launchIntent = route.intent,
+                        onNavigateBack = popBack
                     )
                 }
 
@@ -237,21 +257,21 @@ fun NineGridNavHost(
                     ArchiveScreen(
                         initialTabIndex = route.initialTabIndex,
                         onNavigateBack = popBack,
-                        onLaunchPlay = { intent -> backStack.add(PlayRoute.from(intent)) },
+                        onLaunchPlay = { intent -> backStack.pushGuarded(PlayRoute(intent = intent)) }
                     )
                 }
 
                 entry<RecordsRoute> {
                     RecordsScreen(
                         onNavigateBack = popBack,
-                        onOpenAcademy = { backStack.add(AcademyRoute) },
+                        onOpenAcademy = { backStack.pushGuarded(AcademyRoute) }
                     )
                 }
 
                 entry<AcademyRoute> {
                     AcademyCatalogScreen(
                         onNavigateBack = popBack,
-                        onOpenLesson = { lessonId -> backStack.add(LessonDetailRoute(lessonId)) },
+                        onOpenLesson = { lessonId -> backStack.pushGuarded(LessonDetailRoute(lessonId)) }
                     )
                 }
 
@@ -263,9 +283,9 @@ fun NineGridNavHost(
                             if (backStack.isNotEmpty()) {
                                 backStack[backStack.lastIndex] = LessonDetailRoute(nextId)
                             }
-                        },
+                        }
                     )
                 }
-            },
+            }
     )
 }

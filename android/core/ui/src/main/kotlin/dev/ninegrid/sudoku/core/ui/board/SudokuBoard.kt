@@ -86,7 +86,7 @@ fun SudokuBoard(
     overlay: BoardOverlaySpec? = null,
     readOnly: Boolean = false,
     obscureDigits: Boolean = false,
-    onSelectCell: (Int) -> Unit = {},
+    onSelectCell: (Int) -> Unit = {}
 ) {
     val colors = LocalPaperInkColors.current
     // Cache size 0 because BoardGlyphAtlas owns every pre-measured TextLayoutResult directly.
@@ -153,7 +153,7 @@ fun SudokuBoard(
                     CachedKillerCage(
                         cage = cage,
                         anchorCell = cage.cells.minOrNull() ?: -1,
-                        borders = BoardGeometryLayout.killerCageBorders(cage),
+                        borders = BoardGeometryLayout.killerCageBorders(cage)
                     )
                 }
             } else {
@@ -220,7 +220,7 @@ fun SudokuBoard(
                         BoardGeometryLayout.pixelToCell(
                             x = down.position.x,
                             y = down.position.y,
-                            boardSizePx = size.width.toFloat(),
+                            boardSizePx = size.width.toFloat()
                         )
                     if (lastCell != null) {
                         latestOnSelectCell(lastCell)
@@ -235,7 +235,7 @@ fun SudokuBoard(
                             BoardGeometryLayout.pixelToCell(
                                 x = change.position.x,
                                 y = change.position.y,
-                                boardSizePx = size.width.toFloat(),
+                                boardSizePx = size.width.toFloat()
                             )
                         if (currentCell != null && currentCell != lastCell) {
                             lastCell = currentCell
@@ -259,7 +259,7 @@ fun SudokuBoard(
             readOnly,
             variant,
             cages,
-            hasCandidateHighlights,
+            hasCandidateHighlights
         ) {
             if (cellPx <= 0f) {
                 null
@@ -272,7 +272,7 @@ fun SudokuBoard(
                     textMeasurer = textMeasurer,
                     readOnly = readOnly,
                     killerSums = if (variant == VariantKind.Killer) cages.map { it.sum }.distinct() else emptyList(),
-                    includeCandidateHighlights = hasCandidateHighlights,
+                    includeCandidateHighlights = hasCandidateHighlights
                 )
             }
         }
@@ -313,13 +313,13 @@ fun SudokuBoard(
                 .clip(boardShape)
                 .border(width = outerBorderWidth, color = colors.gridThick, shape = boardShape)
                 .semantics { contentDescription = a11yDescription }
-                .then(touchModifier),
+                .then(touchModifier)
     ) {
         Canvas(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .graphicsLayer {},
+                    .graphicsLayer {}
         ) {
             val drawBoardPx = size.minDimension
             val drawCellPx = drawBoardPx / 9f
@@ -333,7 +333,7 @@ fun SudokuBoard(
                 variant = variant,
                 regions = regions,
                 cellPx = drawCellPx,
-                colors = colors,
+                colors = colors
             )
 
             // Layer 3: Dynamic cell selection, peer, same-digit, conflict, and overlay highlights.
@@ -348,7 +348,7 @@ fun SudokuBoard(
                 overlay = overlay,
                 cellPx = drawCellPx,
                 colors = colors,
-                readOnly = readOnly,
+                readOnly = readOnly
             )
 
             // Layer 4: Thin cell grid + thick 3×3 or Jigsaw region borders (outer frame via Modifier.border).
@@ -358,7 +358,7 @@ fun SudokuBoard(
                 boardPx = drawBoardPx,
                 cellPx = drawCellPx,
                 colors = colors,
-                readOnly = readOnly,
+                readOnly = readOnly
             )
 
             // Layer 5: Killer Sudoku cached dashed inset cages & top-left sum badges.
@@ -370,7 +370,7 @@ fun SudokuBoard(
                     cellPx = drawCellPx,
                     colors = colors,
                     glyphAtlas = atlas,
-                    readOnly = readOnly,
+                    readOnly = readOnly
                 )
             }
 
@@ -386,7 +386,7 @@ fun SudokuBoard(
                     cellPx = drawCellPx,
                     colors = colors,
                     glyphAtlas = atlas,
-                    readOnly = readOnly,
+                    readOnly = readOnly
                 )
 
                 // Layer 7: Cached vector inference chain links (strong solid / weak dashed arrows).
@@ -394,7 +394,7 @@ fun SudokuBoard(
                     drawCachedChainLinks(
                         links = cachedChainLinks,
                         colors = colors,
-                        glyphAtlas = atlas,
+                        glyphAtlas = atlas
                     )
                 }
             }
@@ -407,7 +407,7 @@ private val EmptyBoard: List<Int> = List(81) { 0 }
 private class CachedKillerCage(
     val cage: Cage,
     val anchorCell: Int,
-    val borders: Map<Int, BoardGeometryLayout.CellPerimeter>,
+    val borders: Map<Int, BoardGeometryLayout.CellPerimeter>
 )
 
 private class CachedChainLink(
@@ -415,7 +415,7 @@ private class CachedChainLink(
     val path: Path,
     val end: Offset,
     val leftWing: Offset,
-    val rightWing: Offset,
+    val rightWing: Offset
 )
 
 /**
@@ -434,7 +434,7 @@ private class BoardGlyphAtlas(
     val killerErrorSums: Map<Int, TextLayoutResult>,
     val killerStroke: Stroke,
     val chainStrongStroke: Stroke,
-    val chainWeakStroke: Stroke,
+    val chainWeakStroke: Stroke
 )
 
 private fun buildBoardGlyphAtlas(
@@ -445,7 +445,7 @@ private fun buildBoardGlyphAtlas(
     textMeasurer: TextMeasurer,
     readOnly: Boolean,
     killerSums: List<Int>,
-    includeCandidateHighlights: Boolean,
+    includeCandidateHighlights: Boolean
 ): BoardGlyphAtlas {
     val safeFontScale = fontScale.coerceAtLeast(0.5f)
     val spScale = (density * safeFontScale).coerceAtLeast(0.5f)
@@ -456,7 +456,7 @@ private fun buildBoardGlyphAtlas(
     fun measureDigits(
         color: Color,
         fontSize: TextUnit,
-        weight: FontWeight,
+        weight: FontWeight
     ): Array<TextLayoutResult> {
         val style =
             TextStyle(
@@ -464,7 +464,7 @@ private fun buildBoardGlyphAtlas(
                 fontSize = fontSize,
                 fontWeight = weight,
                 fontFamily = FontFamily.SansSerif,
-                fontFeatureSettings = "tnum",
+                fontFeatureSettings = "tnum"
             )
         return Array(9) { idx ->
             textMeasurer.measure((idx + 1).toString(), style = style)
@@ -492,7 +492,7 @@ private fun buildBoardGlyphAtlas(
                 CandidateTone.Answer to measureDigits(colors.accentJade, noteFontSp, FontWeight.Bold),
                 CandidateTone.Target to measureDigits(colors.accentJade, noteFontSp, FontWeight.Bold),
                 CandidateTone.Strong to measureDigits(colors.accentGold, noteFontSp, FontWeight.Bold),
-                CandidateTone.Focus to measureDigits(colors.accentPrimary, noteFontSp, FontWeight.Bold),
+                CandidateTone.Focus to measureDigits(colors.accentPrimary, noteFontSp, FontWeight.Bold)
             )
         }
 
@@ -505,7 +505,7 @@ private fun buildBoardGlyphAtlas(
                 fontSize = sumFontSp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.SansSerif,
-                fontFeatureSettings = "tnum",
+                fontFeatureSettings = "tnum"
             )
         val errorStyle = normalStyle.copy(color = colors.accentCrimson)
         for (sum in killerSums) {
@@ -531,111 +531,109 @@ private fun buildBoardGlyphAtlas(
         killerStroke =
             Stroke(
                 width = killerStrokePx,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(dashLen, gapLen)),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(dashLen, gapLen))
             ),
         chainStrongStroke = Stroke(width = chainStrokePx, cap = StrokeCap.Round),
         chainWeakStroke =
             Stroke(
                 width = chainStrokePx,
                 cap = StrokeCap.Round,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)),
-            ),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
+            )
     )
 }
 
 private fun buildKillerCagePath(
     borders: Map<Int, BoardGeometryLayout.CellPerimeter>,
     cellPx: Float,
-    inset: Float,
-): Path =
-    Path().apply {
-        for ((cell, sides) in borders) {
-            val r = cell / 9
-            val c = cell % 9
-            val left = c * cellPx
-            val top = r * cellPx
-            val right = left + cellPx
-            val bottom = top + cellPx
+    inset: Float
+): Path = Path().apply {
+    for ((cell, sides) in borders) {
+        val r = cell / 9
+        val c = cell % 9
+        val left = c * cellPx
+        val top = r * cellPx
+        val right = left + cellPx
+        val bottom = top + cellPx
 
-            val inL = if (sides.left) left + inset else left
-            val inR = if (sides.right) right - inset else right
-            val inT = if (sides.top) top + inset else top
-            val inB = if (sides.bottom) bottom - inset else bottom
+        val inL = if (sides.left) left + inset else left
+        val inR = if (sides.right) right - inset else right
+        val inT = if (sides.top) top + inset else top
+        val inB = if (sides.bottom) bottom - inset else bottom
 
-            if (sides.top) {
-                moveTo(inL, inT)
-                lineTo(inR, inT)
-            }
-            if (sides.bottom) {
-                moveTo(inL, inB)
-                lineTo(inR, inB)
-            }
-            if (sides.left) {
-                moveTo(inL, inT)
-                lineTo(inL, inB)
-            }
-            if (sides.right) {
-                moveTo(inR, inT)
-                lineTo(inR, inB)
-            }
+        if (sides.top) {
+            moveTo(inL, inT)
+            lineTo(inR, inT)
+        }
+        if (sides.bottom) {
+            moveTo(inL, inB)
+            lineTo(inR, inB)
+        }
+        if (sides.left) {
+            moveTo(inL, inT)
+            lineTo(inL, inB)
+        }
+        if (sides.right) {
+            moveTo(inR, inT)
+            lineTo(inR, inB)
         }
     }
+}
 
 private fun buildCachedChainLinks(
     links: List<ChainLink>,
-    cellPx: Float,
-): List<CachedChainLink> =
-    buildList(links.size) {
-        for ((index, link) in links.withIndex()) {
-            val start = anchorPoint(link.fromCell, link.fromDigit, cellPx)
-            val end = anchorPoint(link.toCell, link.toDigit, cellPx)
-            val dx = end.x - start.x
-            val dy = end.y - start.y
-            val dist = hypot(dx, dy)
-            if (dist < 4f) continue
+    cellPx: Float
+): List<CachedChainLink> = buildList(links.size) {
+    for ((index, link) in links.withIndex()) {
+        val start = anchorPoint(link.fromCell, link.fromDigit, cellPx)
+        val end = anchorPoint(link.toCell, link.toDigit, cellPx)
+        val dx = end.x - start.x
+        val dy = end.y - start.y
+        val dist = hypot(dx, dy)
+        if (dist < 4f) continue
 
-            val curveSign = if (index % 2 == 0) 1f else -1f
-            val bend = (dist * 0.12f).coerceIn(6f, cellPx * 0.45f) * curveSign
-            val midX = (start.x + end.x) / 2f - (dy / dist) * bend
-            val midY = (start.y + end.y) / 2f + (dx / dist) * bend
+        val curveSign = if (index % 2 == 0) 1f else -1f
+        val bend = (dist * 0.12f).coerceIn(6f, cellPx * 0.45f) * curveSign
+        val midX = (start.x + end.x) / 2f - (dy / dist) * bend
+        val midY = (start.y + end.y) / 2f + (dx / dist) * bend
 
-            val path =
-                Path().apply {
-                    moveTo(start.x, start.y)
-                    quadraticTo(midX, midY, end.x, end.y)
-                }
+        val path =
+            Path().apply {
+                moveTo(start.x, start.y)
+                quadraticTo(midX, midY, end.x, end.y)
+            }
 
-            val angle = atan2(end.y - midY, end.x - midX)
-            val headLen = (cellPx * 0.18f).coerceIn(6f, 11f)
-            val wing = 0.48f
-            val leftWing =
-                Offset(
-                    x = end.x - headLen * cos(angle - wing),
-                    y = end.y - headLen * sin(angle - wing),
-                )
-            val rightWing =
-                Offset(
-                    x = end.x - headLen * cos(angle + wing),
-                    y = end.y - headLen * sin(angle + wing),
-                )
-
-            add(
-                CachedChainLink(
-                    isStrong = link.style == ChainLinkStyle.Strong,
-                    path = path,
-                    end = end,
-                    leftWing = leftWing,
-                    rightWing = rightWing,
-                ),
+        val angle = atan2(end.y - midY, end.x - midX)
+        val headLen = (cellPx * 0.18f).coerceIn(6f, 11f)
+        val wing = 0.48f
+        val leftWing =
+            Offset(
+                x = end.x - headLen * cos(angle - wing),
+                y = end.y - headLen * sin(angle - wing)
             )
-        }
+        val rightWing =
+            Offset(
+                x = end.x - headLen * cos(angle + wing),
+                y = end.y - headLen * sin(angle + wing)
+            )
+
+        add(
+            CachedChainLink(
+                isStrong = link.style == ChainLinkStyle.Strong,
+                path = path,
+                end = end,
+                leftWing = leftWing,
+                rightWing = rightWing
+            )
+        )
     }
+}
 
 private fun DrawScope.drawVariantBackdrop(
     variant: VariantKind,
     regions: List<Int>?,
     cellPx: Float,
-    colors: PaperInkColors,
+    colors: PaperInkColors
 ) {
     if (variant == VariantKind.Jigsaw && regions != null && regions.size == 81) {
         for (cell in 0 until 81) {
@@ -645,7 +643,7 @@ private fun DrawScope.drawVariantBackdrop(
             drawRect(
                 color = colors.jigsawPalette[reg],
                 topLeft = Offset(c * cellPx, r * cellPx),
-                size = Size(cellPx, cellPx),
+                size = Size(cellPx, cellPx)
             )
         }
     }
@@ -655,13 +653,13 @@ private fun DrawScope.drawVariantBackdrop(
             drawRect(
                 color = colors.cellDiagonalBg,
                 topLeft = Offset(i * cellPx, i * cellPx),
-                size = Size(cellPx, cellPx),
+                size = Size(cellPx, cellPx)
             )
             if (i != 4) {
                 drawRect(
                     color = colors.cellDiagonalBg,
                     topLeft = Offset((8 - i) * cellPx, i * cellPx),
-                    size = Size(cellPx, cellPx),
+                    size = Size(cellPx, cellPx)
                 )
             }
         }
@@ -684,7 +682,7 @@ private fun DrawScope.drawCellHighlights(
     overlay: BoardOverlaySpec?,
     cellPx: Float,
     colors: PaperInkColors,
-    readOnly: Boolean,
+    readOnly: Boolean
 ) {
     val overlayCells = overlay?.highlightCells.orEmpty()
 
@@ -734,7 +732,7 @@ private fun DrawScope.drawGridLines(
     boardPx: Float,
     cellPx: Float,
     colors: PaperInkColors,
-    readOnly: Boolean,
+    readOnly: Boolean
 ) {
     val thinWidth = if (readOnly) 0.7.dp.toPx() else 1.dp.toPx()
     val thickWidth = if (readOnly) 1.5.dp.toPx() else 2.3.dp.toPx()
@@ -757,7 +755,7 @@ private fun DrawScope.drawGridLines(
                     start = Offset(x, y0),
                     end = Offset(x, y0 + cellPx),
                     strokeWidth = thickWidth,
-                    cap = StrokeCap.Square,
+                    cap = StrokeCap.Square
                 )
             } else {
                 val y = edge.row * cellPx
@@ -767,7 +765,7 @@ private fun DrawScope.drawGridLines(
                     start = Offset(x0, y),
                     end = Offset(x0 + cellPx, y),
                     strokeWidth = thickWidth,
-                    cap = StrokeCap.Square,
+                    cap = StrokeCap.Square
                 )
             }
         }
@@ -787,7 +785,7 @@ private fun DrawScope.drawKillerCages(
     cellPx: Float,
     colors: PaperInkColors,
     glyphAtlas: BoardGlyphAtlas,
-    readOnly: Boolean,
+    readOnly: Boolean
 ) {
     val padX = cellPx * 0.08f
     val padY = cellPx * 0.04f
@@ -800,7 +798,7 @@ private fun DrawScope.drawKillerCages(
         drawPath(
             path = killerCagePaths[idx],
             color = strokeColor,
-            style = glyphAtlas.killerStroke,
+            style = glyphAtlas.killerStroke
         )
 
         val anchor = item.anchorCell
@@ -822,7 +820,7 @@ private fun DrawScope.drawKillerCages(
             color = colors.killerSumBg.copy(alpha = 0.92f),
             topLeft = Offset(badgeX - 1.5f, badgeY - 1f),
             size = Size(measured.size.width + 3f, measured.size.height + 2f),
-            cornerRadius = CornerRadius(3f, 3f),
+            cornerRadius = CornerRadius(3f, 3f)
         )
         drawText(measured, topLeft = Offset(badgeX, badgeY))
     }
@@ -838,7 +836,7 @@ private fun DrawScope.drawDigitsAndNotes(
     cellPx: Float,
     colors: PaperInkColors,
     glyphAtlas: BoardGlyphAtlas,
-    readOnly: Boolean,
+    readOnly: Boolean
 ) {
     val subCell = cellPx / 3f
     val slashStrokePx = 1.4.dp.toPx()
@@ -887,7 +885,7 @@ private fun DrawScope.drawDigitsAndNotes(
                     drawCircle(
                         color = pillBg,
                         radius = subCell * 0.44f,
-                        center = Offset(cx, cy),
+                        center = Offset(cx, cy)
                     )
                 }
 
@@ -898,7 +896,7 @@ private fun DrawScope.drawDigitsAndNotes(
 
                 drawText(
                     textLayoutResult = measured,
-                    topLeft = Offset(cx - measured.size.width / 2f, cy - measured.size.height / 2f),
+                    topLeft = Offset(cx - measured.size.width / 2f, cy - measured.size.height / 2f)
                 )
 
                 if (highlight?.tone == CandidateTone.Eliminate) {
@@ -908,7 +906,7 @@ private fun DrawScope.drawDigitsAndNotes(
                         start = Offset(cx - rSlash, cy + rSlash * 0.7f),
                         end = Offset(cx + rSlash, cy - rSlash * 0.7f),
                         strokeWidth = slashStrokePx,
-                        cap = StrokeCap.Round,
+                        cap = StrokeCap.Round
                     )
                 }
             }
@@ -919,7 +917,7 @@ private fun DrawScope.drawDigitsAndNotes(
 private fun DrawScope.drawCachedChainLinks(
     links: List<CachedChainLink>,
     colors: PaperInkColors,
-    glyphAtlas: BoardGlyphAtlas,
+    glyphAtlas: BoardGlyphAtlas
 ) {
     val strokeW = glyphAtlas.chainStrongStroke.width
 
@@ -930,7 +928,7 @@ private fun DrawScope.drawCachedChainLinks(
         drawPath(
             path = link.path,
             color = color.copy(alpha = 0.85f),
-            style = stroke,
+            style = stroke
         )
 
         drawLine(color, link.end, link.leftWing, strokeWidth = strokeW, cap = StrokeCap.Round)
@@ -941,7 +939,7 @@ private fun DrawScope.drawCachedChainLinks(
 private fun anchorPoint(
     cell: Int,
     digit: Int?,
-    cellPx: Float,
+    cellPx: Float
 ): Offset {
     val r = cell / 9
     val c = cell % 9

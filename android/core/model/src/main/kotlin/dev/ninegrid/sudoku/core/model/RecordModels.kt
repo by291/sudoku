@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class MatchOutcome {
     Won,
-    Abandoned,
+    Abandoned
 }
 
 /**
@@ -27,7 +27,7 @@ data class MatchRecord(
     val mistakes: Int,
     val hintsUsed: Int,
     val progressPct: Int? = null,
-    val isDaily: Boolean,
+    val isDaily: Boolean
 )
 
 /**
@@ -41,7 +41,7 @@ data class BookmarkedPuzzle(
     val seed: Long,
     val note: String,
     val createdAt: Long,
-    val bestSeconds: Int? = null,
+    val bestSeconds: Int? = null
 ) {
     companion object {
         const val MAX_NOTE_LENGTH = 80
@@ -50,7 +50,7 @@ data class BookmarkedPuzzle(
         fun keyOf(
             variant: VariantKind,
             difficulty: Difficulty,
-            seed: Long,
+            seed: Long
         ): String = "${variant.name}:${difficulty.name}:$seed"
     }
 }
@@ -63,13 +63,13 @@ data class StatBucket(
     val variant: VariantKind,
     val difficulty: Difficulty,
     val completedCount: Int,
-    val bestSeconds: Int? = null,
+    val bestSeconds: Int? = null
 ) {
     companion object {
         /** Canonical key matching Web `statKey(variant, difficulty)`. */
         fun keyOf(
             variant: VariantKind,
-            difficulty: Difficulty,
+            difficulty: Difficulty
         ): String = "${variant.name}:${difficulty.name}"
     }
 }
@@ -88,7 +88,7 @@ data class SavedSessionSummary(
     val hintsUsed: Int,
     val isDaily: Boolean,
     val dailyDate: String? = null,
-    val savedAt: Long,
+    val savedAt: Long
 )
 
 /**
@@ -108,7 +108,7 @@ data class SavedSession(
     val hintsUsed: Int,
     val isDaily: Boolean,
     val dailyDate: String? = null,
-    val savedAt: Long,
+    val savedAt: Long
 ) {
     companion object {
         const val DAILY_SLOT_KEY = "daily"
@@ -122,7 +122,7 @@ data class SavedSession(
 enum class ThemeMode {
     System,
     Light,
-    Dark,
+    Dark
 }
 
 /** User-configurable Android experience preferences persisted via Preferences DataStore. */
@@ -131,15 +131,43 @@ data class UserPreferences(
     val hapticsEnabled: Boolean = true,
     val keepScreenOn: Boolean = false,
     val conflictHighlightEnabled: Boolean = true,
-    val digitLockEnabled: Boolean = true,
+    val digitLockEnabled: Boolean = true
 )
 
-/** Navigation launch parameters specifying how Play should load or resume a puzzle. */
+/**
+ * Type-safe launch contract specifying how Play loads or resumes a puzzle.
+ *
+ * Replaces flat boolean flags so impossible combinations (e.g. `isDaily && seed != null` or
+ * `resumeSaved && seed != null`) cannot be represented at compile time.
+ */
 @Serializable
-data class PlayLaunchIntent(
-    val variant: VariantKind,
-    val difficulty: Difficulty,
-    val seed: Long? = null,
-    val isDaily: Boolean = false,
-    val resumeSaved: Boolean = false,
-)
+sealed interface PlayLaunchIntent {
+    /** Resume today's unfinished Daily Challenge if present, otherwise generate today's Daily Challenge. */
+    @Serializable
+    data object Daily : PlayLaunchIntent
+
+    /**
+     * Resume an existing normal-mode saved session for [variant], falling back to generating a new
+     * random puzzle of [fallbackDifficulty] if the saved slot is empty.
+     */
+    @Serializable
+    data class ResumeVariant(
+        val variant: VariantKind,
+        val fallbackDifficulty: Difficulty = Difficulty.Easy
+    ) : PlayLaunchIntent
+
+    /** Start a brand-new random puzzle for `(variant, difficulty)`, archiving any prior normal save. */
+    @Serializable
+    data class NewGame(
+        val variant: VariantKind,
+        val difficulty: Difficulty
+    ) : PlayLaunchIntent
+
+    /** Start a deterministic puzzle for `(variant, difficulty, seed)` (bookmarks, history, or custom seed). */
+    @Serializable
+    data class Seeded(
+        val variant: VariantKind,
+        val difficulty: Difficulty,
+        val seed: Long
+    ) : PlayLaunchIntent
+}

@@ -16,13 +16,13 @@ object BoardGeometry {
             intArrayOf(1, -2),
             intArrayOf(1, 2),
             intArrayOf(2, -1),
-            intArrayOf(2, 1),
+            intArrayOf(2, 1)
         )
 
     /** Returns the 0..8 region index for [cell], honoring irregular [regions] on Jigsaw boards. */
     fun regionOf(
         cell: Int,
-        regions: List<Int>?,
+        regions: List<Int>?
     ): Int {
         if (regions != null && regions.size == 81) {
             return regions[cell]
@@ -67,7 +67,7 @@ object BoardGeometry {
     fun buildPeerTable(
         variant: VariantKind,
         regions: List<Int>? = null,
-        cages: List<Cage> = emptyList(),
+        cages: List<Cage> = emptyList()
     ): Array<IntArray> {
         val jigsawBuckets: Array<IntArray>? =
             if (variant == VariantKind.Jigsaw && regions != null && regions.size == 81) {
@@ -168,7 +168,7 @@ object BoardGeometry {
         variant: VariantKind,
         cell: Int,
         regions: List<Int>? = null,
-        cages: List<Cage> = emptyList(),
+        cages: List<Cage> = emptyList()
     ): Set<Int> {
         val peers = LinkedHashSet<Int>(32)
         val row = cell / 9
@@ -233,14 +233,13 @@ object BoardGeometry {
     /** Convenience overload deriving variant geometry directly from a [Puzzle]. */
     fun getPeerCells(
         puzzle: Puzzle,
-        cell: Int,
-    ): Set<Int> =
-        getPeerCells(
-            variant = puzzle.variant,
-            cell = cell,
-            regions = puzzle.regions,
-            cages = puzzle.cages,
-        )
+        cell: Int
+    ): Set<Int> = getPeerCells(
+        variant = puzzle.variant,
+        cell = cell,
+        regions = puzzle.regions,
+        cages = puzzle.cages
+    )
 
     /**
      * Finds every cell currently violating any rule of [variant] on [values]:
@@ -255,7 +254,7 @@ object BoardGeometry {
         variant: VariantKind,
         values: IntArray,
         regions: List<Int>? = null,
-        cages: List<Cage> = emptyList(),
+        cages: List<Cage> = emptyList()
     ): Set<Int> {
         val conflicted = BooleanArray(81)
 
@@ -436,14 +435,13 @@ object BoardGeometry {
     /** Convenience overload accepting `List<Int>` values and a [Puzzle]. */
     fun findConflictCells(
         puzzle: Puzzle,
-        values: List<Int>,
-    ): Set<Int> =
-        findConflictCells(
-            variant = puzzle.variant,
-            values = values.toIntArray(),
-            regions = puzzle.regions,
-            cages = puzzle.cages,
-        )
+        values: List<Int>
+    ): Set<Int> = findConflictCells(
+        variant = puzzle.variant,
+        values = values.toIntArray(),
+        regions = puzzle.regions,
+        cages = puzzle.cages
+    )
 
     /**
      * Computes 9-bit candidate masks (`bit (d - 1)` for digit `d in 1..9`) for every empty cell
@@ -454,7 +452,7 @@ object BoardGeometry {
         board: IntArray,
         regions: List<Int>? = null,
         cages: List<Cage> = emptyList(),
-        overrides: Map<Int, List<Int>> = emptyMap(),
+        overrides: Map<Int, List<Int>> = emptyMap()
     ): IntArray {
         val masks = IntArray(81)
 
@@ -490,14 +488,13 @@ object BoardGeometry {
     /** Convenience overload accepting a [Puzzle] and `List<Int>` board values. */
     fun computeCandidateMasks(
         puzzle: Puzzle,
-        values: List<Int>,
-    ): List<Int> =
-        computeCandidateMasks(
-            variant = puzzle.variant,
-            board = values.toIntArray(),
-            regions = puzzle.regions,
-            cages = puzzle.cages,
-        ).toList()
+        values: List<Int>
+    ): List<Int> = computeCandidateMasks(
+        variant = puzzle.variant,
+        board = values.toIntArray(),
+        regions = puzzle.regions,
+        cages = puzzle.cages
+    ).toList()
 
     /** Parses an 81-character Sudoku board string (`0` or `.` for empty cells) into `List<Int>`. */
     fun parseBoardString(raw: String): List<Int> {
@@ -518,7 +515,7 @@ object BoardGeometry {
     fun hasSessionProgress(
         givens: List<Int>,
         values: List<Int>,
-        notes: List<Int>,
+        notes: List<Int>
     ): Boolean {
         for (i in 0 until 81) {
             if ((givens[i] == 0 && values[i] != 0) || notes[i] != 0) {
@@ -532,7 +529,7 @@ object BoardGeometry {
     /** Computes rounded completion percentage (`0..100`) of player-filled empty cells. */
     fun computeProgressPct(
         givens: List<Int>,
-        values: List<Int>,
+        values: List<Int>
     ): Int {
         var emptyTotal = 0
         var filledCount = 0

@@ -7,7 +7,7 @@ package dev.ninegrid.sudoku.core.model
  */
 data class SeedValidationResult(
     val seed: Long? = null,
-    val error: String? = null,
+    val error: String? = null
 )
 
 /**
@@ -67,7 +67,7 @@ object SeedCodec {
     fun formatShareText(
         variant: VariantKind,
         difficulty: Difficulty,
-        seed: Long,
+        seed: Long
     ): String {
         val variantName = VariantMetaCatalog.meta(variant).name
         val difficultyName = VariantMetaCatalog.difficultyLabel(difficulty)

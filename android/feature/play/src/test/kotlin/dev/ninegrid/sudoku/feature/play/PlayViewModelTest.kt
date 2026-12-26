@@ -162,7 +162,7 @@ class PlayViewModelTest {
     @Test
     fun `1s timer ticks never hit persistence while backgrounding auto-pauses and flushes elapsed time`() = runTest(mainDispatcher) {
         val harness = createHarness(backgroundScope)
-        harness.viewModel.launch(PlayLaunchIntent(VariantKind.Classic, Difficulty.Easy, seed = 12345L))
+        harness.viewModel.launch(PlayLaunchIntent.Seeded(VariantKind.Classic, Difficulty.Easy, seed = 12345L))
         runCurrent()
 
         val initialUpserts = harness.sessionDao.upsertCount
@@ -184,7 +184,7 @@ class PlayViewModelTest {
     @Test
     fun `replaying the exact same seed after winning resets win deduplication and records second win`() = runTest(mainDispatcher) {
         val harness = createHarness(backgroundScope)
-        val intent = PlayLaunchIntent(VariantKind.Classic, Difficulty.Easy, seed = 12345L, resumeSaved = false)
+        val intent = PlayLaunchIntent.Seeded(VariantKind.Classic, Difficulty.Easy, seed = 12345L)
 
         // First win on seed 12345.
         harness.viewModel.launch(intent)
@@ -216,7 +216,7 @@ class PlayViewModelTest {
     @Test
     fun `confirmNewGame archives progressed match as Abandoned and loads fresh puzzle`() = runTest(mainDispatcher) {
         val harness = createHarness(backgroundScope)
-        harness.viewModel.launch(PlayLaunchIntent(VariantKind.Classic, Difficulty.Easy, seed = 12345L))
+        harness.viewModel.launch(PlayLaunchIntent.Seeded(VariantKind.Classic, Difficulty.Easy, seed = 12345L))
         runCurrent()
 
         // Make non-winning progress (note on cell 0).
@@ -240,7 +240,7 @@ class PlayViewModelTest {
     @Test
     fun `initializeIfNeeded preserves in-progress game across configuration recreation`() = runTest(mainDispatcher) {
         val harness = createHarness(backgroundScope)
-        val intent = PlayLaunchIntent(VariantKind.Classic, Difficulty.Easy, seed = 12345L, resumeSaved = false)
+        val intent = PlayLaunchIntent.Seeded(VariantKind.Classic, Difficulty.Easy, seed = 12345L)
 
         harness.viewModel.initializeIfNeeded(intent)
         runCurrent()
@@ -300,14 +300,14 @@ class PlayViewModelTest {
             }
         val harness = createHarness(backgroundScope, engineOverride = failingEngine)
 
-        harness.viewModel.launch(PlayLaunchIntent(VariantKind.Classic, Difficulty.Easy, seed = 1L))
+        harness.viewModel.launch(PlayLaunchIntent.Seeded(VariantKind.Classic, Difficulty.Easy, seed = 1L))
         runCurrent()
         advanceTimeBy(3_100L)
         runCurrent()
         assertEquals(3, harness.viewModel.elapsedSeconds.value)
 
         failingEngine.failNext = true
-        harness.viewModel.launch(PlayLaunchIntent(VariantKind.Killer, Difficulty.Expert, seed = 2L))
+        harness.viewModel.launch(PlayLaunchIntent.Seeded(VariantKind.Killer, Difficulty.Expert, seed = 2L))
         runCurrent()
         advanceTimeBy(5_000L)
         runCurrent()
@@ -319,7 +319,7 @@ class PlayViewModelTest {
     @Test
     fun `onExitPlay stops clock and flushes session without flipping paused overlay`() = runTest(mainDispatcher) {
         val harness = createHarness(backgroundScope)
-        harness.viewModel.launch(PlayLaunchIntent(VariantKind.Classic, Difficulty.Easy, seed = 77L))
+        harness.viewModel.launch(PlayLaunchIntent.Seeded(VariantKind.Classic, Difficulty.Easy, seed = 77L))
         runCurrent()
 
         advanceTimeBy(4_100L)

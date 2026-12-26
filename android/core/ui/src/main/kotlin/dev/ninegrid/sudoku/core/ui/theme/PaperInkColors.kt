@@ -43,7 +43,7 @@ data class PaperInkColors(
     val killerSumBg: Color,
     val killerSumInk: Color,
     val jigsawPalette: List<Color>,
-    val borderSubtle: Color,
+    val borderSubtle: Color
 )
 
 /** Warm-paper light palette (`tokens.css :root`). */
@@ -89,9 +89,9 @@ val LightPaperInkColors =
                 Color(0x26D0B260),
                 Color(0x2462ACA8),
                 Color(0x24C6866C),
-                Color(0x26929E70),
+                Color(0x26929E70)
             ),
-        borderSubtle = Color(0x1F2C3138),
+        borderSubtle = Color(0x1F2C3138)
     )
 
 /** Eye-care deep-ink dark palette (`tokens.css [data-theme='dark']`). */
@@ -137,9 +137,9 @@ val DarkPaperInkColors =
                 Color(0x29D0B260),
                 Color(0x2962ACA8),
                 Color(0x29C6866C),
-                Color(0x29929E70),
+                Color(0x29929E70)
             ),
-        borderSubtle = Color(0x1AEAE4D8),
+        borderSubtle = Color(0x1AEAE4D8)
     )
 
 /** CompositionLocal exposing active [PaperInkColors] across all Compose features. */

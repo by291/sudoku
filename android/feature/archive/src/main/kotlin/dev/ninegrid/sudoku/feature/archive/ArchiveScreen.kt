@@ -209,11 +209,10 @@ fun ArchiveScreen(
                         },
                         onPlaySeed = { bm ->
                             onLaunchPlay(
-                                PlayLaunchIntent(
+                                PlayLaunchIntent.Seeded(
                                     variant = bm.variant,
                                     difficulty = bm.difficulty,
-                                    seed = bm.seed,
-                                    resumeSaved = false
+                                    seed = bm.seed
                                 )
                             )
                         }
@@ -233,11 +232,10 @@ fun ArchiveScreen(
                         },
                         onReplay = { match ->
                             onLaunchPlay(
-                                PlayLaunchIntent(
+                                PlayLaunchIntent.Seeded(
                                     variant = match.variant,
                                     difficulty = match.difficulty,
-                                    seed = match.seed,
-                                    resumeSaved = false
+                                    seed = match.seed
                                 )
                             )
                         }

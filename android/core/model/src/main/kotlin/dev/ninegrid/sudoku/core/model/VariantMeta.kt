@@ -6,7 +6,7 @@ data class VariantMeta(
     val name: String,
     val shortName: String,
     val shortRule: String,
-    val fullRule: String,
+    val fullRule: String
 )
 
 /**
@@ -21,36 +21,36 @@ object VariantMetaCatalog {
                 name = "经典数独",
                 shortName = "经典",
                 shortRule = "每行、每列、每个 3×3 宫填满 1–9 不重复",
-                fullRule = "标准 9×9 数独规则：每一行、每一列以及每一个粗线 3×3 宫内，数字 1 到 9 各出现恰好一次。",
+                fullRule = "标准 9×9 数独规则：每一行、每一列以及每一个粗线 3×3 宫内，数字 1 到 9 各出现恰好一次。"
             ),
             VariantMeta(
                 kind = VariantKind.Diagonal,
                 name = "对角线数独",
                 shortName = "对角线",
                 shortRule = "经典规则 + 两条主对角线也不重复 1–9",
-                fullRule = "在经典数独基础上，两条贯穿棋盘的主对角线（左上到右下、右上到左下）也必须包含 1 到 9 且互不重复。",
+                fullRule = "在经典数独基础上，两条贯穿棋盘的主对角线（左上到右下、右上到左下）也必须包含 1 到 9 且互不重复。"
             ),
             VariantMeta(
                 kind = VariantKind.Killer,
                 name = "杀手数独",
                 shortName = "杀手",
                 shortRule = "虚线笼内数字不重复，且之和等于左上角数字",
-                fullRule = "满足经典数独规则，同时每个虚线笼子内所填数字互不重复，且所有数字之和必须等于笼子左上角标注的总和。",
+                fullRule = "满足经典数独规则，同时每个虚线笼子内所填数字互不重复，且所有数字之和必须等于笼子左上角标注的总和。"
             ),
             VariantMeta(
                 kind = VariantKind.Jigsaw,
                 name = "锯齿数独",
                 shortName = "锯齿",
                 shortRule = "9 个不规则彩色连通宫替代标准 3×3 宫",
-                fullRule = "每行、每列以及每一个粗线围成的 9 格不规则区域内，数字 1 到 9 各出现恰好一次。",
+                fullRule = "每行、每列以及每一个粗线围成的 9 格不规则区域内，数字 1 到 9 各出现恰好一次。"
             ),
             VariantMeta(
                 kind = VariantKind.AntiKnight,
                 name = "无马步数独",
                 shortName = "无马步",
                 shortRule = "国际象棋“日字格”位置不能填相同数字",
-                fullRule = "在经典数独基础上，任意两格若相差一步国际象棋骑士走法（横 2 竖 1 或横 1 竖 2），则不能填入相同数字。",
-            ),
+                fullRule = "在经典数独基础上，任意两格若相差一步国际象棋骑士走法（横 2 竖 1 或横 1 竖 2），则不能填入相同数字。"
+            )
         )
 
     private val variantMap: Map<VariantKind, VariantMeta> = variants.associateBy { it.kind }
@@ -60,20 +60,19 @@ object VariantMetaCatalog {
             Difficulty.Easy,
             Difficulty.Medium,
             Difficulty.Hard,
-            Difficulty.Expert,
+            Difficulty.Expert
         )
 
     /** Returns display metadata for [kind] in O(1) time. */
     fun meta(kind: VariantKind): VariantMeta = variantMap.getValue(kind)
 
     /** Returns the localized Chinese label for [difficulty]. */
-    fun difficultyLabel(difficulty: Difficulty): String =
-        when (difficulty) {
-            Difficulty.Easy -> "入门"
-            Difficulty.Medium -> "进阶"
-            Difficulty.Hard -> "困难"
-            Difficulty.Expert -> "专家"
-        }
+    fun difficultyLabel(difficulty: Difficulty): String = when (difficulty) {
+        Difficulty.Easy -> "入门"
+        Difficulty.Medium -> "进阶"
+        Difficulty.Hard -> "困难"
+        Difficulty.Expert -> "专家"
+    }
 
     /** Representative static board clues shared by Home variant gallery previews. */
     val SAMPLE_CLASSIC_BOARD: List<Int> =
@@ -158,7 +157,7 @@ object VariantMetaCatalog {
             0,
             0,
             7,
-            9,
+            9
         )
 
     /** Valid 9×9 irregular connected Jigsaw partition used in Home gallery previews. */
@@ -244,7 +243,7 @@ object VariantMetaCatalog {
             8,
             8,
             8,
-            6,
+            6
         )
 
     /** Representative Killer Sudoku cages illustrating dashed outlines and sum badges. */
@@ -264,6 +263,6 @@ object VariantMetaCatalog {
             Cage(sum = 21, cells = listOf(41, 42, 51)),
             Cage(sum = 16, cells = listOf(48, 49, 57)),
             Cage(sum = 23, cells = listOf(58, 67, 68)),
-            Cage(sum = 15, cells = listOf(69, 70)),
+            Cage(sum = 15, cells = listOf(69, 70))
         )
 }

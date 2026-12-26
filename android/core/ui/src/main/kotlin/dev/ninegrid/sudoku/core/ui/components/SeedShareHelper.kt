@@ -15,7 +15,7 @@ object SeedShareHelper {
     /** Copies `#<seed>` into the Android system clipboard. */
     fun copySeed(
         context: Context,
-        seed: Long,
+        seed: Long
     ) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText("NineGrid Seed", "#$seed"))
@@ -26,7 +26,7 @@ object SeedShareHelper {
         context: Context,
         variant: VariantKind,
         difficulty: Difficulty,
-        seed: Long,
+        seed: Long
     ) {
         val payload = SeedCodec.formatShareText(variant, difficulty, seed)
         val sendIntent =

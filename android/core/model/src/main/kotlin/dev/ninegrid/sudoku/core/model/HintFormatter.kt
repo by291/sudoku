@@ -8,25 +8,24 @@ package dev.ninegrid.sudoku.core.model
  */
 object HintFormatter {
     /** Returns the Chinese display name for a logical deduction [technique]. */
-    fun getTechniqueLabel(technique: TechniqueId): String =
-        when (technique) {
-            TechniqueId.NakedSingle -> "唯一余数法"
-            TechniqueId.HiddenSingle -> "排除法"
-            TechniqueId.KillerCageSingle -> "杀手笼余数法"
-            TechniqueId.KillerCagePruning -> "杀手笼组合剪枝"
-            TechniqueId.PointingClaiming -> "区块摒除"
-            TechniqueId.NakedPair -> "显性数对"
-            TechniqueId.HiddenPair -> "隐性数对"
-            TechniqueId.KillerRuleOf45 -> "杀手 45 法则"
-            TechniqueId.NakedTriple -> "显性三数组"
-            TechniqueId.HiddenTriple -> "隐性三数组"
-            TechniqueId.XWing -> "X-Wing 矩形排除"
-            TechniqueId.XYWing -> "XY-Wing 翼型排除"
-            TechniqueId.Swordfish -> "Swordfish 三链列"
-            TechniqueId.Skyscraper -> "摩天楼 / 双弦风筝"
-            TechniqueId.UniqueRectangle -> "唯一矩形"
-            TechniqueId.XYChain -> "XY-Chain 链式推理"
-        }
+    fun getTechniqueLabel(technique: TechniqueId): String = when (technique) {
+        TechniqueId.NakedSingle -> "唯一余数法"
+        TechniqueId.HiddenSingle -> "排除法"
+        TechniqueId.KillerCageSingle -> "杀手笼余数法"
+        TechniqueId.KillerCagePruning -> "杀手笼组合剪枝"
+        TechniqueId.PointingClaiming -> "区块摒除"
+        TechniqueId.NakedPair -> "显性数对"
+        TechniqueId.HiddenPair -> "隐性数对"
+        TechniqueId.KillerRuleOf45 -> "杀手 45 法则"
+        TechniqueId.NakedTriple -> "显性三数组"
+        TechniqueId.HiddenTriple -> "隐性三数组"
+        TechniqueId.XWing -> "X-Wing 矩形排除"
+        TechniqueId.XYWing -> "XY-Wing 翼型排除"
+        TechniqueId.Swordfish -> "Swordfish 三链列"
+        TechniqueId.Skyscraper -> "摩天楼 / 双弦风筝"
+        TechniqueId.UniqueRectangle -> "唯一矩形"
+        TechniqueId.XYChain -> "XY-Chain 链式推理"
+    }
 
     /** Formats a 0-based cell index (`0..80`) as a 1-based Chinese row/column coordinate. */
     fun formatCellCoord(cell: Int): String {
@@ -79,7 +78,7 @@ object HintFormatter {
                     CandidateHighlight(
                         cell = elim.cell,
                         digit = elim.digit,
-                        tone = CandidateTone.Eliminate,
+                        tone = CandidateTone.Eliminate
                     )
                 },
             links =
@@ -89,9 +88,9 @@ object HintFormatter {
                         fromDigit = link.fromDigit,
                         toCell = link.toCell,
                         toDigit = link.toDigit,
-                        style = if (link.strong) ChainLinkStyle.Strong else ChainLinkStyle.Weak,
+                        style = if (link.strong) ChainLinkStyle.Strong else ChainLinkStyle.Weak
                     )
-                },
+                }
         )
     }
 }

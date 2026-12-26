@@ -9,42 +9,41 @@ import org.gradle.kotlin.dsl.configure
  * and uniform Java/Kotlin 17 compilation targets.
  */
 class NineGridAndroidApplicationConventionPlugin : Plugin<Project> {
-    override fun apply(target: Project) =
-        with(target) {
-            pluginManager.apply("com.android.application")
+    override fun apply(target: Project) = with(target) {
+        pluginManager.apply("com.android.application")
 
-            extensions.configure<ApplicationExtension> {
-                compileSdk {
-                    version =
-                        release(37) {
-                            minorApiLevel = 1
-                        }
-                }
-
-                defaultConfig {
-                    minSdk = 26
-                    targetSdk = 35
-                }
-
-                compileOptions {
-                    sourceCompatibility = JavaVersion.VERSION_17
-                    targetCompatibility = JavaVersion.VERSION_17
-                }
-
-                packaging {
-                    resources {
-                        excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        extensions.configure<ApplicationExtension> {
+            compileSdk {
+                version =
+                    release(37) {
+                        minorApiLevel = 1
                     }
-                }
+            }
 
-                // Fail builds on genuine Android Lint errors while ignoring offline dependency-update nags.
-                lint {
-                    abortOnError = true
-                    checkReleaseBuilds = false
-                    disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
+            defaultConfig {
+                minSdk = 26
+                targetSdk = 35
+            }
+
+            compileOptions {
+                sourceCompatibility = JavaVersion.VERSION_17
+                targetCompatibility = JavaVersion.VERSION_17
+            }
+
+            packaging {
+                resources {
+                    excludes += "/META-INF/{AL2.0,LGPL2.1}"
                 }
             }
 
-            configureKotlinJvmTarget()
+            // Fail builds on genuine Android Lint errors while ignoring offline dependency-update nags.
+            lint {
+                abortOnError = true
+                checkReleaseBuilds = false
+                disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
+            }
         }
+
+        configureKotlinJvmTarget()
+    }
 }

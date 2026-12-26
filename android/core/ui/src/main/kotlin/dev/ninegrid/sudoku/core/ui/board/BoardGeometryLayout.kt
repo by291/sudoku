@@ -13,21 +13,21 @@ object BoardGeometryLayout {
         val top: Boolean,
         val right: Boolean,
         val bottom: Boolean,
-        val left: Boolean,
+        val left: Boolean
     )
 
     /** Thick interior grid edge separating two different irregular Jigsaw regions. */
     data class GridEdge(
         val isVertical: Boolean,
         val row: Int,
-        val col: Int,
+        val col: Int
     )
 
     /** Maps a touch coordinate `(x, y)` inside a square board of size [boardSizePx] to `0..80`. */
     fun pixelToCell(
         x: Float,
         y: Float,
-        boardSizePx: Float,
+        boardSizePx: Float
     ): Int? {
         if (boardSizePx <= 0f) return null
         if (x < 0f || y < 0f || x >= boardSizePx || y >= boardSizePx) return null
@@ -58,8 +58,8 @@ object BoardGeometryLayout {
                         top = !hasTop,
                         right = !hasRight,
                         bottom = !hasBottom,
-                        left = !hasLeft,
-                    ),
+                        left = !hasLeft
+                    )
                 )
             }
         }
@@ -68,7 +68,7 @@ object BoardGeometryLayout {
     /** Returns true when [cage] currently has duplicate digits, sum overflow, or a wrong full sum. */
     fun isKillerCageViolated(
         cage: Cage,
-        values: IntArray,
+        values: IntArray
     ): Boolean {
         var sum = 0
         var filled = 0

@@ -108,13 +108,18 @@ fun LaunchConfigBottomSheet(
         } else {
             onDismiss()
             onLaunch(
-                PlayLaunchIntent(
-                    variant = selectedVariant,
-                    difficulty = selectedDifficulty,
-                    seed = checked.seed,
-                    isDaily = false,
-                    resumeSaved = false
-                )
+                if (checked.seed != null) {
+                    PlayLaunchIntent.Seeded(
+                        variant = selectedVariant,
+                        difficulty = selectedDifficulty,
+                        seed = checked.seed!!
+                    )
+                } else {
+                    PlayLaunchIntent.NewGame(
+                        variant = selectedVariant,
+                        difficulty = selectedDifficulty
+                    )
+                }
             )
         }
     }
@@ -195,10 +200,9 @@ fun LaunchConfigBottomSheet(
                     onClick = {
                         onDismiss()
                         onLaunch(
-                            PlayLaunchIntent(
+                            PlayLaunchIntent.ResumeVariant(
                                 variant = savedSession.variant,
-                                difficulty = savedSession.difficulty,
-                                resumeSaved = true
+                                fallbackDifficulty = savedSession.difficulty
                             )
                         )
                     },

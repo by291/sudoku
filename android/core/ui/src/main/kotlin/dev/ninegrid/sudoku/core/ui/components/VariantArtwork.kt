@@ -28,7 +28,7 @@ import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 fun VariantArtwork(
     variant: VariantKind,
     modifier: Modifier = Modifier,
-    size: Dp = 28.dp,
+    size: Dp = 28.dp
 ) {
     val colors = LocalPaperInkColors.current
 
@@ -52,7 +52,7 @@ fun VariantArtwork(
                         if (variant == VariantKind.Killer) {
                             Stroke(
                                 width = strokeBoldPx,
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(w * 0.11f, w * 0.08f)),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(w * 0.11f, w * 0.08f))
                             )
                         } else {
                             null
@@ -74,7 +74,7 @@ fun VariantArtwork(
                             color = colors.bgSurfaceAlt,
                             topLeft = Offset.Zero,
                             size = this.size,
-                            cornerRadius = tileRadius,
+                            cornerRadius = tileRadius
                         )
 
                         when (variant) {
@@ -84,7 +84,7 @@ fun VariantArtwork(
                                     topLeft = Offset(pad, pad),
                                     size = Size(innerW, innerH),
                                     cornerRadius = innerRadius,
-                                    style = boldStroke,
+                                    style = boldStroke
                                 )
                                 for (i in 1..2) {
                                     val x = pad + innerW * (i / 3f)
@@ -100,21 +100,21 @@ fun VariantArtwork(
                                     start = Offset(pad + strokeThinPx, pad + strokeThinPx),
                                     end = Offset(pad + innerW - strokeThinPx, pad + innerH - strokeThinPx),
                                     strokeWidth = strokeBoldPx,
-                                    cap = StrokeCap.Round,
+                                    cap = StrokeCap.Round
                                 )
                                 drawLine(
                                     color = colors.accentGold,
                                     start = Offset(pad + innerW - strokeThinPx, pad + strokeThinPx),
                                     end = Offset(pad + strokeThinPx, pad + innerH - strokeThinPx),
                                     strokeWidth = strokeBoldPx,
-                                    cap = StrokeCap.Round,
+                                    cap = StrokeCap.Round
                                 )
                                 drawRoundRect(
                                     color = colors.inkPrimary,
                                     topLeft = Offset(pad, pad),
                                     size = Size(innerW, innerH),
                                     cornerRadius = innerRadius,
-                                    style = thinStroke,
+                                    style = thinStroke
                                 )
                             }
 
@@ -124,12 +124,12 @@ fun VariantArtwork(
                                     topLeft = Offset(pad, pad),
                                     size = Size(innerW, innerH),
                                     cornerRadius = innerRadius,
-                                    style = killerStroke ?: boldStroke,
+                                    style = killerStroke ?: boldStroke
                                 )
                                 drawCircle(
                                     color = colors.accentCrimson,
                                     radius = w * 0.11f,
-                                    center = Offset(pad + innerW * 0.34f, pad + innerH * 0.34f),
+                                    center = Offset(pad + innerW * 0.34f, pad + innerH * 0.34f)
                                 )
                             }
 
@@ -138,12 +138,12 @@ fun VariantArtwork(
                                 drawRect(
                                     color = colors.jigsawPalette[0].copy(alpha = 0.65f),
                                     topLeft = Offset(pad, pad),
-                                    size = Size(third * 2f, third),
+                                    size = Size(third * 2f, third)
                                 )
                                 drawRect(
                                     color = colors.jigsawPalette[1].copy(alpha = 0.65f),
                                     topLeft = Offset(pad + third, pad + third),
-                                    size = Size(third * 2f, third * 2f),
+                                    size = Size(third * 2f, third * 2f)
                                 )
                                 if (jigsawStepPath != null) {
                                     drawPath(jigsawStepPath, color = colors.inkPrimary, style = boldStroke)
@@ -153,7 +153,7 @@ fun VariantArtwork(
                                     topLeft = Offset(pad, pad),
                                     size = Size(innerW, innerH),
                                     cornerRadius = innerRadius,
-                                    style = thinStroke,
+                                    style = thinStroke
                                 )
                             }
 
@@ -163,7 +163,7 @@ fun VariantArtwork(
                                     topLeft = Offset(pad, pad),
                                     size = Size(innerW, innerH),
                                     cornerRadius = innerRadius,
-                                    style = thinStroke,
+                                    style = thinStroke
                                 )
                                 val start = Offset(pad + innerW * 0.25f, pad + innerH * 0.75f)
                                 val corner = Offset(pad + innerW * 0.25f, pad + innerH * 0.28f)
@@ -175,6 +175,6 @@ fun VariantArtwork(
                             }
                         }
                     }
-                },
+                }
     )
 }

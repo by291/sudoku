@@ -21,7 +21,7 @@ import dev.ninegrid.sudoku.core.ui.haptics.rememberNineGridHaptics
 fun NineGridTheme(
     themeMode: ThemeMode = ThemeMode.System,
     hapticsEnabled: Boolean = true,
-    content: @Composable () -> Unit,
+    content: @Composable () -> Unit
 ) {
     val useDark =
         when (themeMode) {
@@ -55,7 +55,7 @@ fun NineGridTheme(
                 outline = paperColors.borderSubtle,
                 outlineVariant = paperColors.gridThin,
                 error = paperColors.accentCrimson,
-                onError = Color.White,
+                onError = Color.White
             )
         } else {
             lightColorScheme(
@@ -78,18 +78,18 @@ fun NineGridTheme(
                 outline = paperColors.borderSubtle,
                 outlineVariant = paperColors.gridThin,
                 error = paperColors.accentCrimson,
-                onError = Color.White,
+                onError = Color.White
             )
         }
 
     CompositionLocalProvider(
         LocalPaperInkColors provides paperColors,
-        LocalNineGridHaptics provides haptics,
+        LocalNineGridHaptics provides haptics
     ) {
         MaterialTheme(
             colorScheme = materialScheme,
             typography = PaperInkTypography,
-            content = content,
+            content = content
         )
     }
 }

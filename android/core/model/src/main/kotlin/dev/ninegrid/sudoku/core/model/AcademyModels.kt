@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 enum class LessonTier(
     val label: String,
     val shortLabel: String,
-    val subtitle: String,
+    val subtitle: String
 ) {
     @SerialName("beginner")
     Beginner("入门基础", "入门", "直接落子与排除"),
@@ -23,7 +23,7 @@ enum class LessonTier(
     Master("大师之路", "大师", "单数字链与双值格链"),
 
     @SerialName("variant")
-    Variant("变体专项", "变体", "四变体专属核心与高阶杀招"),
+    Variant("变体专项", "变体", "四变体专属核心与高阶杀招")
 }
 
 /** Cell-level semantic highlight tone used by Academy walkthroughs and Play hints. */
@@ -39,7 +39,7 @@ enum class CellHighlightTone {
     Target,
 
     @SerialName("focus")
-    Focus,
+    Focus
 }
 
 /** Candidate-level visual highlight tone used to mark pattern digits vs eliminated digits. */
@@ -58,7 +58,7 @@ enum class CandidateTone {
     Answer,
 
     @SerialName("target")
-    Target,
+    Target
 }
 
 /** Visual highlight targeting a specific candidate [digit] inside [cell]. */
@@ -66,7 +66,7 @@ enum class CandidateTone {
 data class CandidateHighlight(
     val cell: Int,
     val digit: Int,
-    val tone: CandidateTone,
+    val tone: CandidateTone
 )
 
 /** Line stroke style for an inference chain link rendered on `SudokuBoard`. */
@@ -76,7 +76,7 @@ enum class ChainLinkStyle {
     Strong,
 
     @SerialName("weak")
-    Weak,
+    Weak
 }
 
 /** Directed chain link between two cells or candidate sub-positions. */
@@ -86,21 +86,21 @@ data class ChainLink(
     val fromDigit: Int? = null,
     val toCell: Int,
     val toDigit: Int? = null,
-    val style: ChainLinkStyle,
+    val style: ChainLinkStyle
 )
 
 /** Combined board overlay specification rendered by `SudokuBoard` for hints and lessons. */
 data class BoardOverlaySpec(
     val highlightCells: Map<Int, CellHighlightTone> = emptyMap(),
     val highlightCandidates: List<CandidateHighlight> = emptyList(),
-    val links: List<ChainLink> = emptyList(),
+    val links: List<ChainLink> = emptyList()
 )
 
 /** Single concrete cell/digit coordinate referenced by lesson placements, eliminations, and drills. */
 @Serializable
 data class CellDigitTarget(
     val cell: Int,
-    val digit: Int,
+    val digit: Int
 )
 
 /** Single playback step inside an interactive Techniques Academy walkthrough. */
@@ -112,7 +112,7 @@ data class LessonStep(
     val highlightCandidates: List<CandidateHighlight> = emptyList(),
     val links: List<ChainLink> = emptyList(),
     val placement: CellDigitTarget? = null,
-    val eliminations: List<CellDigitTarget> = emptyList(),
+    val eliminations: List<CellDigitTarget> = emptyList()
 )
 
 /** Interactive drill interaction mode (`eliminate` a candidate vs `place` a digit). */
@@ -122,7 +122,7 @@ enum class DrillMode {
     Eliminate,
 
     @SerialName("place")
-    Place,
+    Place
 }
 
 /** Interactive single-step practice drill attached to each Academy lesson. */
@@ -138,7 +138,7 @@ data class PracticeDrillSpec(
     val highlightCandidates: List<CandidateHighlight> = emptyList(),
     val links: List<ChainLink> = emptyList(),
     val targets: List<CellDigitTarget>,
-    val successExplanation: String,
+    val successExplanation: String
 )
 
 /** Complete solver-verified curriculum entry loaded from `assets/academy_lessons.json`. */
@@ -159,7 +159,7 @@ data class TechniqueLesson(
     val demoCages: List<Cage> = emptyList(),
     val demoCandidateOverrides: Map<Int, List<Int>> = emptyMap(),
     val steps: List<LessonStep>,
-    val drill: PracticeDrillSpec,
+    val drill: PracticeDrillSpec
 )
 
 /** Canonical total count of verified Academy lessons across Web and Android. */

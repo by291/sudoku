@@ -48,7 +48,7 @@ class BoardGeometryTest {
             BoardGeometry.getPeerCells(
                 variant = VariantKind.Jigsaw,
                 cell = 0,
-                regions = VariantMetaCatalog.PREVIEW_JIGSAW_REGIONS,
+                regions = VariantMetaCatalog.PREVIEW_JIGSAW_REGIONS
             )
 
         // Cell 12 (r=1, c=3) belongs to region 0 in PREVIEW_JIGSAW_REGIONS even though outside 3x3 box.
@@ -62,7 +62,7 @@ class BoardGeometryTest {
         val cages =
             listOf(
                 Cage(cells = listOf(0, 1), sum = 7),
-                Cage(cells = listOf(2, 3, 4), sum = 10),
+                Cage(cells = listOf(2, 3, 4), sum = 10)
             )
         val board = IntArray(81)
         board[0] = 5
@@ -72,7 +72,7 @@ class BoardGeometryTest {
             BoardGeometry.findConflictCells(
                 variant = VariantKind.Killer,
                 values = board,
-                cages = cages,
+                cages = cages
             )
 
         assertTrue(0 in conflicts)
@@ -90,7 +90,7 @@ class BoardGeometryTest {
             BoardGeometry.computeCandidateMasks(
                 variant = VariantKind.Diagonal,
                 board = board,
-                overrides = mapOf(40 to listOf(1, 2)),
+                overrides = mapOf(40 to listOf(1, 2))
             )
 
         // Cell 10 (r=1, c=1) lies on main diagonal with cells 0 (5) and 80 (9).
