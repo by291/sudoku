@@ -21,6 +21,7 @@ import {
   Play,
   Shuffle,
   Sparkles,
+  Star,
   Trophy,
   X,
 } from 'lucide-react';
@@ -40,10 +41,13 @@ import { buildHintOverlay, formatCellCoord, formatLogicalHintSummary } from './m
 import {
   clearSavedDailyGame,
   clearSavedGame,
+  isPuzzleBookmarked,
   loadSavedDailyGame,
   loadSavedGame,
+  recordAbandonedGame,
   recordCompletion,
   saveGameSession,
+  toggleBookmark,
 } from './model/storage';
 import styles from './PlayView.module.css';
 
@@ -77,6 +81,7 @@ export function PlayView({
   const [rulesOpen, setRulesOpen] = useState(false);
   const [confirmNewGameOpen, setConfirmNewGameOpen] = useState(false);
   const [seedCopied, setSeedCopied] = useState(false);
+  const [bookmarkRevision, setBookmarkRevision] = useState(0);
 
   const reqSeqRef = useRef(0);
   const hintSeqRef = useRef(0);
@@ -186,6 +191,24 @@ export function PlayView({
       }
     }
 
+    // Archive any progressed normal session being overwritten by a brand-new or seeded launch.
+    if (!opts?.isDaily) {
+      const overwritten = loadSavedGame(targetVariant);
+      if (overwritten) {
+        recordAbandonedGame(overwritten.puzzle.variant, overwritten.puzzle.difficulty, {
+          seed: overwritten.puzzle.seed,
+          seconds: overwritten.elapsedSeconds,
+          mistakes: overwritten.mistakes,
+          hintsUsed: overwritten.hintsUsed,
+          givens: overwritten.puzzle.givens,
+          values: overwritten.values,
+          notes: overwritten.notes,
+          isDaily: false,
+        });
+        clearSavedGame(targetVariant);
+      }
+    }
+
     void startNewGame(targetVariant, targetDifficulty, {
       seed: opts?.seed,
       isDaily: opts?.isDaily,
@@ -256,7 +279,9 @@ export function PlayView({
           clearSavedGame(state.puzzle.variant);
         }
         recordCompletion(state.puzzle.variant, state.puzzle.difficulty, state.elapsedSeconds, {
+          seed: state.puzzle.seed,
           mistakes: state.mistakes,
+          hintsUsed: state.hintsUsed,
           isDaily: state.isDaily,
           dateStr: todayDateString(),
         });
@@ -394,10 +419,44 @@ export function PlayView({
   const activeVariantMeta =
     VARIANT_LIST.find((v) => v.kind === displayedVariant) ?? VARIANT_LIST[0];
   const currentSeed = state.puzzle?.seed ?? null;
+  const isBookmarked =
+    state.puzzle !== null &&
+    bookmarkRevision >= 0 &&
+    isPuzzleBookmarked(state.puzzle.variant, state.puzzle.difficulty, state.puzzle.seed);
   const allNotesFilled =
     state.puzzle !== null &&
     state.values.some((v) => v === 0) &&
     state.values.every((v, idx) => v !== 0 || (state.notes[idx] ?? 0) !== 0);
+
+  const handleToggleBookmark = () => {
+    if (!state.puzzle) return;
+    toggleBookmark({
+      variant: state.puzzle.variant,
+      difficulty: state.puzzle.difficulty,
+      seed: state.puzzle.seed,
+    });
+    setBookmarkRevision((n) => n + 1);
+  };
+
+  const handleConfirmNewGame = () => {
+    setConfirmNewGameOpen(false);
+    if (state.puzzle && state.status === 'playing') {
+      recordAbandonedGame(state.puzzle.variant, state.puzzle.difficulty, {
+        seed: state.puzzle.seed,
+        seconds: state.elapsedSeconds,
+        mistakes: state.mistakes,
+        hintsUsed: state.hintsUsed,
+        givens: state.puzzle.givens,
+        values: state.values,
+        notes: state.notes,
+        isDaily: state.isDaily,
+      });
+      if (!state.isDaily) {
+        clearSavedGame(state.puzzle.variant);
+      }
+    }
+    void startNewGame(displayedVariant, displayedDifficulty);
+  };
 
   const handleCopySeed = () => {
     if (currentSeed === null) return;
@@ -471,16 +530,31 @@ export function PlayView({
           </Popover.Root>
 
           {currentSeed !== null && (
-            <button
-              type="button"
-              className={`${styles.seedChip} ${seedCopied ? styles.seedChipCopied : ''}`}
-              aria-label="复制种子码"
-              title="点击复制当前种子码"
-              onClick={handleCopySeed}
-            >
-              {seedCopied ? <Check size={12} /> : <Copy size={12} />}
-              <span>{seedCopied ? '已复制' : `#${currentSeed}`}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                className={`${styles.seedChip} ${seedCopied ? styles.seedChipCopied : ''}`}
+                aria-label="复制种子码"
+                title="点击复制当前种子码"
+                onClick={handleCopySeed}
+              >
+                {seedCopied ? <Check size={12} /> : <Copy size={12} />}
+                <span>{seedCopied ? '已复制' : `#${currentSeed}`}</span>
+              </button>
+
+              <button
+                type="button"
+                className={`round-icon-btn ${styles.compactRound} ${
+                  isBookmarked ? styles.bookmarkBtnActive : ''
+                }`}
+                aria-label={isBookmarked ? '取消收藏此题' : '收藏此题'}
+                aria-pressed={isBookmarked}
+                title={isBookmarked ? '已收藏，点击取消' : '收藏这道题到对局档案'}
+                onClick={handleToggleBookmark}
+              >
+                <Star size={14} fill={isBookmarked ? 'currentColor' : 'none'} />
+              </button>
+            </>
           )}
         </div>
 
@@ -563,10 +637,7 @@ export function PlayView({
                       <button
                         type="button"
                         className={styles.confirmOkBtn}
-                        onClick={() => {
-                          setConfirmNewGameOpen(false);
-                          void startNewGame(displayedVariant, displayedDifficulty);
-                        }}
+                        onClick={handleConfirmNewGame}
                       >
                         确定
                       </button>
@@ -752,6 +823,16 @@ export function PlayView({
             <div className={styles.winStatLabel}>使用提示</div>
           </div>
         </div>
+
+        <button
+          type="button"
+          className={`${styles.winBookmarkBtn} ${isBookmarked ? styles.winBookmarkBtnActive : ''}`}
+          aria-pressed={isBookmarked}
+          onClick={handleToggleBookmark}
+        >
+          <Star size={14} fill={isBookmarked ? 'currentColor' : 'none'} />
+          <span>{isBookmarked ? '已收藏到对局档案' : '收藏这道题'}</span>
+        </button>
 
         <div className={styles.menuActionGrid}>
           <button

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { EngineClient } from '@/services/engine';
 import type { Hint, Puzzle } from '@/lib/types';
-import { saveGameSession } from './model/storage';
+import { isPuzzleBookmarked, loadRecentMatches, saveGameSession } from './model/storage';
 import { PlayView } from './PlayView';
 
 function makePuzzle(variant: Puzzle['variant'], seed: number, firstGiven: number): Puzzle {
@@ -162,9 +162,20 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
 
     expect(screen.queryByText(/唯一余数法/)).not.toBeInTheDocument();
 
-    // Direct icon-only top-bar actions after Pause: seed copy chip, toggleable candidates, rules popover, and new game.
+    // Direct icon-only top-bar actions after Pause: seed copy chip, bookmark star, rules popover, and new game.
     expect(screen.getByRole('button', { name: '复制种子码' })).toHaveTextContent('#303');
     expect(screen.getByRole('button', { name: '新开一局' })).toBeInTheDocument();
+
+    // Toggling the header star persists the puzzle into bookmarks immediately.
+    const starBtn = screen.getByRole('button', { name: '收藏此题' });
+    fireEvent.click(starBtn);
+    expect(screen.getByRole('button', { name: '取消收藏此题' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(isPuzzleBookmarked('Classic', 'Easy', 303)).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '取消收藏此题' }));
+    expect(isPuzzleBookmarked('Classic', 'Easy', 303)).toBe(false);
 
     // Keyboard shortcuts render directly on the page footer, while `?` popover shows variant rules.
     expect(screen.getByLabelText('快捷键提示')).toBeInTheDocument();
@@ -333,12 +344,20 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     });
     expect(screen.getByTestId('cell-0')).toHaveTextContent('4');
 
-    // Confirming starts a fresh puzzle and dismisses the popover.
+    // Confirming after entering a digit logs the abandoned run and starts a fresh puzzle.
+    fireEvent.click(screen.getByTestId('cell-1'));
+    fireEvent.keyDown(document, { key: '3', code: 'Digit3' });
     fireEvent.click(screen.getByRole('button', { name: '新开一局' }));
     fireEvent.click(await screen.findByRole('button', { name: '确定' }));
 
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('9'));
     expect(engine.generatePuzzle).toHaveBeenCalledTimes(2);
+    expect(loadRecentMatches()[0]).toMatchObject({
+      variant: 'Classic',
+      difficulty: 'Easy',
+      seed: 606,
+      outcome: 'abandoned',
+    });
     await waitFor(() => {
       expect(screen.queryByText('放弃当前进度，新开一局？')).not.toBeInTheDocument();
     });
