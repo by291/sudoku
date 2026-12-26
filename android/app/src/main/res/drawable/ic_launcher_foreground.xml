@@ -1,21 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Paper & Ink 3x3 rounded-tile NineGrid emblem, unified with web/public/favicon.svg.
+
+    Geometry (108x108 Adaptive Icon canvas, center 54,54):
+      - 3x3 tiles of 12x12dp (rx=3dp) with 4dp gutters => 44x44dp bounds [32..76].
+      - Outer rounded corner sits at radius 29.87dp from center, safely inside both
+        the 66dp (r=33dp) Adaptive Icon safe zone and 72dp (r=36dp) circular mask.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Handcrafted Paper & Ink 3x3 NineGrid emblem -->
+
+    <!-- Row 0: Paper, Slate, Slate -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M28,28h52v52h-52z"
-        android:strokeWidth="4"
-        android:strokeColor="#2C3138" />
+        android:fillColor="#F5F0E6"
+        android:pathData="M35,32h6a3,3 0 0,1 3,3v6a3,3 0 0,1 -3,3h-6a3,3 0 0,1 -3,-3v-6a3,3 0 0,1 3,-3z" />
     <path
-        android:fillColor="#00000000"
-        android:pathData="M45.3,28v52M62.7,28v52M28,45.3h52M28,62.7h52"
-        android:strokeWidth="2.4"
-        android:strokeColor="#2254A3" />
+        android:fillColor="#3B434E"
+        android:pathData="M51,32h6a3,3 0 0,1 3,3v6a3,3 0 0,1 -3,3h-6a3,3 0 0,1 -3,-3v-6a3,3 0 0,1 3,-3z" />
     <path
-        android:fillColor="#A67416"
-        android:pathData="M48,48h12v12h-12z" />
+        android:fillColor="#3B434E"
+        android:pathData="M67,32h6a3,3 0 0,1 3,3v6a3,3 0 0,1 -3,3h-6a3,3 0 0,1 -3,-3v-6a3,3 0 0,1 3,-3z" />
+
+    <!-- Row 1: Slate, Gold accent (center), Paper -->
+    <path
+        android:fillColor="#3B434E"
+        android:pathData="M35,48h6a3,3 0 0,1 3,3v6a3,3 0 0,1 -3,3h-6a3,3 0 0,1 -3,-3v-6a3,3 0 0,1 3,-3z" />
+    <path
+        android:fillColor="#E0A33A"
+        android:pathData="M51,48h6a3,3 0 0,1 3,3v6a3,3 0 0,1 -3,3h-6a3,3 0 0,1 -3,-3v-6a3,3 0 0,1 3,-3z" />
+    <path
+        android:fillColor="#F5F0E6"
+        android:pathData="M67,48h6a3,3 0 0,1 3,3v6a3,3 0 0,1 -3,3h-6a3,3 0 0,1 -3,-3v-6a3,3 0 0,1 3,-3z" />
+
+    <!-- Row 2: Slate, Paper, Indigo accent -->
+    <path
+        android:fillColor="#3B434E"
+        android:pathData="M35,64h6a3,3 0 0,1 3,3v6a3,3 0 0,1 -3,3h-6a3,3 0 0,1 -3,-3v-6a3,3 0 0,1 3,-3z" />
+    <path
+        android:fillColor="#F5F0E6"
+        android:pathData="M51,64h6a3,3 0 0,1 3,3v6a3,3 0 0,1 -3,3h-6a3,3 0 0,1 -3,-3v-6a3,3 0 0,1 3,-3z" />
+    <path
+        android:fillColor="#4D7FD1"
+        android:pathData="M67,64h6a3,3 0 0,1 3,3v6a3,3 0 0,1 -3,3h-6a3,3 0 0,1 -3,-3v-6a3,3 0 0,1 3,-3z" />
 </vector>
