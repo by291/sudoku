@@ -1,0 +1,39 @@
+/**
+ * Scoped surface styles for `Card` (display-agnostic so pages compose flex/grid layouts freely).
+ */
+
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.padNone {
+  padding: 0;
+}
+
+.padSm {
+  padding: 12px 14px;
+}
+
+.padMd {
+  padding: 18px 20px;
+}
+
+.padLg {
+  padding: clamp(20px, 2.8vw, 32px);
+}
+
+.interactive {
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--ink-primary);
+  box-shadow: var(--shadow-board);
+}

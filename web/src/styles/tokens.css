@@ -11,6 +11,13 @@
   --bg-surface: #fdfaf3;
   --bg-surface-alt: #f0e9db;
   --bg-board: #fffdf8;
+  --bg-veil: rgba(245, 240, 230, 0.82);
+
+  /* Shared viewport layout coordinates (unified across Home corner bar and SubpageLayout header) */
+  --page-max-width: 1140px;
+  --page-gutter: clamp(20px, 3.5vw, 40px);
+  --header-pad-top: clamp(20px, 3vh, 32px);
+  --header-height: calc(var(--header-pad-top) + 52px);
 
   /* Ink typography hierarchy */
   --ink-primary: #1e2329;
@@ -60,6 +67,9 @@
   --border-subtle: rgba(44, 49, 56, 0.12);
   --shadow-card: 0 8px 28px rgba(38, 32, 22, 0.07);
   --shadow-board: 0 14px 40px rgba(38, 32, 22, 0.11);
+  --shadow-hero-board: 14px 24px 58px rgba(20, 18, 14, 0.13);
+  --shadow-hero-board-hover: 10px 18px 46px rgba(20, 18, 14, 0.16);
+  --shadow-hint-hud: 0 12px 32px rgba(24, 28, 34, 0.14), 0 2px 6px rgba(24, 28, 34, 0.06);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 18px;
@@ -77,6 +87,7 @@
   --bg-surface: #1c1f25;
   --bg-surface-alt: #242830;
   --bg-board: #191c22;
+  --bg-veil: rgba(20, 22, 26, 0.82);
 
   --ink-primary: #eae4d8;
   --ink-secondary: #a5abb6;
@@ -120,4 +131,7 @@
   --border-subtle: rgba(234, 228, 216, 0.1);
   --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.3);
   --shadow-board: 0 14px 42px rgba(0, 0, 0, 0.45);
+  --shadow-hero-board: 16px 28px 68px rgba(0, 0, 0, 0.52);
+  --shadow-hero-board-hover: 14px 22px 58px rgba(0, 0, 0, 0.6);
+  --shadow-hint-hud: 0 14px 36px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.35);
 }

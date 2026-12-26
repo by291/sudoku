@@ -1,0 +1,59 @@
+/**
+ * Scoped layout styles for `SubpageLayout` consuming shared viewport tokens from `tokens.css`.
+ */
+
+.shell {
+  min-height: 100vh;
+  width: 100%;
+  padding-top: var(--header-height);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Fixed to the viewport so native root rubber-band overscroll moves only the content below */
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  width: 100%;
+  background: var(--bg-canvas);
+  padding: var(--header-pad-top)
+    max(var(--page-gutter), calc((100% - var(--page-max-width)) / 2 + var(--page-gutter))) 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.headerCluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.main {
+  width: 100%;
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: 8px var(--page-gutter) 56px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.mainCentered {
+  justify-content: center;
+}

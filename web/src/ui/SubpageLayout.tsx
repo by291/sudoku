@@ -9,7 +9,9 @@
 import type { ReactNode } from 'react';
 import { clsx } from 'clsx';
 import { ArrowLeft } from 'lucide-react';
-import { ThemeToggleButton } from '@/ui/ThemeToggleButton';
+import { Button } from './Button';
+import { ThemeToggleButton } from './ThemeToggleButton';
+import styles from './SubpageLayout.module.css';
 
 export interface SubpageLayoutProps {
   /** Standard `<h1>` page title rendered directly beside the back button. */
@@ -39,25 +41,25 @@ export function SubpageLayout({
   children,
 }: SubpageLayoutProps) {
   return (
-    <div className="subpage-shell">
-      <header className="subpage-header">
-        <div className="subpage-header-left">
-          <button type="button" className="icon-btn" onClick={onBack}>
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <div className={styles.headerCluster}>
+          <Button variant="secondary" size="sm" onClick={onBack}>
             <ArrowLeft size={15} />
             {backLabel}
-          </button>
+          </Button>
 
-          {title !== undefined && <h1 className="subpage-title">{title}</h1>}
+          {title !== undefined && <h1 className={styles.title}>{title}</h1>}
           {headerLeft}
         </div>
 
-        <div className="subpage-header-right">
+        <div className={styles.headerCluster}>
           {headerRight}
           <ThemeToggleButton />
         </div>
       </header>
 
-      <main className={clsx('subpage-main', centered && 'subpage-main--centered')}>{children}</main>
+      <main className={clsx(styles.main, centered && styles.mainCentered)}>{children}</main>
 
       {footer}
     </div>

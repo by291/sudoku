@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { Dialog } from '@ark-ui/react/dialog';
 import { Portal } from '@ark-ui/react/portal';
 import { X } from 'lucide-react';
+import { IconButton } from './IconButton';
 import styles from './ModalDialog.module.css';
 
 export interface ModalDialogProps {
@@ -54,8 +55,10 @@ export function ModalDialog({
               </div>
 
               {!hideCloseButton && (
-                <Dialog.CloseTrigger className={`icon-btn ${styles.closeBtn}`} aria-label="关闭">
-                  <X size={16} />
+                <Dialog.CloseTrigger asChild>
+                  <IconButton shape="square" size="sm" tone="neutral" aria-label="关闭">
+                    <X size={16} />
+                  </IconButton>
                 </Dialog.CloseTrigger>
               )}
             </div>

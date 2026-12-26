@@ -1,16 +1,37 @@
 /**
- * Shared seed copy button powered by `@ark-ui/react/clipboard`.
+ * Shared seed copy button powered by `@ark-ui/react/clipboard` and `cva`.
  *
  * Replaces hand-written `navigator.clipboard` + `setTimeout` ref plumbing across Play and Archive
  * with accessible, automatically timed copy feedback in three visual appearances.
  */
 
 import { Clipboard } from '@ark-ui/react/clipboard';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { clsx } from 'clsx';
 import { Check, Copy } from 'lucide-react';
 import styles from './CopySeedButton.module.css';
 
-export type CopySeedAppearance = 'chip' | 'subtle' | 'icon';
+const copyTriggerVariants = cva('', {
+  variants: {
+    appearance: {
+      chip: styles.chip,
+      subtle: styles.subtle,
+      icon: styles.icon,
+    },
+    copied: {
+      true: styles.copied,
+      false: '',
+    },
+  },
+  defaultVariants: {
+    appearance: 'chip',
+    copied: false,
+  },
+});
+
+export type CopySeedAppearance = NonNullable<
+  VariantProps<typeof copyTriggerVariants>['appearance']
+>;
 
 export interface CopySeedButtonProps {
   seed: number;
@@ -39,7 +60,7 @@ export function CopySeedButton({
         {({ copied }) => (
           <Clipboard.Trigger
             type="button"
-            className={clsx(styles[appearance], copied && styles.copied, className)}
+            className={clsx(copyTriggerVariants({ appearance, copied }), className)}
             aria-label={ariaLabel ?? defaultAriaLabel}
             title={title ?? defaultTitle}
           >

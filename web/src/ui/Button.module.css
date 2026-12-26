@@ -1,0 +1,139 @@
+/**
+ * Scoped styles for the `Button` primitive covering all five Paper & Ink visual variants,
+ * four compact-to-hero size stops, alignment modes, pill radius, and full-width layout.
+ */
+
+.base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    opacity 0.14s ease,
+    transform 0.1s ease;
+}
+
+.base:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Visual variants */
+
+.primary {
+  border-color: transparent;
+  background: var(--ink-primary);
+  color: var(--bg-board);
+}
+
+.primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.secondary {
+  border-color: var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--bg-board);
+  border-color: var(--ink-primary);
+}
+
+.subtle {
+  border-color: var(--border-subtle);
+  background: var(--bg-board);
+  color: var(--ink-primary);
+}
+
+.subtle:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
+.ghost {
+  border-color: var(--border-subtle);
+  background: transparent;
+  color: var(--ink-secondary);
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--bg-surface-alt);
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.link {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.link:hover:not(:disabled) {
+  color: var(--accent-primary);
+}
+
+/* Size stops */
+
+.xs {
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.sm {
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.md {
+  padding: 9px 15px;
+  border-radius: 11px;
+  font-size: 13.5px;
+}
+
+.lg {
+  padding: 15px 22px;
+  border-radius: 13px;
+  font-size: 15px;
+  font-weight: 700;
+  gap: 10px;
+}
+
+/* Link variant always stays compact regardless of size stop */
+.linkReset {
+  padding: 4px 0;
+  border-radius: 0;
+  font-size: 12.5px;
+  gap: 5px;
+}
+
+/* Layout modifiers */
+
+.alignBetween {
+  justify-content: space-between;
+  text-align: left;
+}
+
+.pill {
+  border-radius: 999px;
+}
+
+.fullWidth {
+  width: 100%;
+}

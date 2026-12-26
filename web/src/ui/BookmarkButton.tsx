@@ -1,9 +1,14 @@
 /**
  * Shared star bookmark toggle button reused across Play header, Victory dialog, and Archive history.
+ *
+ * Composes `IconButton` for circular header and square row variants, and `Button` for the
+ * full-width modal CTA so dimensions and hover physics stay uniform across screens.
  */
 
 import { clsx } from 'clsx';
 import { Star } from 'lucide-react';
+import { Button } from './Button';
+import { IconButton } from './IconButton';
 import styles from './BookmarkButton.module.css';
 
 export type BookmarkButtonAppearance = 'round' | 'square' | 'wide';
@@ -29,23 +34,40 @@ export function BookmarkButton({
 }: BookmarkButtonProps) {
   const defaultAriaLabel = bookmarked ? '取消收藏此题' : '收藏此题';
   const defaultTitle = bookmarked ? '已收藏，点击取消' : '收藏这道题到对局档案';
+  const resolvedAriaLabel = label ? undefined : (ariaLabel ?? defaultAriaLabel);
+  const resolvedTitle = title ?? defaultTitle;
+
+  if (appearance === 'wide') {
+    return (
+      <Button
+        variant="subtle"
+        size="md"
+        fullWidth
+        className={clsx(styles.wide, bookmarked && styles.wideActive, className)}
+        aria-label={resolvedAriaLabel}
+        aria-pressed={bookmarked}
+        title={resolvedTitle}
+        onClick={onToggle}
+      >
+        <Star size={14} fill={bookmarked ? 'currentColor' : 'none'} />
+        {label && <span>{label}</span>}
+      </Button>
+    );
+  }
 
   return (
-    <button
-      type="button"
-      className={clsx(
-        appearance === 'round' && 'round-icon-btn',
-        styles[appearance],
-        bookmarked && styles.active,
-        className,
-      )}
-      aria-label={label ? undefined : (ariaLabel ?? defaultAriaLabel)}
+    <IconButton
+      shape={appearance}
+      size={appearance === 'round' ? 'md' : 'sm'}
+      tone={appearance === 'square' && !bookmarked ? 'subtle' : 'gold'}
+      active={bookmarked}
+      className={className}
+      aria-label={resolvedAriaLabel}
       aria-pressed={bookmarked}
-      title={title ?? defaultTitle}
+      title={resolvedTitle}
       onClick={onToggle}
     >
       <Star size={14} fill={bookmarked ? 'currentColor' : 'none'} />
-      {label && <span>{label}</span>}
-    </button>
+    </IconButton>
   );
 }

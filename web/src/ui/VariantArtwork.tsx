@@ -5,13 +5,23 @@
 
 import type { VariantKind } from '@/lib/types';
 
-interface VariantArtworkProps {
+export interface VariantArtworkProps {
   variant: VariantKind;
+  /** Square rendered dimensions in pixels (defaults to `40`). */
+  size?: number;
+  className?: string;
 }
 
-export function VariantArtwork({ variant }: VariantArtworkProps) {
+export function VariantArtwork({ variant, size = 40, className }: VariantArtworkProps) {
   return (
-    <svg className="variant-artwork" viewBox="0 0 96 96" aria-hidden="true">
+    <svg
+      width={size}
+      height={size}
+      className={className}
+      style={{ display: 'block', flexShrink: 0 }}
+      viewBox="0 0 96 96"
+      aria-hidden="true"
+    >
       <rect
         x="4"
         y="4"

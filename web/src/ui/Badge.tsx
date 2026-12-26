@@ -1,13 +1,33 @@
 /**
- * Shared semantic pill badge primitive replacing duplicated badge CSS across Play, Archive, and Records.
+ * Shared semantic pill badge primitive powered by `class-variance-authority`.
  */
 
 import type { ReactNode } from 'react';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { clsx } from 'clsx';
 import styles from './Badge.module.css';
 
-export type BadgeTone = 'neutral' | 'gold' | 'jade' | 'muted';
-export type BadgeSize = 'sm' | 'md';
+const badgeVariants = cva(styles.badge, {
+  variants: {
+    tone: {
+      neutral: styles.neutral,
+      gold: styles.gold,
+      jade: styles.jade,
+      muted: styles.muted,
+    },
+    size: {
+      sm: '',
+      md: styles.md,
+    },
+  },
+  defaultVariants: {
+    tone: 'neutral',
+    size: 'sm',
+  },
+});
+
+export type BadgeTone = NonNullable<VariantProps<typeof badgeVariants>['tone']>;
+export type BadgeSize = NonNullable<VariantProps<typeof badgeVariants>['size']>;
 
 export interface BadgeProps {
   tone?: BadgeTone;
@@ -17,9 +37,5 @@ export interface BadgeProps {
 }
 
 export function Badge({ tone = 'neutral', size = 'sm', className, children }: BadgeProps) {
-  return (
-    <span className={clsx(styles.badge, styles[tone], size === 'md' && styles.md, className)}>
-      {children}
-    </span>
-  );
+  return <span className={clsx(badgeVariants({ tone, size }), className)}>{children}</span>;
 }
