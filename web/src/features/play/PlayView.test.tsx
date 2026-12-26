@@ -115,7 +115,7 @@ describe('PlayView (URL-driven routing, Zustand/zundo store, and lifecycle guard
 
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
     expect(engine.generatePuzzle).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/play');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(/^\/play$/);
   });
 
   it('restores a saved Hard session on direct #/play refresh without overwriting it with Classic Easy', async () => {

@@ -109,13 +109,28 @@ describe('usePlayStore (Zustand + zundo Play runtime controller)', () => {
     expect(usePlayStore.getState().values[2]).toBe(4);
     usePlayStore.getState().setPaused(false);
 
-    // Undo restores both board value and cleared peer note; redo reapplies cleanly.
+    // Undo restores both board value and cleared peer note; redo while paused is blocked.
     usePlayStore.getState().undo();
     expect(usePlayStore.getState().values[2]).toBe(0);
     expect(usePlayStore.getState().notes[3] & (1 << 3)).not.toBe(0);
 
+    usePlayStore.getState().setPaused(true);
+    usePlayStore.getState().redo();
+    expect(usePlayStore.getState().values[2]).toBe(0);
+    usePlayStore.getState().setPaused(false);
+
+    // Redo reapplies cleanly; a new edit clears the redo stack.
     usePlayStore.getState().redo();
     expect(usePlayStore.getState().values[2]).toBe(4);
+    usePlayStore.getState().undo();
+    expect(usePlayStore.temporal.getState().futureStates).toHaveLength(1);
+    usePlayStore.getState().selectCell(3);
+    usePlayStore.getState().inputDigit(6);
+    expect(usePlayStore.temporal.getState().futureStates).toHaveLength(0);
+
+    // Leave a non-empty redo stack before switching puzzles to confirm both stacks clear.
+    usePlayStore.getState().undo();
+    expect(usePlayStore.temporal.getState().futureStates).toHaveLength(1);
 
     // Loading a new puzzle clears undo/redo stacks completely.
     await usePlayStore.getState().startNewGame('Diagonal', 'Medium', undefined, engine);
@@ -323,5 +338,104 @@ describe('usePlayStore (Zustand + zundo Play runtime controller)', () => {
     expect(useSessionStore.getState().byVariant.Classic?.values[2]).toBe(0);
     vi.advanceTimersByTime(300);
     expect(useSessionStore.getState().byVariant.Classic?.values[2]).toBe(4);
+  });
+
+  it('does not resurrect an abandoned puzzle on flush while a new generation is loading, and clears loading when resuming', async () => {
+    const first = makePuzzle('Classic', 'Easy', 601);
+    const second = makePuzzle('Classic', 'Easy', 602);
+    let resolveSecond!: (p: Puzzle) => void;
+    const cancelSpy = vi.fn();
+
+    const engine = makeEngineStub({
+      generatePuzzle: vi
+        .fn()
+        .mockResolvedValueOnce(first)
+        .mockImplementationOnce(
+          () =>
+            new Promise<Puzzle>((resolve) => {
+              resolveSecond = resolve;
+            }),
+        ),
+      cancelPendingGeneration: cancelSpy,
+    });
+
+    await usePlayStore.getState().startNewGame('Classic', 'Easy', undefined, engine);
+    usePlayStore.getState().selectCell(2);
+    usePlayStore.getState().inputDigit(4);
+
+    // Abandon current game and begin slow generation of the next puzzle.
+    const nextPromise = usePlayStore.getState().confirmAbandonAndStartNew(engine);
+    expect(usePlayStore.getState().loading).toBe(true);
+    expect(usePlayStore.getState().puzzle).toBeNull();
+    expect(useSessionStore.getState().byVariant.Classic).toBeUndefined();
+
+    // Flushing while generating must NEVER write the old abandoned puzzle back into byVariant.
+    usePlayStore.getState().flushSession();
+    expect(useSessionStore.getState().byVariant.Classic).toBeUndefined();
+
+    resolveSecond(second);
+    await nextPromise;
+    expect(usePlayStore.getState().puzzle?.seed).toBe(602);
+  });
+
+  it('preserves fast generation errorMsg across follow-up null-intent launches, records same-seed replays, and guards won undo/clearHint', async () => {
+    vi.useFakeTimers();
+
+    // 1. Fast generation failure must not be wiped by a follow-up `launchFromIntent(null, engine)`.
+    const failingEngine = makeEngineStub({
+      generatePuzzle: vi.fn().mockRejectedValueOnce(new Error('WASM boom')),
+    });
+    await usePlayStore
+      .getState()
+      .launchFromIntent(
+        { variant: 'Killer', difficulty: 'Hard', resumeSaved: false },
+        failingEngine,
+      );
+    expect(usePlayStore.getState().errorMsg).toContain('WASM boom');
+
+    await usePlayStore.getState().launchFromIntent(null, failingEngine);
+    expect(usePlayStore.getState().errorMsg).toContain('WASM boom');
+    expect(failingEngine.generatePuzzle).toHaveBeenCalledTimes(1);
+
+    // 2. Winning clears saved slot, blocks undo/redo, and replaying the same seed records a 2nd win.
+    const almostSolved = makePuzzle('Classic', 'Easy', 515);
+    almostSolved.givens = [...almostSolved.solution];
+    almostSolved.givens[80] = 0;
+
+    const replayEngine = makeEngineStub({
+      generatePuzzle: vi.fn().mockResolvedValue(almostSolved),
+      getHint: vi.fn().mockResolvedValue({
+        detail: { kind: 'RevealCell', targetCell: 80, value: almostSolved.solution[80] },
+      } satisfies Hint),
+    });
+
+    await usePlayStore
+      .getState()
+      .startNewGame('Classic', 'Easy', { seed: 515, isDaily: false }, replayEngine);
+    expect(useSessionStore.getState().byVariant.Classic?.puzzle.seed).toBe(515);
+
+    // Hint + clearHint must not pollute undo history; undo clears activeHint and schedules debounced save.
+    await usePlayStore.getState().requestHint(replayEngine);
+    expect(usePlayStore.getState().activeHint).not.toBeNull();
+    usePlayStore.getState().clearHint();
+    expect(usePlayStore.temporal.getState().pastStates).toHaveLength(0);
+
+    // Place final digit -> won, saved slot cleared, undo blocked.
+    usePlayStore.getState().selectCell(80);
+    usePlayStore.getState().inputDigit(almostSolved.solution[80]);
+    expect(usePlayStore.getState().status).toBe('won');
+    expect(useSessionStore.getState().byVariant.Classic).toBeUndefined();
+    expect(useRecordsStore.getState().history).toHaveLength(1);
+
+    usePlayStore.getState().undo();
+    expect(usePlayStore.getState().values[80]).toBe(almostSolved.solution[80]);
+
+    // Replay the exact same seed and win a second time -> recorded as a 2nd match history entry.
+    await usePlayStore
+      .getState()
+      .startNewGame('Classic', 'Easy', { seed: 515, isDaily: false }, replayEngine);
+    usePlayStore.getState().selectCell(80);
+    usePlayStore.getState().inputDigit(almostSolved.solution[80]);
+    expect(useRecordsStore.getState().history).toHaveLength(2);
   });
 });

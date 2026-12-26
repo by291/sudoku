@@ -195,7 +195,7 @@ function archiveOverwrittenNormalSession(variant: VariantKind): void {
 }
 
 function persistPlayingSnapshot(state: PlayStoreData): void {
-  if (!state.puzzle || state.status !== 'playing') {
+  if (!state.puzzle || state.status !== 'playing' || state.loading) {
     return;
   }
 
@@ -486,7 +486,11 @@ export const usePlayStore = create<PlayStoreState>()(
         // Direct `#/play` visit or browser refresh (no explicit launch query parameters).
         if (intent === null) {
           const cur = get();
-          if (cur.loading || (cur.puzzle !== null && cur.status === 'playing')) {
+          if (
+            cur.loading ||
+            cur.errorMsg !== null ||
+            (cur.puzzle !== null && cur.status === 'playing')
+          ) {
             return;
           }
 
@@ -548,6 +552,7 @@ export const usePlayStore = create<PlayStoreState>()(
         if (!forceNew) {
           const cur = get();
           const inMemoryMatches =
+            !cur.loading &&
             cur.puzzle !== null &&
             cur.status === 'playing' &&
             cur.isDaily === Boolean(intent.isDaily) &&
@@ -633,15 +638,16 @@ export const usePlayStore = create<PlayStoreState>()(
         const isDaily = Boolean(opts?.isDaily);
         const launchDailyDate = isDaily ? todayDateString() : null;
 
+        usePlayClockStore.getState().reset(0);
         set({
+          ...createInitialPlayData(),
           variant: targetVariant,
           difficulty: targetDifficulty,
+          isDaily,
+          dailyDate: launchDailyDate,
           loading: true,
-          hintLoading: false,
-          errorMsg: null,
-          activeHint: null,
-          paused: false,
         });
+        usePlayStore.temporal.getState().clear();
 
         try {
           const puzzle = await engine.generatePuzzle(targetVariant, targetDifficulty, opts?.seed);
