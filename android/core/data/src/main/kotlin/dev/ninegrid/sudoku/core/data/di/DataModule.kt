@@ -26,6 +26,7 @@ import java.io.File
 import java.time.Clock
 import javax.inject.Qualifier
 import javax.inject.Singleton
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -50,6 +51,10 @@ object DataModule {
     @Provides
     @Singleton
     fun provideClock(): Clock = Clock.systemDefaultZone()
+
+    @Provides
+    @Singleton
+    fun provideTimeSource(): TimeSource = TimeSource.Monotonic
 
     @Provides
     @Singleton

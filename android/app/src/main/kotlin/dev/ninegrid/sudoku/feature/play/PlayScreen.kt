@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,23 +89,23 @@ fun PlayScreen(
 
     var showInfoSheet by remember { mutableStateOf(false) }
 
-    // Collect one-shot haptic cues and transient snackbar messages.
-    LaunchedEffect(Unit) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is PlayUiEvent.TriggerHaptic -> {
-                    when (event.cue) {
-                        PlayUiEvent.HapticCue.Tick -> haptics.tick()
-                        PlayUiEvent.HapticCue.Click -> haptics.click()
-                        PlayUiEvent.HapticCue.Reject -> haptics.reject()
-                        PlayUiEvent.HapticCue.Confirm -> haptics.confirm()
-                    }
-                }
+    val latestHaptics by rememberUpdatedState(haptics)
 
-                is PlayUiEvent.ShowMessage -> {
-                    snackbarHostState.showSnackbar(event.message)
-                }
+    // Collect non-blocking haptic cues independently so Snackbar duration never delays haptics.
+    LaunchedEffect(viewModel) {
+        viewModel.hapticEvents.collect { cue ->
+            when (cue) {
+                HapticCue.Tick -> latestHaptics.tick()
+                HapticCue.Click -> latestHaptics.click()
+                HapticCue.Reject -> latestHaptics.reject()
+                HapticCue.Confirm -> latestHaptics.confirm()
             }
+        }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collect { message ->
+            snackbarHostState.showSnackbar(message)
         }
     }
 

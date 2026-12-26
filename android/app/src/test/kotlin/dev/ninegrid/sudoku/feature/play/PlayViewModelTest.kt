@@ -17,6 +17,7 @@ import dev.ninegrid.sudoku.core.model.HintKind
 import dev.ninegrid.sudoku.core.model.MatchOutcome
 import dev.ninegrid.sudoku.core.model.PlayLaunchIntent
 import dev.ninegrid.sudoku.core.model.Puzzle
+import dev.ninegrid.sudoku.core.model.SavedSession
 import dev.ninegrid.sudoku.core.model.SolveResult
 import dev.ninegrid.sudoku.core.model.TechniqueId
 import dev.ninegrid.sudoku.core.model.VariantKind
@@ -28,10 +29,13 @@ import java.io.File
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -41,6 +45,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -282,6 +288,8 @@ class PlayViewModelTest {
             assertEquals(MatchOutcome.Abandoned, abandoned.outcome)
             assertTrue(abandoned.isDaily)
             assertEquals("2026-12-26", abandoned.date)
+            // Abandoning a Daily Challenge must clear the daily slot so Home no longer shows "进行中".
+            assertNull(fixtures.sessionRepo.getDailySession())
         } finally {
             harness.viewModel.onExitPlay()
             runCurrent()
@@ -444,12 +452,183 @@ class PlayViewModelTest {
         assertEquals(4, harness.viewModel.elapsedSeconds.value)
     }
 
+    @Test
+    fun `backgrounding during puzzle generation loads paused with clock frozen at 0`() = runTest(mainDispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val slowEngine = object : FakeSudokuEngine(oneMovePuzzle()) {
+            override suspend fun generatePuzzle(
+                variant: VariantKind,
+                difficulty: Difficulty,
+                seed: Long?
+            ): EngineResult<Puzzle> {
+                gate.await()
+                return super.generatePuzzle(variant, difficulty, seed)
+            }
+        }
+        val harness = createHarness(
+            scope = backgroundScope,
+            initialIntent = PlayLaunchIntent.NewGame(VariantKind.Classic, Difficulty.Easy),
+            engineOverride = slowEngine
+        )
+        try {
+            runCurrent()
+            assertTrue(harness.viewModel.uiState.value.loading)
+
+            // User backgrounds the app while Rust is still generating.
+            harness.viewModel.onAppBackgrounded()
+            gate.complete(Unit)
+            runCurrent()
+
+            assertFalse(harness.viewModel.uiState.value.loading)
+            assertTrue(harness.viewModel.uiState.value.game.paused)
+
+            advanceTimeBy(5_000L)
+            runCurrent()
+            assertEquals(0, harness.viewModel.elapsedSeconds.value)
+        } finally {
+            harness.viewModel.onExitPlay()
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `failed NewGame generation preserves existing saved variant session untouched`() = runTest(mainDispatcher) {
+        val fixtures = InMemoryDataFixtures(defaultDispatcher = mainDispatcher)
+        val existing = oneMovePuzzle(seed = 888L)
+        fixtures.sessionRepo.saveSession(
+            SavedSession(
+                puzzle = existing,
+                values = existing.givens,
+                notes = List(81) { if (it == 0) 1 shl 4 else 0 },
+                elapsedSeconds = 25,
+                mistakes = 0,
+                hintsUsed = 0,
+                isDaily = false,
+                savedAt = 1_000L
+            )
+        )
+
+        val failingEngine = object : FakeSudokuEngine(oneMovePuzzle()) {
+            override suspend fun generatePuzzle(
+                variant: VariantKind,
+                difficulty: Difficulty,
+                seed: Long?
+            ): EngineResult<Puzzle> = EngineResult.Error("generator timeout")
+        }
+
+        val harness = createHarness(
+            scope = backgroundScope,
+            initialIntent = PlayLaunchIntent.NewGame(VariantKind.Classic, Difficulty.Easy),
+            fixtures = fixtures,
+            engineOverride = failingEngine
+        )
+        try {
+            runCurrent()
+            assertNotNull(harness.viewModel.uiState.value.errorMessage)
+            // Previous saved session must still be intact and NOT archived as Abandoned.
+            assertEquals(888L, fixtures.sessionRepo.getVariantSession(VariantKind.Classic)?.puzzle?.seed)
+            assertTrue(fixtures.recordsRepo.observeHistory().first().isEmpty())
+        } finally {
+            harness.viewModel.onExitPlay()
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `tapping a given cell with digit lock active emits Tick haptic and triggers zero Room writes`() = runTest(mainDispatcher) {
+        val harness = createHarness(
+            scope = backgroundScope,
+            initialIntent = PlayLaunchIntent.Seeded(VariantKind.Classic, Difficulty.Easy, seed = 12345L)
+        )
+        try {
+            runCurrent()
+            harness.viewModel.onLongPressDigit(5)
+            val upsertsBeforeTap = harness.sessionDao.upsertCount
+
+            val cues = mutableListOf<HapticCue>()
+            val collector = backgroundScope.launch {
+                harness.viewModel.hapticEvents.collect { cues.add(it) }
+            }
+            runCurrent()
+
+            // Cell 1 is a fixed given ('3').
+            harness.viewModel.onSelectCell(1)
+            advanceTimeBy(1_000L)
+            runCurrent()
+
+            assertEquals(listOf(HapticCue.Tick), cues)
+            assertEquals(upsertsBeforeTap, harness.sessionDao.upsertCount)
+            collector.cancel()
+        } finally {
+            harness.viewModel.onExitPlay()
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `hapticEvents and messages flow independently without blocking each other`() = runTest(mainDispatcher) {
+        val harness = createHarness(
+            scope = backgroundScope,
+            initialIntent = PlayLaunchIntent.Seeded(VariantKind.Classic, Difficulty.Easy, seed = 12345L)
+        )
+        try {
+            runCurrent()
+            val cues = mutableListOf<HapticCue>()
+            val hapticJob = backgroundScope.launch { harness.viewModel.hapticEvents.collect { cues.add(it) } }
+            runCurrent()
+
+            // Trigger a bookmark message without collecting `messages` yet, then emit a haptic cue.
+            harness.viewModel.onToggleBookmark()
+            harness.viewModel.onToggleNotesMode()
+            runCurrent()
+
+            assertTrue(cues.contains(HapticCue.Tick))
+            assertEquals("已加入收藏夹", harness.viewModel.messages.first())
+            hapticJob.cancel()
+        } finally {
+            harness.viewModel.onExitPlay()
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `onCleared cancels pending Rust generation and prefetch`() = runTest(mainDispatcher) {
+        var cancelledGen = 0
+        var cancelledPrefetch = 0
+        val spyEngine = object : FakeSudokuEngine(oneMovePuzzle()) {
+            override fun cancelPendingGeneration() {
+                cancelledGen += 1
+            }
+
+            override fun cancelPrefetch() {
+                cancelledPrefetch += 1
+            }
+        }
+        val harness = createHarness(
+            scope = backgroundScope,
+            initialIntent = PlayLaunchIntent.Seeded(VariantKind.Classic, Difficulty.Easy, seed = 12345L),
+            engineOverride = spyEngine
+        )
+        runCurrent()
+        val beforeGen = cancelledGen
+        val beforePrefetch = cancelledPrefetch
+
+        // Invoke ViewModel's protected onCleared() via reflection as Android's ViewModelStore does.
+        val onCleared = androidx.lifecycle.ViewModel::class.java.getDeclaredMethod("onCleared")
+        onCleared.isAccessible = true
+        onCleared.invoke(harness.viewModel)
+
+        assertTrue(cancelledGen > beforeGen)
+        assertTrue(cancelledPrefetch > beforePrefetch)
+    }
+
     private fun createHarness(
         scope: CoroutineScope,
         initialIntent: PlayLaunchIntent,
         fixtures: InMemoryDataFixtures = InMemoryDataFixtures(defaultDispatcher = mainDispatcher),
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
-        engineOverride: SudokuEngine? = null
+        engineOverride: SudokuEngine? = null,
+        timeSource: TimeSource = mainDispatcher.scheduler.timeSource
     ): TestHarness {
         val dataStore = PreferenceDataStoreFactory.create(
             scope = scope,
@@ -457,6 +636,12 @@ class PlayViewModelTest {
         )
         val prefs = UserPreferencesDataSource(dataStore)
         val engine = engineOverride ?: FakeSudokuEngine(oneMovePuzzle())
+        val persistenceCoordinator =
+            SessionPersistenceCoordinator(
+                sessionRepository = fixtures.sessionRepo,
+                recordsRepository = fixtures.recordsRepo,
+                persistenceScope = scope
+            )
 
         val vm = PlayViewModel(
             savedStateHandle = savedStateHandle,
@@ -464,9 +649,10 @@ class PlayViewModelTest {
             engine = engine,
             sessionRepository = fixtures.sessionRepo,
             recordsRepository = fixtures.recordsRepo,
+            persistenceCoordinator = persistenceCoordinator,
             preferencesDataSource = prefs,
             clock = fixtures.clock,
-            persistenceScope = scope
+            timeSource = timeSource
         )
         return TestHarness(vm, fixtures.sessionDao, fixtures.sessionRepo, fixtures.recordsRepo)
     }
