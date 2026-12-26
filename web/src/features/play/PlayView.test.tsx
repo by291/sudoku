@@ -100,7 +100,7 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     expect(screen.getByTestId('cell-0')).toHaveTextContent('5');
   });
 
-  it('blocks keyboard shortcuts while paused, ignores stale hints, and opens GameMenuModal cleanly', async () => {
+  it('blocks keyboard shortcuts while paused, ignores stale hints, and exposes direct header actions', async () => {
     const classicPuzzle = makePuzzle('Classic', 303, 5);
     let resolveHint!: (h: Hint) => void;
 
@@ -162,11 +162,10 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
 
     expect(screen.queryByText(/唯一余数法/)).not.toBeInTheDocument();
 
-    // Secondary actions (auto-fill candidates, seed input) live cleanly inside the `···` modal.
-    expect(screen.queryByPlaceholderText(/输入种子码/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '打开对局菜单' }));
-    expect(await screen.findByRole('dialog', { name: '对局菜单' })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/输入种子码/)).toBeInTheDocument();
+    // Direct top-bar actions replace the legacy game-menu modal: seed copy chip, auto-fill candidates, and new game.
+    expect(screen.getByRole('button', { name: '复制种子码' })).toHaveTextContent('#303');
+    expect(screen.getByRole('button', { name: /候选数/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /新局/ })).toBeInTheDocument();
   });
 
   it('formats structured logical hints in Chinese and renders elimination & chain overlays on the board', async () => {

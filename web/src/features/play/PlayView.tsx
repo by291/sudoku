@@ -1,13 +1,23 @@
 /**
  * Distraction-free Zen Play screen (`PlayView`).
  *
- * Uses `react-hotkeys-hook` for declarative keyboard shortcuts and `@ark-ui/react/dialog`
- * (via `ModalDialog`) for accessible Game Menu, Rules, and Victory dialogs.
+ * Exposes direct one-click header actions (seed copy chip, auto-fill candidates, new game)
+ * alongside `react-hotkeys-hook` shortcuts and `@ark-ui/react/dialog` Rules & Victory dialogs.
  */
 
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
-import { ArrowLeft, HelpCircle, MoreHorizontal, Pause, Play, Trophy } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  HelpCircle,
+  Pause,
+  Play,
+  Shuffle,
+  Sparkles,
+  Trophy,
+} from 'lucide-react';
 import type { PlayLaunchIntent } from '@/features/home';
 import { VariantArtwork } from '@/ui/VariantArtwork';
 import { sharedEngineClient, type EngineClient } from '@/services/engine';
@@ -18,7 +28,6 @@ import { DIFFICULTY_META, VARIANT_LIST } from '@/lib/variants';
 import { computeConflicts } from '@/lib/conflicts';
 import type { Difficulty, VariantKind } from '@/lib/types';
 import { ControlPanel } from './components/ControlPanel';
-import { GameMenuModal } from './components/GameMenuModal';
 import { formatClock, todayDateString } from './model/dailySeed';
 import { createInitialGameState, gameReducer } from './model/gameState';
 import { buildHintOverlay } from './model/hintFormatter';
@@ -52,12 +61,13 @@ export function PlayView({
   const [loading, setLoading] = useState(true);
   const [hintLoading, setHintLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [seedCopied, setSeedCopied] = useState(false);
 
   const reqSeqRef = useRef(0);
   const hintSeqRef = useRef(0);
   const prefetchTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const recordedWinSeedRef = useRef<string | null>(null);
   const lastLaunchNonceRef = useRef(-1);
 
@@ -73,6 +83,10 @@ export function PlayView({
       if (prefetchTimerRef.current !== null) {
         window.clearTimeout(prefetchTimerRef.current);
         prefetchTimerRef.current = null;
+      }
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
       }
     };
   }, []);
@@ -175,14 +189,7 @@ export function PlayView({
   }, [launchIntent, launchNonce]);
 
   useEffect(() => {
-    if (
-      !isActive ||
-      state.status !== 'playing' ||
-      state.paused ||
-      loading ||
-      menuOpen ||
-      rulesOpen
-    ) {
+    if (!isActive || state.status !== 'playing' || state.paused || loading || rulesOpen) {
       return;
     }
 
@@ -190,7 +197,7 @@ export function PlayView({
       dispatch({ type: 'TICK' });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [isActive, state.status, state.paused, loading, menuOpen, rulesOpen]);
+  }, [isActive, state.status, state.paused, loading, rulesOpen]);
 
   useEffect(() => {
     if (!state.puzzle) {
@@ -268,7 +275,7 @@ export function PlayView({
 
   // Declarative keyboard shortcuts via `react-hotkeys-hook` (automatically disabled inside inputs & modals).
   const hotkeysEnabled =
-    isActive && !loading && !state.paused && state.status === 'playing' && !menuOpen && !rulesOpen;
+    isActive && !loading && !state.paused && state.status === 'playing' && !rulesOpen;
   const hotkeyOpts = { enabled: hotkeysEnabled, preventDefault: true, enableOnFormTags: false };
 
   const moveSelection = (dr: number, dc: number) => {
@@ -340,6 +347,20 @@ export function PlayView({
   const displayedDifficulty = state.puzzle?.difficulty ?? difficulty;
   const activeVariantMeta =
     VARIANT_LIST.find((v) => v.kind === displayedVariant) ?? VARIANT_LIST[0];
+  const currentSeed = state.puzzle?.seed ?? null;
+
+  const handleCopySeed = () => {
+    if (currentSeed === null) return;
+    navigator.clipboard?.writeText(String(currentSeed)).catch(() => {});
+    setSeedCopied(true);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
+      setSeedCopied(false);
+    }, 1500);
+  };
 
   return (
     <div className="subpage-shell">
@@ -365,9 +386,43 @@ export function PlayView({
           >
             <HelpCircle size={15} />
           </button>
+
+          {currentSeed !== null && (
+            <button
+              type="button"
+              className={`${styles.seedChip} ${seedCopied ? styles.seedChipCopied : ''}`}
+              aria-label="复制种子码"
+              title="点击复制当前种子码"
+              onClick={handleCopySeed}
+            >
+              {seedCopied ? <Check size={12} /> : <Copy size={12} />}
+              <span>{seedCopied ? '已复制' : `#${currentSeed}`}</span>
+            </button>
+          )}
         </div>
 
         <div className="subpage-header-right">
+          <button
+            type="button"
+            className="icon-btn"
+            disabled={loading || state.paused || state.status !== 'playing'}
+            title="一键填入全盘合法候选数"
+            onClick={() => dispatch({ type: 'AUTO_FILL_NOTES' })}
+          >
+            <Sparkles size={14} />
+            候选数
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn"
+            title="同玩法同难度新开一局"
+            onClick={() => void startNewGame(displayedVariant, displayedDifficulty)}
+          >
+            <Shuffle size={14} />
+            新局
+          </button>
+
           <div className={styles.metrics}>
             <span className={styles.mistakes}>失误 {state.mistakes}</span>
             <span className={styles.clock}>{formatClock(state.elapsedSeconds)}</span>
@@ -381,16 +436,6 @@ export function PlayView({
             onClick={() => dispatch({ type: 'SET_PAUSED', paused: !state.paused })}
           >
             {state.paused ? <Play size={14} /> : <Pause size={14} />}
-          </button>
-
-          <button
-            type="button"
-            className={`round-icon-btn ${styles.compactRound}`}
-            title="更多操作与设置"
-            aria-label="打开对局菜单"
-            onClick={() => setMenuOpen(true)}
-          >
-            <MoreHorizontal size={16} />
           </button>
 
           {onToggleTheme && <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />}
@@ -460,24 +505,6 @@ export function PlayView({
           </div>
         )}
       </main>
-
-      <GameMenuModal
-        open={isActive && menuOpen}
-        difficulty={displayedDifficulty}
-        currentSeed={state.puzzle?.seed ?? null}
-        autoCleanNotes={state.autoCleanNotes}
-        disabled={loading || state.paused || state.status !== 'playing'}
-        onClose={() => setMenuOpen(false)}
-        onNewGame={() => void startNewGame(displayedVariant, displayedDifficulty)}
-        onSelectDifficulty={(nextDiff) =>
-          loadOrStartVariant(displayedVariant, nextDiff, { forceNew: true })
-        }
-        onAutoFillNotes={() => dispatch({ type: 'AUTO_FILL_NOTES' })}
-        onToggleAutoClean={() => dispatch({ type: 'TOGGLE_AUTO_CLEAN_NOTES' })}
-        onLoadCustomSeed={(seed) =>
-          void startNewGame(displayedVariant, displayedDifficulty, { seed })
-        }
-      />
 
       <ModalDialog
         open={isActive && rulesOpen}

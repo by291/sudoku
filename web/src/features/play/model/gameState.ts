@@ -24,7 +24,6 @@ export interface GameState {
   notes: number[];
   selectedCell: number | null;
   notesMode: boolean;
-  autoCleanNotes: boolean;
   history: BoardSnapshot[];
   future: BoardSnapshot[];
   elapsedSeconds: number;
@@ -52,7 +51,6 @@ export type GameAction =
   | { type: 'INPUT_DIGIT'; digit: number; asNote?: boolean }
   | { type: 'ERASE_CELL' }
   | { type: 'TOGGLE_NOTES_MODE' }
-  | { type: 'TOGGLE_AUTO_CLEAN_NOTES' }
   | { type: 'AUTO_FILL_NOTES' }
   | { type: 'UNDO' }
   | { type: 'REDO' }
@@ -70,7 +68,6 @@ export function createInitialGameState(): GameState {
     notes: Array.from({ length: 81 }, () => 0),
     selectedCell: null,
     notesMode: false,
-    autoCleanNotes: true,
     history: [],
     future: [],
     elapsedSeconds: 0,
@@ -107,7 +104,6 @@ function applyDigitPlacement(
   notes: number[],
   cell: number,
   digit: number,
-  autoCleanNotes: boolean,
 ): { nextValues: number[]; nextNotes: number[] } {
   const nextValues = [...values];
   const nextNotes = [...notes];
@@ -115,11 +111,10 @@ function applyDigitPlacement(
   nextValues[cell] = digit;
   nextNotes[cell] = 0;
 
-  if (autoCleanNotes) {
-    const bit = 1 << (digit - 1);
-    for (const peer of getPeerCells(puzzle, cell)) {
-      nextNotes[peer] &= ~bit;
-    }
+  // Always clear the placed digit from all peer pencil-mark notes across rows, cols, regions, and variant peers.
+  const bit = 1 << (digit - 1);
+  for (const peer of getPeerCells(puzzle, cell)) {
+    nextNotes[peer] &= ~bit;
   }
 
   return { nextValues, nextNotes };
@@ -136,7 +131,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         values: [...action.puzzle.givens],
         notes: Array.from({ length: 81 }, () => 0),
         selectedCell: firstEmpty >= 0 ? firstEmpty : 0,
-        autoCleanNotes: state.autoCleanNotes,
         status: 'playing',
         isDaily: Boolean(action.isDaily),
       };
@@ -150,7 +144,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         values: [...action.values],
         notes: [...action.notes],
         selectedCell: firstEmpty >= 0 ? firstEmpty : 0,
-        autoCleanNotes: state.autoCleanNotes,
         elapsedSeconds: action.elapsedSeconds,
         mistakes: action.mistakes,
         hintsUsed: action.hintsUsed,
@@ -164,9 +157,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'TOGGLE_NOTES_MODE':
       return { ...state, notesMode: !state.notesMode };
-
-    case 'TOGGLE_AUTO_CLEAN_NOTES':
-      return { ...state, autoCleanNotes: !state.autoCleanNotes };
 
     case 'INPUT_DIGIT': {
       if (
@@ -219,7 +209,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         state.notes,
         cell,
         action.digit,
-        state.autoCleanNotes,
       );
 
       const isWrong = action.digit !== state.puzzle.solution[cell];
@@ -360,7 +349,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         state.notes,
         detail.target_cell,
         detail.value,
-        state.autoCleanNotes,
       );
       const won = isSolved(state.puzzle, nextValues);
 

@@ -33,6 +33,36 @@
   color: var(--accent-gold);
 }
 
+.seedChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    border-color 0.14s ease,
+    color 0.14s ease,
+    background 0.14s ease;
+}
+
+.seedChip:hover {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+  background: var(--bg-board);
+}
+
+.seedChipCopied {
+  border-color: var(--accent-jade);
+  color: var(--accent-jade);
+  background: var(--accent-jade-soft);
+}
+
 .metrics {
   display: inline-flex;
   align-items: center;
@@ -223,79 +253,10 @@
   margin: 0 auto;
 }
 
-.menuSection {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .menuActionGrid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
-}
-
-.difficultyRow {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-}
-
-.diffBtn {
-  padding: 9px 6px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface-alt);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.diffBtnActive {
-  background: var(--ink-primary);
-  color: var(--bg-board);
-  border-color: var(--ink-primary);
-}
-
-.checkboxRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--ink-secondary);
-  cursor: pointer;
-}
-
-.seedCopyBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.seedRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.seedLabel {
-  font-size: 12.5px;
-  color: var(--ink-secondary);
-}
-
-.seedCode {
-  font-family: var(--font-mono);
-}
-
-.seedInput {
-  flex: 1;
-  min-width: 120px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-board);
-  font-family: var(--font-mono);
-  font-size: 12.5px;
 }
 
 .artworkMini :global(.variant-artwork) {
