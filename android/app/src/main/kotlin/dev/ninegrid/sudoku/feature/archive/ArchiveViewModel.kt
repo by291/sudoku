@@ -3,13 +3,17 @@ package dev.ninegrid.sudoku.feature.archive
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.ninegrid.sudoku.core.data.di.ApplicationScope
 import dev.ninegrid.sudoku.core.data.repository.RecordsRepository
 import dev.ninegrid.sudoku.core.model.BookmarkedPuzzle
+import dev.ninegrid.sudoku.core.model.DailySeed
 import dev.ninegrid.sudoku.core.model.Difficulty
 import dev.ninegrid.sudoku.core.model.MatchOutcome
 import dev.ninegrid.sudoku.core.model.MatchRecord
 import dev.ninegrid.sudoku.core.model.VariantKind
+import java.time.Clock
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,14 +21,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Filter axis over match outcome / Daily Challenge status in History tab. */
+/** Filter axis over match outcome / Daily Challenge status in the History tab. */
 enum class ArchiveStatusFilter(
-    val label: String
+    val shortLabel: String
 ) {
-    All("全部状态"),
+    All("全部"),
     Won("已通关"),
     Abandoned("未完成"),
-    Daily("每日挑战")
+    Daily("每日")
 }
 
 /** Reactive UI state rendered by [ArchiveScreen]. */
@@ -42,12 +46,17 @@ data class ArchiveUiState(
 
 /**
  * ViewModel powering the Match Archive screen (`收藏夹` + filterable 100-entry `历史记录`).
+ *
+ * Runs bookmark mutations on [persistenceScope] (`@ApplicationScope`) so navigating back
+ * immediately after editing, toggling, or deleting a bookmark never cancels SQLite writes.
  */
 @HiltViewModel
 class ArchiveViewModel
 @Inject
 constructor(
-    private val recordsRepository: RecordsRepository
+    private val recordsRepository: RecordsRepository,
+    @param:ApplicationScope private val persistenceScope: CoroutineScope,
+    private val clock: Clock
 ) : ViewModel() {
     private val variantFilterFlow = MutableStateFlow<VariantKind?>(null)
     private val statusFilterFlow = MutableStateFlow(ArchiveStatusFilter.All)
@@ -86,6 +95,9 @@ constructor(
             initialValue = ArchiveUiState()
         )
 
+    /** Formats an archive timestamp deterministically against the injected [Clock]. */
+    fun formatTimestamp(epochMillis: Long): String = DailySeed.formatRelativeTimestamp(epochMillis, clock)
+
     fun setVariantFilter(variant: VariantKind?) {
         variantFilterFlow.value = variant
     }
@@ -104,7 +116,7 @@ constructor(
         difficulty: Difficulty,
         seed: Long
     ) {
-        viewModelScope.launch {
+        persistenceScope.launch {
             recordsRepository.toggleBookmark(variant, difficulty, seed)
         }
     }
@@ -113,19 +125,19 @@ constructor(
         key: String,
         note: String
     ) {
-        viewModelScope.launch {
+        persistenceScope.launch {
             recordsRepository.updateBookmarkNote(key, note)
         }
     }
 
     fun removeBookmark(bookmark: BookmarkedPuzzle) {
-        viewModelScope.launch {
+        persistenceScope.launch {
             recordsRepository.removeBookmark(bookmark.key)
         }
     }
 
     fun restoreBookmark(bookmark: BookmarkedPuzzle) {
-        viewModelScope.launch {
+        persistenceScope.launch {
             recordsRepository.restoreBookmark(bookmark)
         }
     }

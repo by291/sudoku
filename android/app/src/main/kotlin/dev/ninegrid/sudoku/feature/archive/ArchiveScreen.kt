@@ -1,50 +1,19 @@
 package dev.ninegrid.sudoku.feature.archive
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
+import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,58 +24,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.ninegrid.sudoku.core.model.BookmarkedPuzzle
-import dev.ninegrid.sudoku.core.model.DailySeed
-import dev.ninegrid.sudoku.core.model.MatchOutcome
-import dev.ninegrid.sudoku.core.model.MatchRecord
 import dev.ninegrid.sudoku.core.model.PlayLaunchIntent
-import dev.ninegrid.sudoku.core.model.VariantKind
-import dev.ninegrid.sudoku.core.model.VariantMetaCatalog
-import dev.ninegrid.sudoku.core.ui.components.BadgeTone
-import dev.ninegrid.sudoku.core.ui.components.NineGridBadge
+import dev.ninegrid.sudoku.core.ui.components.NineGridSubpageScaffold
 import dev.ninegrid.sudoku.core.ui.components.SeedShareHelper
-import dev.ninegrid.sudoku.core.ui.components.VariantArtwork
-import dev.ninegrid.sudoku.core.ui.icons.NineGridIcons
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
-import dev.ninegrid.sudoku.core.ui.theme.MonoTabularStyle
 import dev.ninegrid.sudoku.feature.archive.components.BookmarkNoteBottomSheet
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import dev.ninegrid.sudoku.feature.archive.components.BookmarksTabContent
+import dev.ninegrid.sudoku.feature.archive.components.HistoryTabContent
 import kotlinx.coroutines.launch
-
-private val SHORT_DATETIME_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("MM.dd HH:mm")
-private val FULL_DATETIME_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm")
-
-/** Formats an epoch millisecond timestamp into a concise local date-time label (`12.26 20:55`). */
-private fun formatArchiveTimestamp(epochMillis: Long): String {
-    if (epochMillis <= 0L) return ""
-    val zone = ZoneId.systemDefault()
-    val dt = Instant.ofEpochMilli(epochMillis).atZone(zone)
-    val nowYear = Instant.now().atZone(zone).year
-    return if (dt.year == nowYear) {
-        dt.format(SHORT_DATETIME_FMT)
-    } else {
-        dt.format(FULL_DATETIME_FMT)
-    }
-}
 
 /**
  * Full-screen Match Archive destination (`收藏夹` + single-row filterable `历史记录`).
  *
- * Keeps bookmarks rich with collection timestamp & personal best status, and eliminates
- * double-stacked filter bars and run-on metadata strings in match history.
+ * Uses [NineGridSubpageScaffold], preserves open note-editing sheets across rotation via
+ * `editingBookmarkKey` (`rememberSaveable`), and dismisses stale queued snackbars before
+ * showing a new feedback banner.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,14 +58,32 @@ fun ArchiveScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     var selectedTab by rememberSaveable { mutableIntStateOf(initialTabIndex.coerceIn(0, 1)) }
-    var editingBookmark by remember { mutableStateOf<BookmarkedPuzzle?>(null) }
+    var editingBookmarkKey by rememberSaveable { mutableStateOf<String?>(null) }
 
-    Scaffold(
+    val showImmediateSnackbar: (String) -> Unit = { message ->
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    val copySeedWithFeedback: (Long) -> Unit = { seed ->
+        SeedShareHelper.copySeed(context, seed)
+        // Android 13+ already presents a system clipboard toast; show a snackbar only on API 26–32.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            showImmediateSnackbar("已复制种子 #$seed")
+        }
+    }
+
+    NineGridSubpageScaffold(
+        title = "对局档案",
+        onBack = onNavigateBack,
         modifier = modifier,
-        containerColor = colors.bgCanvas,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHostState = snackbarHostState,
+        scrollBehavior = scrollBehavior
     ) { innerPadding ->
         Box(
             modifier =
@@ -144,27 +98,6 @@ fun ArchiveScreen(
                         .fillMaxSize()
                         .widthIn(max = 720.dp)
             ) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "返回首页",
-                            tint = colors.inkPrimary
-                        )
-                    }
-                    Text(
-                        text = "对局档案",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colors.inkPrimary
-                    )
-                }
-
                 PrimaryTabRow(
                     selectedTabIndex = selectedTab,
                     containerColor = colors.bgCanvas
@@ -184,10 +117,15 @@ fun ArchiveScreen(
                 if (selectedTab == 0) {
                     BookmarksTabContent(
                         bookmarks = uiState.bookmarks,
-                        onEditNote = { editingBookmark = it },
+                        formatTimestamp = viewModel::formatTimestamp,
+                        onEditNote = { editingBookmarkKey = it.key },
                         onRemove = { bm ->
+                            if (editingBookmarkKey == bm.key) {
+                                editingBookmarkKey = null
+                            }
                             viewModel.removeBookmark(bm)
                             scope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
                                 val res =
                                     snackbarHostState.showSnackbar(
                                         message = "已取消收藏 #${bm.seed}",
@@ -199,10 +137,7 @@ fun ArchiveScreen(
                                 }
                             }
                         },
-                        onCopySeed = { seed ->
-                            SeedShareHelper.copySeed(context, seed)
-                            scope.launch { snackbarHostState.showSnackbar("已复制种子 #$seed") }
-                        },
+                        onCopySeed = copySeedWithFeedback,
                         onShareSeed = { bm ->
                             SeedShareHelper.shareSeed(context, bm.variant, bm.difficulty, bm.seed)
                         },
@@ -219,16 +154,14 @@ fun ArchiveScreen(
                 } else {
                     HistoryTabContent(
                         uiState = uiState,
+                        formatTimestamp = viewModel::formatTimestamp,
                         onSelectVariant = viewModel::setVariantFilter,
                         onSelectStatus = viewModel::setStatusFilter,
                         onResetFilters = viewModel::resetFilters,
                         onToggleBookmark = { match ->
                             viewModel.toggleBookmark(match.variant, match.difficulty, match.seed)
                         },
-                        onCopySeed = { seed ->
-                            SeedShareHelper.copySeed(context, seed)
-                            scope.launch { snackbarHostState.showSnackbar("已复制种子 #$seed") }
-                        },
+                        onCopySeed = copySeedWithFeedback,
                         onReplay = { match ->
                             onLaunchPlay(
                                 PlayLaunchIntent.Seeded(
@@ -244,564 +177,13 @@ fun ArchiveScreen(
         }
     }
 
-    val editing = editingBookmark
-    if (editing != null) {
+    val editingBookmark =
+        editingBookmarkKey?.let { key -> uiState.bookmarks.firstOrNull { it.key == key } }
+    if (editingBookmark != null) {
         BookmarkNoteBottomSheet(
-            bookmark = editing,
-            onSave = { note -> viewModel.updateBookmarkNote(editing.key, note) },
-            onDismiss = { editingBookmark = null }
+            bookmark = editingBookmark,
+            onSave = { note -> viewModel.updateBookmarkNote(editingBookmark.key, note) },
+            onDismiss = { editingBookmarkKey = null }
         )
-    }
-}
-
-@Composable
-private fun BookmarksTabContent(
-    bookmarks: List<BookmarkedPuzzle>,
-    onEditNote: (BookmarkedPuzzle) -> Unit,
-    onRemove: (BookmarkedPuzzle) -> Unit,
-    onCopySeed: (Long) -> Unit,
-    onShareSeed: (BookmarkedPuzzle) -> Unit,
-    onPlaySeed: (BookmarkedPuzzle) -> Unit
-) {
-    val colors = LocalPaperInkColors.current
-
-    if (bookmarks.isEmpty()) {
-        EmptyArchiveCard(
-            title = "还没有收藏的题目",
-            description = "在对局顶栏、通关结算或历史记录中点一下星标，就能把好题收进这里随时重刷。"
-        )
-        return
-    }
-
-    LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        items(bookmarks, key = { it.key }) { item ->
-            val shape = RoundedCornerShape(14.dp)
-            val savedTime = remember(item.createdAt) { formatArchiveTimestamp(item.createdAt) }
-            val bestSeconds = item.bestSeconds
-
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(shape)
-                        .background(colors.bgSurface)
-                        .border(1.dp, colors.borderSubtle, shape)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Row 1: Unified header matching History cards (artwork + title/subtitle on left, status/time on right)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    VariantArtwork(variant = item.variant, size = 32.dp)
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = "${VariantMetaCatalog.meta(item.variant).name} · ${VariantMetaCatalog.difficultyLabel(item.difficulty)}",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = colors.inkPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (savedTime.isNotEmpty()) "收藏于 $savedTime" else "已收藏",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.inkMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    ArchiveStatusMetric(
-                        primaryText = bestSeconds?.let { DailySeed.formatClock(it) } ?: "—",
-                        statusLabel = if (bestSeconds != null) "最佳成绩" else "尚未通关",
-                        highlighted = bestSeconds != null
-                    )
-                }
-
-                // Editable note strip
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(colors.bgSurfaceAlt)
-                            .clickable { onEditNote(item) }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Edit,
-                        contentDescription = null,
-                        tint = colors.inkMuted,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Text(
-                        text = item.note.ifBlank { "添加一句话备注…" },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (item.note.isBlank()) colors.inkMuted else colors.inkPrimary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
-
-                // Row 2: Unified footer matching History cards (tappable #seed on left, icons + compact pill CTA on right)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    ArchiveSeedCopyPill(
-                        seed = item.seed,
-                        onCopySeed = { onCopySeed(item.seed) }
-                    )
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        IconButton(
-                            onClick = { onShareSeed(item) },
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Share,
-                                contentDescription = "分享种子",
-                                tint = colors.inkSecondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-
-                        IconButton(
-                            onClick = { onRemove(item) },
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(NineGridIcons.DeleteOutline),
-                                contentDescription = "取消收藏",
-                                tint = colors.inkMuted,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-
-                        ArchiveActionPill(
-                            painter = rememberVectorPainter(Icons.Rounded.PlayArrow),
-                            label = "挑战",
-                            onClick = { onPlaySeed(item) }
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HistoryTabContent(
-    uiState: ArchiveUiState,
-    onSelectVariant: (VariantKind?) -> Unit,
-    onSelectStatus: (ArchiveStatusFilter) -> Unit,
-    onResetFilters: () -> Unit,
-    onToggleBookmark: (MatchRecord) -> Unit,
-    onCopySeed: (Long) -> Unit,
-    onReplay: (MatchRecord) -> Unit
-) {
-    val colors = LocalPaperInkColors.current
-    var variantMenuExpanded by remember { mutableStateOf(false) }
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        // Single unified filter row (variant dropdown pill + status pills) — eliminates "double forehead"
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box {
-                val variantSelected = uiState.variantFilter != null
-                val dropdownShape = RoundedCornerShape(999.dp)
-                Row(
-                    modifier =
-                        Modifier
-                            .clip(dropdownShape)
-                            .background(if (variantSelected) colors.inkPrimary else colors.bgSurface)
-                            .border(
-                                width = 1.dp,
-                                color = if (variantSelected) colors.inkPrimary else colors.borderSubtle,
-                                shape = dropdownShape
-                            ).clickable { variantMenuExpanded = true }
-                            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = uiState.variantFilter?.let { VariantMetaCatalog.meta(it).shortName } ?: "全部玩法",
-                        style =
-                            MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = if (variantSelected) FontWeight.SemiBold else FontWeight.Medium
-                            ),
-                        color = if (variantSelected) colors.bgBoard else colors.inkPrimary
-                    )
-                    Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = "筛选玩法",
-                        tint = if (variantSelected) colors.bgBoard else colors.inkMuted,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = variantMenuExpanded,
-                    onDismissRequest = { variantMenuExpanded = false },
-                    containerColor = colors.bgSurface
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("全部玩法") },
-                        onClick = {
-                            onSelectVariant(null)
-                            variantMenuExpanded = false
-                        }
-                    )
-                    for (meta in VariantMetaCatalog.variants) {
-                        DropdownMenuItem(
-                            text = { Text(meta.name) },
-                            onClick = {
-                                onSelectVariant(meta.kind)
-                                variantMenuExpanded = false
-                            }
-                        )
-                    }
-                }
-            }
-
-            Box(
-                modifier =
-                    Modifier
-                        .width(1.dp)
-                        .height(16.dp)
-                        .background(colors.borderSubtle)
-            )
-
-            for (status in ArchiveStatusFilter.entries) {
-                val selected = uiState.statusFilter == status
-                val pillShape = RoundedCornerShape(999.dp)
-                val shortLabel =
-                    when (status) {
-                        ArchiveStatusFilter.All -> "全部"
-                        ArchiveStatusFilter.Won -> "已通关"
-                        ArchiveStatusFilter.Abandoned -> "未完成"
-                        ArchiveStatusFilter.Daily -> "每日"
-                    }
-
-                Box(
-                    modifier =
-                        Modifier
-                            .clip(pillShape)
-                            .background(if (selected) colors.inkPrimary else colors.bgSurface)
-                            .border(
-                                width = 1.dp,
-                                color = if (selected) colors.inkPrimary else colors.borderSubtle,
-                                shape = pillShape
-                            ).clickable { onSelectStatus(status) }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = shortLabel,
-                        style =
-                            MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                            ),
-                        color = if (selected) colors.bgBoard else colors.inkSecondary
-                    )
-                }
-            }
-        }
-
-        if (uiState.filteredHistory.isEmpty()) {
-            EmptyArchiveCard(
-                title = if (uiState.hasActiveFilter) "当前筛选下没有对局记录" else "还没有历史对局",
-                description =
-                    if (uiState.hasActiveFilter) {
-                        "换个玩法或状态条件看看，或重置全部筛选。"
-                    } else {
-                        "通关后的对局以及中途放弃的有进度对局，都会自动归档在这里（最多保留近 100 条）。"
-                    },
-                actionLabel = if (uiState.hasActiveFilter) "重置筛选" else null,
-                onAction = onResetFilters
-            )
-            return
-        }
-
-        LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(uiState.filteredHistory, key = { it.id }) { match ->
-                val shape = RoundedCornerShape(14.dp)
-                val starred = BookmarkedPuzzle.keyOf(match.variant, match.difficulty, match.seed) in uiState.bookmarkedKeys
-                val finishedLabel =
-                    remember(match.finishedAt, match.date) {
-                        if (match.finishedAt > 0L) formatArchiveTimestamp(match.finishedAt) else DailySeed.formatShortDate(match.date)
-                    }
-
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(shape)
-                            .background(colors.bgSurface)
-                            .border(1.dp, colors.borderSubtle, shape)
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // Row 1: Variant & difficulty on left, prominent outcome + clock on right
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        VariantArtwork(variant = match.variant, size = 32.dp)
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = "${VariantMetaCatalog.meta(match.variant).name} · ${VariantMetaCatalog.difficultyLabel(match.difficulty)}",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = colors.inkPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (match.isDaily) {
-                                    NineGridBadge(text = "每日", tone = BadgeTone.Gold)
-                                }
-                            }
-
-                            Text(
-                                text = "$finishedLabel  ·  失误 ${match.mistakes}  ·  提示 ${match.hintsUsed}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.inkMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        ArchiveStatusMetric(
-                            primaryText = DailySeed.formatClock(match.seconds),
-                            statusLabel =
-                                if (match.outcome == MatchOutcome.Won) {
-                                    "已通关"
-                                } else {
-                                    "进度 ${match.progressPct ?: 0}%"
-                                },
-                            highlighted = match.outcome == MatchOutcome.Won
-                        )
-                    }
-
-                    HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
-
-                    // Row 2: quiet tappable seed on left, bookmark + Replay actions on right
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        ArchiveSeedCopyPill(
-                            seed = match.seed,
-                            onCopySeed = { onCopySeed(match.seed) }
-                        )
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            IconButton(
-                                onClick = { onToggleBookmark(match) },
-                                modifier = Modifier.size(34.dp)
-                            ) {
-                                Icon(
-                                    painter = if (starred) rememberVectorPainter(Icons.Rounded.Star) else painterResource(NineGridIcons.StarOutline),
-                                    contentDescription = if (starred) "取消收藏" else "收藏此题",
-                                    tint = if (starred) colors.accentGold else colors.inkSecondary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-
-                            ArchiveActionPill(
-                                painter = painterResource(NineGridIcons.Replay),
-                                label = "重玩",
-                                onClick = { onReplay(match) }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Right-aligned status & tabular clock column shared by both Bookmarks and History cards. */
-@Composable
-private fun ArchiveStatusMetric(
-    primaryText: String,
-    statusLabel: String,
-    highlighted: Boolean
-) {
-    val colors = LocalPaperInkColors.current
-
-    Column(
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Text(
-            text = primaryText,
-            style =
-                MonoTabularStyle.copy(
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-            color = if (highlighted) colors.accentJade else colors.inkSecondary
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(if (highlighted) colors.accentJade else colors.inkMuted)
-            )
-            Text(
-                text = statusLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (highlighted) colors.accentJade else colors.inkMuted
-            )
-        }
-    }
-}
-
-/** Shared tappable `#seed` copy pill used in the bottom-left footer of all Archive cards. */
-@Composable
-private fun ArchiveSeedCopyPill(
-    seed: Long,
-    onCopySeed: () -> Unit
-) {
-    val colors = LocalPaperInkColors.current
-
-    Row(
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(onClick = onCopySeed)
-                .padding(horizontal = 4.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            text = "#$seed",
-            style = MonoTabularStyle.copy(fontSize = 12.sp),
-            color = colors.inkMuted
-        )
-        Icon(
-            painter = painterResource(NineGridIcons.ContentCopy),
-            contentDescription = "复制种子",
-            tint = colors.inkMuted,
-            modifier = Modifier.size(13.dp)
-        )
-    }
-}
-
-/** Shared compact paper action pill (`挑战` / `重玩`) used in the bottom-right footer of all Archive cards. */
-@Composable
-private fun ArchiveActionPill(
-    painter: Painter,
-    label: String,
-    onClick: () -> Unit
-) {
-    val colors = LocalPaperInkColors.current
-    val shape = RoundedCornerShape(9.dp)
-
-    Row(
-        modifier =
-            Modifier
-                .clip(shape)
-                .background(colors.bgSurfaceAlt)
-                .border(1.dp, colors.borderSubtle, shape)
-                .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Icon(
-            painter = painter,
-            contentDescription = null,
-            tint = colors.inkPrimary,
-            modifier = Modifier.size(14.dp)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = colors.inkPrimary
-        )
-    }
-}
-
-@Composable
-private fun EmptyArchiveCard(
-    title: String,
-    description: String,
-    actionLabel: String? = null,
-    onAction: () -> Unit = {}
-) {
-    val colors = LocalPaperInkColors.current
-
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(24.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(colors.bgSurface)
-                .border(1.dp, colors.borderSubtle, RoundedCornerShape(16.dp))
-                .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Icon(
-            painter = painterResource(NineGridIcons.History),
-            contentDescription = null,
-            tint = colors.inkMuted,
-            modifier = Modifier.size(30.dp)
-        )
-        Text(title, style = MaterialTheme.typography.titleMedium, color = colors.inkPrimary)
-        Text(description, style = MaterialTheme.typography.bodySmall, color = colors.inkSecondary)
-        if (actionLabel != null) {
-            Spacer(Modifier.height(4.dp))
-            OutlinedButton(onClick = onAction) {
-                Text(actionLabel)
-            }
-        }
     }
 }

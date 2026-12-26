@@ -1,12 +1,17 @@
 package dev.ninegrid.sudoku.feature.archive
 
 import dev.ninegrid.sudoku.core.model.BookmarkedPuzzle
+import dev.ninegrid.sudoku.core.model.DailySeed
 import dev.ninegrid.sudoku.core.model.Difficulty
 import dev.ninegrid.sudoku.core.model.MatchOutcome
 import dev.ninegrid.sudoku.core.model.VariantKind
 import dev.ninegrid.sudoku.core.testing.InMemoryDataFixtures
+import dev.ninegrid.sudoku.core.testing.MutableClock
+import java.time.Instant
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -54,7 +59,7 @@ class ArchiveViewModelTest {
         )
         repo.toggleBookmark(VariantKind.Killer, Difficulty.Hard, 101L)
 
-        val vm = ArchiveViewModel(repo)
+        val vm = ArchiveViewModel(repo, backgroundScope, fixtures.clock)
         val initial = vm.uiState.first { it.history.size == 2 && it.bookmarks.size == 1 }
         assertEquals(2, initial.filteredHistory.size)
 
@@ -92,6 +97,37 @@ class ArchiveViewModelTest {
                 .bookmarks
                 .single()
                 .key
+        )
+    }
+
+    @Test
+    fun `bookmark mutations run on persistenceScope and survive ViewModel teardown`() = runTest(mainDispatcher) {
+        val fixtures = InMemoryDataFixtures()
+        val appScope = CoroutineScope(SupervisorJob() + mainDispatcher)
+        val vm = ArchiveViewModel(fixtures.recordsRepo, appScope, fixtures.clock)
+
+        vm.toggleBookmark(VariantKind.Classic, Difficulty.Medium, 4242L)
+        // Clear the ViewModel immediately before the coroutine executes.
+        val onCleared = androidx.lifecycle.ViewModel::class.java.getDeclaredMethod("onCleared")
+        onCleared.isAccessible = true
+        onCleared.invoke(vm)
+        runCurrent()
+
+        val saved = fixtures.recordsRepo.observeBookmarks().first()
+        assertEquals(1, saved.size)
+        assertEquals(4242L, saved.single().seed)
+    }
+
+    @Test
+    fun `formatTimestamp delegates deterministically to DailySeed formatRelativeTimestamp`() = runTest(mainDispatcher) {
+        val fixedClock = MutableClock(Instant.parse("2026-12-26T12:00:00Z"))
+        val fixtures = InMemoryDataFixtures(clock = fixedClock)
+        val vm = ArchiveViewModel(fixtures.recordsRepo, backgroundScope, fixedClock)
+
+        val epoch = Instant.parse("2026-12-26T09:30:00Z").toEpochMilli()
+        assertEquals(
+            DailySeed.formatRelativeTimestamp(epoch, fixedClock),
+            vm.formatTimestamp(epoch)
         )
     }
 }
