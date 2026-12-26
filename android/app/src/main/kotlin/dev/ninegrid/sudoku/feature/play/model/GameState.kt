@@ -96,8 +96,6 @@ sealed interface GameAction {
 
     data object ClearHint : GameAction
 
-    data object Tick : GameAction
-
     data class SetPaused(
         val paused: Boolean
     ) : GameAction

@@ -64,8 +64,9 @@ object GameReducer {
 
         is GameAction.TapCellWithLock -> {
             val locked = state.lockedDigit
-            val selectedState = state.copy(selectedCell = action.cell)
-            if (locked == null || state.status != GameStatus.Playing || state.paused) {
+            val isGiven = state.puzzle?.givens?.getOrNull(action.cell)?.let { it != 0 } ?: false
+            val selectedState = if (state.selectedCell == action.cell) state else state.copy(selectedCell = action.cell)
+            if (locked == null || isGiven || state.status != GameStatus.Playing || state.paused) {
                 selectedState
             } else {
                 applyInputDigit(selectedState, digit = locked, asNoteOverride = null)
@@ -93,8 +94,12 @@ object GameReducer {
         }
 
         is GameAction.SetHint -> {
+            // Do not charge hintsUsed for an already-solved board or a repeated identical hint.
+            val shouldCount =
+                action.detail !is HintKind.AlreadySolved &&
+                    action.detail != state.activeHint
             state.copy(
-                hintsUsed = state.hintsUsed + 1,
+                hintsUsed = if (shouldCount) state.hintsUsed + 1 else state.hintsUsed,
                 activeHint = action.detail
             )
         }
@@ -105,14 +110,6 @@ object GameReducer {
 
         GameAction.ClearHint -> {
             state.copy(activeHint = null)
-        }
-
-        GameAction.Tick -> {
-            if (state.status != GameStatus.Playing || state.paused) {
-                state
-            } else {
-                state.copy(elapsedSeconds = state.elapsedSeconds + 1)
-            }
         }
 
         is GameAction.SetPaused -> {
@@ -209,6 +206,9 @@ object GameReducer {
                 BoardGeometry.computeCandidateMasks(puzzle, state.values)
             }
 
+        // Avoid pushing a duplicate undo frame or wiping redo history when masks did not change.
+        if (nextNotes == state.notes) return state
+
         return state.copy(
             notes = nextNotes,
             history = pushHistory(state),
@@ -217,7 +217,7 @@ object GameReducer {
     }
 
     private fun applyUndo(state: GameState): GameState {
-        if (state.history.isEmpty() || state.status != GameStatus.Playing) return state
+        if (state.history.isEmpty() || state.status != GameStatus.Playing || state.paused) return state
 
         val prev = state.history.last()
         val current = BoardSnapshot(values = state.values, notes = state.notes)
@@ -233,7 +233,7 @@ object GameReducer {
     }
 
     private fun applyRedo(state: GameState): GameState {
-        if (state.future.isEmpty() || state.status != GameStatus.Playing) return state
+        if (state.future.isEmpty() || state.status != GameStatus.Playing || state.paused) return state
 
         val next = state.future.first()
         return state.copy(

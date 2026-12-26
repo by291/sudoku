@@ -218,4 +218,83 @@ class GameReducerTest {
         assertEquals(GameReducer.MAX_HISTORY, state.history.size)
         assertFalse(state.paused)
     }
+
+    @Test
+    fun `undo and redo are blocked while paused`() {
+        val puzzle = twoEmptyPuzzle()
+        var state = GameReducer.reduce(GameState.initial(), GameAction.LoadPuzzle(puzzle, isDaily = false))
+        state = GameReducer.reduce(state, GameAction.InputDigit(9))
+        assertEquals(9, state.values[0])
+
+        val pausedAfterEdit = GameReducer.reduce(state, GameAction.SetPaused(true))
+        assertTrue(GameReducer.reduce(pausedAfterEdit, GameAction.Undo) === pausedAfterEdit)
+        assertEquals(9, GameReducer.reduce(pausedAfterEdit, GameAction.Undo).values[0])
+
+        // Undo while unpaused to populate future stack, then verify Redo is blocked while paused.
+        val undone = GameReducer.reduce(state, GameAction.Undo)
+        assertEquals(0, undone.values[0])
+        val pausedAfterUndo = GameReducer.reduce(undone, GameAction.SetPaused(true))
+        assertTrue(GameReducer.reduce(pausedAfterUndo, GameAction.Redo) === pausedAfterUndo)
+        assertEquals(0, GameReducer.reduce(pausedAfterUndo, GameAction.Redo).values[0])
+    }
+
+    @Test
+    fun `toggleAllNotes is a no-op when candidate masks are unchanged and preserves redo stack`() {
+        val puzzle = twoEmptyPuzzle()
+        var state = GameReducer.reduce(GameState.initial(), GameAction.LoadPuzzle(puzzle, isDaily = false))
+
+        // Populate a redo entry first by making an edit and undoing it.
+        state = GameReducer.reduce(state, GameAction.InputDigit(9))
+        state = GameReducer.reduce(state, GameAction.Undo)
+        assertEquals(1, state.future.size)
+
+        // Fill cell 0 with '3' (same row as cell 1) and cell 1 with '5' so every empty cell is filled
+        // (wait: use a board where cell 0 has 0 legal candidates by putting '5' in cell 1).
+        val zeroCandidateState =
+            state.copy(
+                values = state.values.toMutableList().apply { this[1] = 5 },
+                notes = List(81) { 0 }
+            )
+        // Cell 0's only legal digit '5' is now blocked in its row -> computed mask is 0 == existing notes.
+        val afterToggle = GameReducer.reduce(zeroCandidateState, GameAction.ToggleAllNotes)
+        assertTrue(afterToggle === zeroCandidateState)
+        assertEquals(zeroCandidateState.history, afterToggle.history)
+        assertEquals(1, afterToggle.future.size)
+    }
+
+    @Test
+    fun `tapCellWithLock on a given cell updates selection only and returns identical instance when already selected`() {
+        val puzzle = twoEmptyPuzzle()
+        var state = GameReducer.reduce(GameState.initial(), GameAction.LoadPuzzle(puzzle, isDaily = false))
+        state = GameReducer.reduce(state, GameAction.ToggleDigitLock(5))
+
+        // Cell 2 is a fixed given ('4'): tapping it must NOT mutate values, notes, or history.
+        val tappedGiven = GameReducer.reduce(state, GameAction.TapCellWithLock(2))
+        assertEquals(2, tappedGiven.selectedCell)
+        assertEquals(state.values, tappedGiven.values)
+        assertEquals(state.notes, tappedGiven.notes)
+        assertTrue(tappedGiven.history.isEmpty())
+
+        // Tapping the same already-selected given cell returns the exact same reference.
+        val tappedSameGiven = GameReducer.reduce(tappedGiven, GameAction.TapCellWithLock(2))
+        assertTrue(tappedSameGiven === tappedGiven)
+    }
+
+    @Test
+    fun `setHint does not increment hintsUsed for AlreadySolved or duplicate active hint`() {
+        val puzzle = twoEmptyPuzzle()
+        var state = GameReducer.reduce(GameState.initial(), GameAction.LoadPuzzle(puzzle, isDaily = false))
+
+        state = GameReducer.reduce(state, GameAction.SetHint(HintKind.AlreadySolved))
+        assertEquals(0, state.hintsUsed)
+        assertEquals(HintKind.AlreadySolved, state.activeHint)
+
+        val mistakeHint = HintKind.MistakeFound(wrongCells = listOf(0))
+        state = GameReducer.reduce(state, GameAction.SetHint(mistakeHint))
+        assertEquals(1, state.hintsUsed)
+
+        // Setting the exact same MistakeFound hint again must not double-count hintsUsed.
+        state = GameReducer.reduce(state, GameAction.SetHint(mistakeHint))
+        assertEquals(1, state.hintsUsed)
+    }
 }

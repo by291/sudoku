@@ -52,37 +52,32 @@ object HintFormatter {
     }
 
     /**
-     * Converts structured hint eliminations and chain links into a [BoardOverlaySpec] for
-     * `SudokuBoard`, or returns `null` when the hint carries no extra candidate/link overlay.
+     * Converts structured hint targets, eliminations, and chain links into a [BoardOverlaySpec]
+     * for `SudokuBoard`, or returns `null` when the hint carries no placement target.
      */
-    fun buildHintOverlay(detail: HintKind?): BoardOverlaySpec? {
-        if (detail !is HintKind.LogicalPlacement) return null
+    fun buildHintOverlay(detail: HintKind?): BoardOverlaySpec? = when (detail) {
+        is HintKind.RevealCell -> BoardOverlaySpec(
+            highlightCells = mapOf(detail.targetCell to CellHighlightTone.Target)
+        )
 
-        val hasFocus = detail.focusCells.isNotEmpty()
-        val hasEliminations = detail.eliminations.isNotEmpty()
-        val hasLinks = detail.links.isNotEmpty()
-        if (!hasFocus && !hasEliminations && !hasLinks) return null
-
-        val highlightCells =
-            buildMap {
+        is HintKind.LogicalPlacement -> {
+            val highlightCells = buildMap {
                 for (cell in detail.focusCells) {
                     put(cell, CellHighlightTone.Focus)
                 }
                 put(detail.targetCell, CellHighlightTone.Target)
             }
 
-        return BoardOverlaySpec(
-            highlightCells = highlightCells,
-            highlightCandidates =
-                detail.eliminations.map { elim ->
+            BoardOverlaySpec(
+                highlightCells = highlightCells,
+                highlightCandidates = detail.eliminations.map { elim ->
                     CandidateHighlight(
                         cell = elim.cell,
                         digit = elim.digit,
                         tone = CandidateTone.Eliminate
                     )
                 },
-            links =
-                detail.links.map { link ->
+                links = detail.links.map { link ->
                     ChainLink(
                         fromCell = link.fromCell,
                         fromDigit = link.fromDigit,
@@ -91,6 +86,9 @@ object HintFormatter {
                         style = if (link.strong) ChainLinkStyle.Strong else ChainLinkStyle.Weak
                     )
                 }
-        )
+            )
+        }
+
+        else -> null
     }
 }

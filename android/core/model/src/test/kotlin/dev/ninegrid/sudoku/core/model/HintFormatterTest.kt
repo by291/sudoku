@@ -87,4 +87,25 @@ class HintFormatterTest {
         assertEquals(1, detail.links.size)
         assertNull(detail.links[0].toDigit)
     }
+
+    @Test
+    fun `buildHintOverlay highlights targetCell for RevealCell and minimal LogicalPlacement`() {
+        val revealOverlay = HintFormatter.buildHintOverlay(HintKind.RevealCell(targetCell = 40, value = 7))
+        assertNotNull(revealOverlay)
+        assertEquals(mapOf(40 to CellHighlightTone.Target), revealOverlay!!.highlightCells)
+
+        val minimalLogical =
+            HintKind.LogicalPlacement(
+                primaryTechnique = TechniqueId.NakedSingle,
+                targetCell = 15,
+                value = 6
+            )
+        val minimalOverlay = HintFormatter.buildHintOverlay(minimalLogical)
+        assertNotNull(minimalOverlay)
+        assertEquals(mapOf(15 to CellHighlightTone.Target), minimalOverlay!!.highlightCells)
+
+        // Non-placement hints still return null overlay.
+        assertNull(HintFormatter.buildHintOverlay(HintKind.AlreadySolved))
+        assertNull(HintFormatter.buildHintOverlay(HintKind.MistakeFound(listOf(0))))
+    }
 }
