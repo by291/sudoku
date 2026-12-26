@@ -282,4 +282,56 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
       expect(screen.queryByRole('dialog', { name: /通关/ })).not.toBeInTheDocument();
     });
   });
+
+  it('asks for confirmation before discarding an active game on 新开一局', async () => {
+    const firstPuzzle = makePuzzle('Classic', 606, 4);
+    const secondPuzzle = makePuzzle('Classic', 707, 9);
+
+    const engine = {
+      generatePuzzle: vi
+        .fn()
+        .mockResolvedValueOnce(firstPuzzle)
+        .mockResolvedValueOnce(secondPuzzle),
+      getHint: vi.fn(),
+      solvePuzzle: vi.fn(),
+      prefetch: vi.fn(),
+      cancelPendingGeneration: vi.fn(),
+      dispose: vi.fn(),
+    } as unknown as EngineClient;
+
+    render(
+      <PlayView
+        launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
+        launchNonce={1}
+        isActive
+        onBackHome={vi.fn()}
+        engine={engine}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('4'));
+    expect(engine.generatePuzzle).toHaveBeenCalledTimes(1);
+
+    // Clicking 新开一局 during an active game opens the confirmation modal instead of wiping the board.
+    fireEvent.click(screen.getByRole('button', { name: '新开一局' }));
+    expect(await screen.findByRole('dialog', { name: /新开一局/ })).toBeInTheDocument();
+    expect(engine.generatePuzzle).toHaveBeenCalledTimes(1);
+
+    // Cancelling keeps the current puzzle untouched.
+    fireEvent.click(screen.getByRole('button', { name: '取消' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: /新开一局/ })).not.toBeInTheDocument();
+    });
+    expect(screen.getByTestId('cell-0')).toHaveTextContent('4');
+
+    // Confirming starts a fresh puzzle and closes the dialog.
+    fireEvent.click(screen.getByRole('button', { name: '新开一局' }));
+    fireEvent.click(await screen.findByRole('button', { name: '确定新开' }));
+
+    await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('9'));
+    expect(engine.generatePuzzle).toHaveBeenCalledTimes(2);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: /新开一局/ })).not.toBeInTheDocument();
+    });
+  });
 });
