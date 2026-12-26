@@ -345,6 +345,7 @@ fun PlayScreen(
                                     wrongHintCells = wrongHintCells,
                                     hintOverlay = hintOverlay,
                                     paused = uiState.game.paused,
+                                    enableDragScrub = !needsScroll,
                                     onSelectCell = viewModel::onSelectCell,
                                     onTogglePause = viewModel::onTogglePause,
                                     modifier = Modifier.size(boardSide)
@@ -460,7 +461,8 @@ private fun PlayBoardSection(
     paused: Boolean,
     onSelectCell: (Int) -> Unit,
     onTogglePause: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enableDragScrub: Boolean = true
 ) {
     val colors = LocalPaperInkColors.current
 
@@ -478,6 +480,7 @@ private fun PlayBoardSection(
             wrongHintCells = if (paused) emptySet() else wrongHintCells,
             overlay = if (paused) null else hintOverlay,
             obscureDigits = paused,
+            enableDragScrub = enableDragScrub,
             onSelectCell = onSelectCell
         )
 

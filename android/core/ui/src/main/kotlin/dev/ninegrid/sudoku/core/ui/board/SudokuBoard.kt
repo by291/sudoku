@@ -66,6 +66,9 @@ fun SudokuBoard(
     overlay: BoardOverlaySpec? = null,
     readOnly: Boolean = false,
     obscureDigits: Boolean = false,
+    enableDragScrub: Boolean = !readOnly,
+    enableKeyboardNav: Boolean = !readOnly,
+    decorativeDescription: String? = null,
     onSelectCell: (Int) -> Unit = {}
 ) {
     val colors = LocalPaperInkColors.current
@@ -170,15 +173,19 @@ fun SudokuBoard(
     val outerBorderWidth = if (readOnly) 1.5.dp else 2.2.dp
 
     val a11yDescription =
-        remember(variant, readOnly) {
-            val name = VariantMetaCatalog.meta(variant).name
-            if (readOnly) "${name}预览棋盘" else "${name}棋盘"
+        remember(variant, readOnly, decorativeDescription) {
+            if (decorativeDescription != null) {
+                decorativeDescription
+            } else {
+                val name = VariantMetaCatalog.meta(variant).name
+                if (readOnly) "${name}预览棋盘" else "${name}棋盘"
+            }
         }
 
     val a11yState =
-        remember(selectedCell, givens, values, notes, conflicts, readOnly, obscureDigits) {
+        remember(selectedCell, givens, values, notes, conflicts, readOnly, obscureDigits, decorativeDescription) {
             when {
-                readOnly -> null
+                readOnly || decorativeDescription != null -> null
 
                 obscureDigits -> "已暂停，盘面已隐藏"
 
@@ -207,10 +214,8 @@ fun SudokuBoard(
             }
         }
 
-    // Unified gesture handler: selects immediately on pointer-down (zero UP delay), respects
-    // parent vertical scrolling (`change.isConsumed`), and consumes move events once scrubbing.
-    val interactionModifier =
-        if (readOnly) {
+    val keyboardModifier =
+        if (readOnly || !enableKeyboardNav || decorativeDescription != null) {
             Modifier
         } else {
             Modifier
@@ -229,39 +234,52 @@ fun SudokuBoard(
                         BoardGeometryLayout.moveCellSelection(latestSelectedCell, dRow, dCol)
                     )
                     true
-                }.pointerInput(Unit) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        var lastCell =
+                }
+        }
+
+    // Unified gesture handler: selects immediately on pointer-down (zero UP delay).
+    // When embedded inside a verticalScroll host, callers pass `enableDragScrub = false` so
+    // vertical drag gestures pass straight through to the scroll container without interruption.
+    val touchModifier =
+        if (readOnly) {
+            Modifier
+        } else {
+            Modifier.pointerInput(enableDragScrub) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var lastCell =
+                        BoardGeometryLayout.pixelToCell(
+                            x = down.position.x,
+                            y = down.position.y,
+                            boardSizePx = size.width.toFloat()
+                        )
+                    if (lastCell != null) {
+                        latestOnSelectCell(lastCell)
+                    }
+                    if (!enableDragScrub) return@awaitEachGesture
+
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed || change.isConsumed) break
+
+                        val currentCell =
                             BoardGeometryLayout.pixelToCell(
-                                x = down.position.x,
-                                y = down.position.y,
+                                x = change.position.x,
+                                y = change.position.y,
                                 boardSizePx = size.width.toFloat()
                             )
-                        if (lastCell != null) {
-                            latestOnSelectCell(lastCell)
-                        }
-
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed || change.isConsumed) break
-
-                            val currentCell =
-                                BoardGeometryLayout.pixelToCell(
-                                    x = change.position.x,
-                                    y = change.position.y,
-                                    boardSizePx = size.width.toFloat()
-                                )
-                            if (currentCell != null && currentCell != lastCell) {
-                                lastCell = currentCell
-                                change.consume()
-                                latestOnSelectCell(currentCell)
-                            }
+                        if (currentCell != null && currentCell != lastCell) {
+                            lastCell = currentCell
+                            change.consume()
+                            latestOnSelectCell(currentCell)
                         }
                     }
                 }
+            }
         }
+
+    val interactionModifier = keyboardModifier.then(touchModifier)
 
     // Hold rapidly changing per-tap state in a stable State wrapper read ONLY inside onDrawBehind,
     // so drawWithCache builds BoardGlyphAtlas synchronously on Frame 1 without rebuilding on taps.

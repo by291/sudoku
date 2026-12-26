@@ -195,6 +195,7 @@ fun LessonDetailScreen(
                 selectedCell = if (uiState.mode == LessonViewMode.Drill) uiState.selectedDrillCell else null,
                 overlay = uiState.board.overlay,
                 readOnly = false,
+                enableDragScrub = false,
                 onSelectCell = { cell ->
                     if (uiState.mode == LessonViewMode.Drill) {
                         haptics.tick()

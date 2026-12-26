@@ -15,7 +15,7 @@ import dev.ninegrid.sudoku.core.ui.haptics.rememberNineGridHaptics
  * Pre-allocated Material 3 light scheme aligned with [LightPaperInkColors] and M3 surface container
  * elevation tiers, avoiding per-recomposition `ColorScheme` allocation.
  */
-private val LightMaterialColorScheme =
+internal val LightMaterialColorScheme =
     lightColorScheme(
         primary = LightPaperInkColors.accentPrimary,
         onPrimary = Color.White,
@@ -59,7 +59,7 @@ private val LightMaterialColorScheme =
  * Pre-allocated Material 3 dark scheme aligned with [DarkPaperInkColors] and M3 surface container
  * elevation tiers, avoiding per-recomposition `ColorScheme` allocation.
  */
-private val DarkMaterialColorScheme =
+internal val DarkMaterialColorScheme =
     darkColorScheme(
         primary = DarkPaperInkColors.accentPrimary,
         onPrimary = Color(0xFF0E1B33),
@@ -93,7 +93,7 @@ private val DarkMaterialColorScheme =
         outline = DarkPaperInkColors.borderSubtle,
         outlineVariant = DarkPaperInkColors.gridThin,
         error = DarkPaperInkColors.accentCrimson,
-        onError = Color.White,
+        onError = Color(0xFF2D0B0A),
         errorContainer = DarkPaperInkColors.accentCrimsonSoft,
         onErrorContainer = DarkPaperInkColors.accentCrimson,
         scrim = Color(0x99000000)

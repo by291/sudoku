@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,8 +27,8 @@ import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 /**
  * Selectable Paper & Ink filter pill shared by Launch Config, Archive, Records, and Academy.
  *
- * Uses ink-black active fill (`inkPrimary` / `onInkPrimary`) with an optional status dot (e.g.
- * saved-session indicator) and explicit TalkBack `selected` + [role] semantics.
+ * Keeps a compact `38.dp` visual capsule while expanding the interactive hit area via
+ * `minimumInteractiveComponentSize()` (`>= 48.dp`) with explicit TalkBack `selected` + [role].
  */
 @Composable
 fun NineGridFilterPill(
@@ -44,37 +45,44 @@ fun NineGridFilterPill(
     val resolvedDotColor =
         dotColor ?: if (selected) colors.accentGold else colors.accentPrimary
 
-    Row(
+    Box(
         modifier =
             modifier
-                .heightIn(min = 38.dp)
-                .clip(chipShape)
-                .background(if (selected) colors.inkPrimary else colors.bgSurfaceAlt)
-                .border(
-                    width = 1.dp,
-                    color = if (selected) colors.inkPrimary else colors.borderSubtle,
-                    shape = chipShape
-                ).semantics(mergeDescendants = true) {
+                .minimumInteractiveComponentSize()
+                .semantics(mergeDescendants = true) {
                     this.selected = selected
-                }.clickable(role = role, onClick = onClick)
-                .padding(horizontal = 13.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                }.clickable(role = role, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) colors.onInkPrimary else colors.inkPrimary,
-            maxLines = 1
-        )
-        if (showDot) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(resolvedDotColor)
+        Row(
+            modifier =
+                Modifier
+                    .heightIn(min = 38.dp)
+                    .clip(chipShape)
+                    .background(if (selected) colors.inkPrimary else colors.bgSurfaceAlt)
+                    .border(
+                        width = 1.dp,
+                        color = if (selected) colors.inkPrimary else colors.borderSubtle,
+                        shape = chipShape
+                    ).padding(horizontal = 13.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) colors.onInkPrimary else colors.inkPrimary,
+                maxLines = 1
             )
+            if (showDot) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(resolvedDotColor)
+                )
+            }
         }
     }
 }

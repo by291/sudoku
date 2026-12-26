@@ -465,6 +465,9 @@ private fun HeroDecorativeBoard(
             givens = HERO_GIVENS,
             values = VariantMetaCatalog.SAMPLE_CLASSIC_BOARD,
             selectedCell = activeCell,
+            enableDragScrub = false,
+            enableKeyboardNav = false,
+            decorativeDescription = "NineGrid 装饰数独棋盘",
             onSelectCell = { activeCell = it }
         )
     }
