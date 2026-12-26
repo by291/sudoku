@@ -94,6 +94,7 @@ export function usePlaySession({
   const skipNextEditSaveRef = useRef(false);
   const saveImmediatelyNextRef = useRef(false);
   const recordedWinKeyRef = useRef<string | null>(null);
+  const dailyDateRef = useRef<string | null>(null);
   const lastLaunchNonceRef = useRef(-1);
   const wasActiveRef = useRef(isActive);
 
@@ -136,7 +137,7 @@ export function usePlaySession({
 
     const sessionStore = useSessionStore.getState();
     if (cur.isDaily) {
-      sessionStore.saveDailySession(todayDateString(), payload);
+      sessionStore.saveDailySession(dailyDateRef.current ?? todayDateString(), payload);
     } else {
       sessionStore.saveNormalSession(payload);
     }
@@ -189,6 +190,8 @@ export function usePlaySession({
     const seq = ++reqSeqRef.current;
     hintSeqRef.current++;
     recordedWinKeyRef.current = null;
+    // Pin the originating calendar date at launch so midnight rollover never re-dates a daily run.
+    dailyDateRef.current = opts?.isDaily ? todayDateString() : null;
     setLoading(true);
     setHintLoading(false);
     setErrorMsg(null);
@@ -235,16 +238,26 @@ export function usePlaySession({
     const sessionStore = useSessionStore.getState();
 
     if (!opts?.forceNew) {
-      const saved = opts?.isDaily
+      const savedDaily = opts?.isDaily
         ? selectDailySession(sessionStore.daily, todayDateString())
+        : null;
+      const saved = opts?.isDaily
+        ? savedDaily
         : opts?.seed === undefined
           ? (sessionStore.byVariant[targetVariant] ?? null)
           : null;
 
-      if (saved && saved.puzzle.difficulty === targetDifficulty) {
+      const matchesLaunchTarget =
+        saved !== null &&
+        saved.puzzle.variant === targetVariant &&
+        saved.puzzle.difficulty === targetDifficulty &&
+        (opts?.seed === undefined || saved.puzzle.seed === opts.seed);
+
+      if (matchesLaunchTarget) {
         reqSeqRef.current++;
         hintSeqRef.current++;
         recordedWinKeyRef.current = null;
+        dailyDateRef.current = savedDaily ? savedDaily.date : null;
         engine.cancelPendingGeneration();
 
         clock.setSeconds(saved.elapsedSeconds);
@@ -360,7 +373,7 @@ export function usePlaySession({
         };
         const sessionStore = useSessionStore.getState();
         if (state.isDaily) {
-          sessionStore.saveDailySession(todayDateString(), payload);
+          sessionStore.saveDailySession(dailyDateRef.current ?? todayDateString(), payload);
         } else {
           sessionStore.saveNormalSession(payload);
         }
@@ -388,7 +401,7 @@ export function usePlaySession({
         };
         const sessionStore = useSessionStore.getState();
         if (cur.isDaily) {
-          sessionStore.saveDailySession(todayDateString(), payload);
+          sessionStore.saveDailySession(dailyDateRef.current ?? todayDateString(), payload);
         } else {
           sessionStore.saveNormalSession(payload);
         }
@@ -416,7 +429,9 @@ export function usePlaySession({
             mistakes: state.mistakes,
             hintsUsed: state.hintsUsed,
             isDaily: state.isDaily,
-            dateStr: todayDateString(),
+            dateStr: state.isDaily
+              ? (dailyDateRef.current ?? todayDateString())
+              : todayDateString(),
           });
       }
     }

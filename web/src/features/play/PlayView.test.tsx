@@ -502,4 +502,77 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     expect(screen.getByText('今日挑战')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '新开一局' })).not.toBeInTheDocument();
   });
+
+  it('preserves originating daily date across midnight rollover and ignores mismatched daily variant/seed on restore', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 25, 23, 59, 50)); // 2026-12-25 23:59:50 local
+
+    const yesterdayDaily = makePuzzle('Killer', 7777, 4);
+    const todayDaily = makePuzzle('Diagonal', 8888, 9);
+    const engine = makeEngineStub({
+      generatePuzzle: vi
+        .fn()
+        .mockResolvedValueOnce(yesterdayDaily)
+        .mockResolvedValueOnce(todayDaily),
+    });
+
+    const { rerender } = render(
+      <PlayView
+        launchIntent={{
+          variant: 'Killer',
+          difficulty: 'Easy',
+          seed: 7777,
+          isDaily: true,
+          resumeSaved: true,
+        }}
+        launchNonce={1}
+        isActive
+        onBackHome={vi.fn()}
+        engine={engine}
+      />,
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('cell-0')).toHaveTextContent('4');
+    expect(useSessionStore.getState().daily?.date).toBe('2026-12-25');
+
+    // Cross midnight into 2026-12-26 and pause: must keep originating '2026-12-25' date!
+    vi.setSystemTime(new Date(2026, 11, 26, 0, 1, 0));
+    fireEvent.click(screen.getByRole('button', { name: '暂停计时' }));
+    expect(useSessionStore.getState().daily?.date).toBe('2026-12-25');
+
+    // Even if a same-day daily slot holds a different seed/variant, launching today's daily must generate fresh.
+    useSessionStore.getState().saveDailySession('2026-12-26', {
+      puzzle: yesterdayDaily,
+      values: [...yesterdayDaily.givens],
+      notes: Array.from({ length: 81 }, () => 0),
+      elapsedSeconds: 10,
+      mistakes: 0,
+      hintsUsed: 0,
+    });
+
+    rerender(
+      <PlayView
+        launchIntent={{
+          variant: 'Diagonal',
+          difficulty: 'Easy',
+          seed: 8888,
+          isDaily: true,
+          resumeSaved: true,
+        }}
+        launchNonce={2}
+        isActive
+        onBackHome={vi.fn()}
+        engine={engine}
+      />,
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(engine.generatePuzzle).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('cell-0')).toHaveTextContent('9');
+  });
 });
