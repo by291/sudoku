@@ -3,7 +3,6 @@
  * seed copy chip, timer/mistake metrics, pause, candidate toggle, confirm-new-game popover, and bookmark.
  */
 
-import { useSyncExternalStore } from 'react';
 import { Popover } from '@ark-ui/react/popover';
 import { Portal } from '@ark-ui/react/portal';
 import { clsx } from 'clsx';
@@ -11,11 +10,11 @@ import { HelpCircle, Pause, Play, Shuffle, Sparkles } from 'lucide-react';
 import { formatClock } from '@/lib/format';
 import type { Difficulty } from '@/lib/types';
 import { DIFFICULTY_META, type VariantMeta } from '@/lib/variants';
+import { usePlayClockStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
 import { BookmarkButton } from '@/ui/BookmarkButton';
 import { CopySeedButton } from '@/ui/CopySeedButton';
 import { VariantArtwork } from '@/ui/VariantArtwork';
-import type { PlayClockStore } from '../hooks/usePlaySession';
 import styles from '../PlayView.module.css';
 
 interface PlayHeaderLeftProps {
@@ -23,7 +22,6 @@ interface PlayHeaderLeftProps {
   difficulty: Difficulty;
   isDaily: boolean;
   seed: number | null;
-  isActive: boolean;
   rulesOpen: boolean;
   onRulesOpenChange: (open: boolean) => void;
 }
@@ -33,7 +31,6 @@ export function PlayHeaderLeft({
   difficulty,
   isDaily,
   seed,
-  isActive,
   rulesOpen,
   onRulesOpenChange,
 }: PlayHeaderLeftProps) {
@@ -46,7 +43,7 @@ export function PlayHeaderLeft({
       </div>
 
       <Popover.Root
-        open={isActive && rulesOpen}
+        open={rulesOpen}
         lazyMount
         unmountOnExit
         positioning={{ placement: 'bottom-start', gutter: 10 }}
@@ -95,7 +92,6 @@ export function PlayHeaderLeft({
 
 interface PlayHeaderRightProps {
   mistakes: number;
-  clock: PlayClockStore;
   paused: boolean;
   loading: boolean;
   isPlaying: boolean;
@@ -103,7 +99,6 @@ interface PlayHeaderRightProps {
   allNotesFilled: boolean;
   seed: number | null;
   isBookmarked: boolean;
-  isActive: boolean;
   confirmNewGameOpen: boolean;
   onTogglePause: () => void;
   onToggleAllNotes: () => void;
@@ -113,15 +108,15 @@ interface PlayHeaderRightProps {
   onToggleBookmark: () => void;
 }
 
-/** Leaf component subscribed to 1s timer ticks so clock updates never re-render the header or board. */
-function PlayClock({ clock }: { clock: PlayClockStore }) {
-  const seconds = useSyncExternalStore(clock.subscribe, clock.getSeconds, clock.getSeconds);
+/** Leaf component subscribed exclusively to `usePlayClockStore` so 1s ticks stay isolated. */
+function PlayClock() {
+  const seconds = usePlayClockStore((s) => s.displaySeconds);
+
   return <span className={styles.clock}>{formatClock(seconds)}</span>;
 }
 
 export function PlayHeaderRight({
   mistakes,
-  clock,
   paused,
   loading,
   isPlaying,
@@ -129,7 +124,6 @@ export function PlayHeaderRight({
   allNotesFilled,
   seed,
   isBookmarked,
-  isActive,
   confirmNewGameOpen,
   onTogglePause,
   onToggleAllNotes,
@@ -142,7 +136,7 @@ export function PlayHeaderRight({
     <>
       <div className={styles.metrics}>
         <span className={styles.mistakes}>失误 {mistakes}</span>
-        <PlayClock clock={clock} />
+        <PlayClock />
       </div>
 
       <button
@@ -173,7 +167,7 @@ export function PlayHeaderRight({
 
       {!isDaily && (
         <Popover.Root
-          open={isActive && confirmNewGameOpen}
+          open={confirmNewGameOpen}
           lazyMount
           unmountOnExit
           positioning={{ placement: 'bottom-end', gutter: 10 }}

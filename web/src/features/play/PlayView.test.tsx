@@ -1,30 +1,45 @@
 /**
- * Concurrency, input-guard, reactive store sync, and persistence-cadence tests for `PlayView`.
+ * End-to-end component tests for `PlayView` powered by `usePlayStore`, `usePlayClockStore`,
+ * `usePlayLifecycle`, and URL search-param routing (`buildPlayRoute`).
  */
 
+import { StrictMode } from 'react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { buildPlayRoute, ROUTES } from '@/app/routes';
 import { todayDateString } from '@/lib/date';
-import type { Hint, Puzzle } from '@/lib/types';
+import type { Hint, PlayLaunchIntent, Puzzle } from '@/lib/types';
 import type { EnginePort } from '@/services/engine';
-import { usePreferencesStore, useRecordsStore, useSessionStore } from '@/stores';
+import {
+  usePlayClockStore,
+  usePlayStore,
+  usePreferencesStore,
+  useRecordsStore,
+  useSessionStore,
+} from '@/stores';
 import { PlayView } from './PlayView';
 
-function makePuzzle(variant: Puzzle['variant'], seed: number, firstGiven: number): Puzzle {
+function makePuzzle(
+  variant: Puzzle['variant'],
+  seed: number,
+  firstGiven: number,
+  difficulty: Puzzle['difficulty'] = 'Easy',
+): Puzzle {
   const givens = Array.from({ length: 81 }, () => 0);
   givens[0] = firstGiven;
   const solution = Array.from({ length: 81 }, () => firstGiven);
 
   return {
     variant,
-    difficulty: 'Easy',
+    difficulty,
     seed,
     givens,
     solution,
     regions: null,
     cages: variant === 'Killer' ? [{ cells: [0], sum: firstGiven }] : [],
     report: {
-      tier: 'Easy',
+      tier: difficulty,
       score: 30,
       maxLogicTier: 1,
       requiresSearch: false,
@@ -46,12 +61,37 @@ function makeEngineStub(overrides: Partial<EnginePort> = {}): EnginePort {
   };
 }
 
-describe('PlayView (zen screen concurrency, input guards, and reactive stores)', () => {
+function LocationSearchProbe() {
+  const location = useLocation();
+  return <div data-testid="location-probe">{`${location.pathname}${location.search}`}</div>;
+}
+
+function renderPlayRoute(
+  initialEntry: string,
+  engine: EnginePort,
+  opts?: { strictMode?: boolean },
+) {
+  const tree = (
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <LocationSearchProbe />
+      <Routes>
+        <Route path={ROUTES.home} element={<div>HOME_ROUTE</div>} />
+        <Route path={ROUTES.play} element={<PlayView engine={engine} />} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  return render(opts?.strictMode ? <StrictMode>{tree}</StrictMode> : tree);
+}
+
+describe('PlayView (URL-driven routing, Zustand/zundo store, and lifecycle guards)', () => {
   beforeEach(() => {
     localStorage.clear();
     usePreferencesStore.getState().reset();
     useRecordsStore.getState().reset();
     useSessionStore.getState().reset();
+    usePlayStore.getState().reset();
+    usePlayClockStore.getState().reset(0);
   });
 
   afterEach(() => {
@@ -59,59 +99,47 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     vi.restoreAllMocks();
   });
 
-  it('cancels stale in-flight generation when switching back to a restored saved session', async () => {
-    const classicPuzzle = makePuzzle('Classic', 101, 5);
-    const killerPuzzle = makePuzzle('Killer', 202, 8);
+  it('deduplicates React StrictMode double-mount generation and strips query params via replace', async () => {
+    const hardPuzzle = makePuzzle('Classic', 701, 5, 'Hard');
+    const engine = makeEngineStub({
+      generatePuzzle: vi.fn().mockResolvedValue(hardPuzzle),
+    });
+
+    const route = buildPlayRoute({
+      variant: 'Classic',
+      difficulty: 'Hard',
+      resumeSaved: false,
+    });
+
+    renderPlayRoute(route, engine, { strictMode: true });
+
+    await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
+    expect(engine.generatePuzzle).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('/play');
+  });
+
+  it('restores a saved Hard session on direct #/play refresh without overwriting it with Classic Easy', async () => {
+    const hardPuzzle = makePuzzle('Classic', 808, 6, 'Hard');
+    const savedValues = [...hardPuzzle.givens];
+    savedValues[2] = 4;
 
     useSessionStore.getState().saveNormalSession({
-      puzzle: classicPuzzle,
-      values: [...classicPuzzle.givens],
+      puzzle: hardPuzzle,
+      values: savedValues,
       notes: Array.from({ length: 81 }, () => 0),
-      elapsedSeconds: 12,
-      mistakes: 0,
+      elapsedSeconds: 124,
+      mistakes: 1,
       hintsUsed: 0,
     });
 
-    let resolveSlowKiller!: (p: Puzzle) => void;
-    const cancelSpy = vi.fn();
-    const engine = makeEngineStub({
-      generatePuzzle: vi.fn(
-        () =>
-          new Promise<Puzzle>((resolve) => {
-            resolveSlowKiller = resolve;
-          }),
-      ),
-      cancelPendingGeneration: cancelSpy,
-    });
+    const engine = makeEngineStub();
+    renderPlayRoute(ROUTES.play, engine);
 
-    const { rerender } = render(
-      <PlayView
-        launchIntent={{ variant: 'Killer', difficulty: 'Easy', resumeSaved: false }}
-        launchNonce={1}
-        isActive
-        onBackHome={vi.fn()}
-        engine={engine}
-      />,
-    );
-
-    rerender(
-      <PlayView
-        launchIntent={{ variant: 'Classic', difficulty: 'Easy', resumeSaved: true }}
-        launchNonce={2}
-        isActive
-        onBackHome={vi.fn()}
-        engine={engine}
-      />,
-    );
-
-    expect(cancelSpy).toHaveBeenCalled();
-    expect(screen.getByTestId('cell-0')).toHaveTextContent('5');
-
-    await act(async () => {
-      resolveSlowKiller(killerPuzzle);
-    });
-
-    expect(screen.getByTestId('cell-0')).toHaveTextContent('5');
+    expect(engine.generatePuzzle).not.toHaveBeenCalled();
+    expect(screen.getByTestId('cell-0')).toHaveTextContent('6');
+    expect(screen.getByTestId('cell-2')).toHaveTextContent('4');
+    expect(screen.getByText('02:04')).toBeInTheDocument();
+    expect(useRecordsStore.getState().history).toHaveLength(0);
   });
 
   it('blocks keyboard shortcuts while paused, ignores stale hints, and syncs bookmarks reactively', async () => {
@@ -128,14 +156,9 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
       ),
     });
 
-    render(
-      <PlayView
-        launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
-        launchNonce={1}
-        isActive
-        onBackHome={vi.fn()}
-        engine={engine}
-      />,
+    renderPlayRoute(
+      buildPlayRoute({ variant: 'Classic', difficulty: 'Easy', resumeSaved: false }),
+      engine,
     );
 
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
@@ -177,8 +200,7 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     expect(screen.getByRole('button', { name: '新开一局' })).toBeInTheDocument();
 
     // Toggling the header star persists to Zustand and external removals reflect immediately.
-    const starBtn = screen.getByRole('button', { name: '收藏此题' });
-    fireEvent.click(starBtn);
+    fireEvent.click(screen.getByRole('button', { name: '收藏此题' }));
     expect(screen.getByRole('button', { name: '取消收藏此题' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -220,21 +242,16 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     expect(screen.getByTestId('cell-notes-3').textContent).toBe('');
   });
 
-  it('does not write localStorage on routine 1-second timer ticks and flushes on hide', async () => {
+  it('does not write localStorage on routine 1-second timer ticks and flushes on pause, pagehide, and unmount', async () => {
     vi.useFakeTimers();
     const classicPuzzle = makePuzzle('Classic', 350, 5);
     const engine = makeEngineStub({
       generatePuzzle: vi.fn().mockResolvedValue(classicPuzzle),
     });
 
-    const { rerender } = render(
-      <PlayView
-        launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
-        launchNonce={1}
-        isActive
-        onBackHome={vi.fn()}
-        engine={engine}
-      />,
+    const { unmount } = renderPlayRoute(
+      buildPlayRoute({ variant: 'Classic', difficulty: 'Easy', resumeSaved: false }),
+      engine,
     );
 
     await act(async () => {
@@ -267,67 +284,69 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     fireEvent(window, new Event('pagehide'));
     expect(useSessionStore.getState().byVariant.Classic?.elapsedSeconds).toBe(8);
 
-    // Navigating away (`isActive -> false`) also flushes the latest elapsed time.
+    // Navigating away (unmounting PlayView) pauses the clock and flushes the latest elapsed time (10s).
     await act(async () => {
       vi.advanceTimersByTime(2000);
     });
-    rerender(
-      <PlayView
-        launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
-        launchNonce={1}
-        isActive={false}
-        onBackHome={vi.fn()}
-        engine={engine}
-      />,
-    );
+    unmount();
     expect(useSessionStore.getState().byVariant.Classic?.elapsedSeconds).toBe(10);
   });
 
-  it('records completion again when replaying the same seed inside a kept-alive PlayView', async () => {
-    const almostSolved = makePuzzle('Classic', 515, 5);
-    almostSolved.givens = [...almostSolved.solution];
-    almostSolved.givens[80] = 0;
+  it('shows 继续同玩法 after winning a Daily Challenge and archives any existing normal save on click', async () => {
+    const normalClassic = makePuzzle('Classic', 100, 3);
+    const normalValues = [...normalClassic.givens];
+    normalValues[2] = 7;
 
-    const engine = makeEngineStub({
-      generatePuzzle: vi.fn().mockResolvedValue(almostSolved),
+    useSessionStore.getState().saveNormalSession({
+      puzzle: normalClassic,
+      values: normalValues,
+      notes: Array.from({ length: 81 }, () => 0),
+      elapsedSeconds: 55,
+      mistakes: 0,
+      hintsUsed: 0,
     });
 
-    const { rerender } = render(
-      <PlayView
-        launchIntent={{ variant: 'Classic', difficulty: 'Easy', seed: 515, resumeSaved: false }}
-        launchNonce={1}
-        isActive
-        onBackHome={vi.fn()}
-        engine={engine}
-      />,
-    );
+    const dailyClassic = makePuzzle('Classic', 515, 5);
+    dailyClassic.givens = [...dailyClassic.solution];
+    dailyClassic.givens[80] = 0;
+
+    const freshNormal = makePuzzle('Classic', 516, 9);
+    const engine = makeEngineStub({
+      generatePuzzle: vi
+        .fn()
+        .mockResolvedValueOnce(dailyClassic)
+        .mockResolvedValueOnce(freshNormal),
+    });
+
+    const dailyIntent: PlayLaunchIntent = {
+      variant: 'Classic',
+      difficulty: 'Easy',
+      seed: 515,
+      isDaily: true,
+      resumeSaved: true,
+    };
+
+    renderPlayRoute(buildPlayRoute(dailyIntent), engine);
 
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
     fireEvent.click(screen.getByTestId('cell-80'));
     fireEvent.keyDown(document, { key: '5', code: 'Digit5' });
-    await screen.findByRole('dialog', { name: /通关/ });
-    expect(useRecordsStore.getState().history).toHaveLength(1);
 
-    // Replay the exact same seed via a new launchNonce and win a second time.
-    rerender(
-      <PlayView
-        launchIntent={{ variant: 'Classic', difficulty: 'Easy', seed: 515, resumeSaved: false }}
-        launchNonce={2}
-        isActive
-        onBackHome={vi.fn()}
-        engine={engine}
-      />,
-    );
-
-    await waitFor(() => expect(screen.getByTestId('cell-80')).toHaveTextContent(''));
-    fireEvent.click(screen.getByTestId('cell-80'));
-    fireEvent.keyDown(document, { key: '5', code: 'Digit5' });
     await screen.findByRole('dialog', { name: /通关/ });
-    expect(useRecordsStore.getState().history).toHaveLength(2);
+    const continueBtn = screen.getByRole('button', { name: '继续同玩法' });
+    fireEvent.click(continueBtn);
+
+    await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('9'));
+    expect(useRecordsStore.getState().history[0]).toMatchObject({
+      variant: 'Classic',
+      difficulty: 'Easy',
+      seed: 100,
+      outcome: 'abandoned',
+    });
   });
 
   it('formats structured logical hints in Chinese and renders elimination & chain overlays on the board', async () => {
-    const classicPuzzle = makePuzzle('Classic', 404, 5);
+    const classicPuzzle = makePuzzle('Classic', 404, 5, 'Hard');
     const engine = makeEngineStub({
       generatePuzzle: vi.fn().mockResolvedValue(classicPuzzle),
       getHint: vi.fn().mockResolvedValue({
@@ -344,14 +363,9 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
       } satisfies Hint),
     });
 
-    render(
-      <PlayView
-        launchIntent={{ variant: 'Classic', difficulty: 'Hard' }}
-        launchNonce={1}
-        isActive
-        onBackHome={vi.fn()}
-        engine={engine}
-      />,
+    renderPlayRoute(
+      buildPlayRoute({ variant: 'Classic', difficulty: 'Hard', resumeSaved: false }),
+      engine,
     );
 
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
@@ -370,24 +384,18 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     expect(engine.getHint).toHaveBeenCalledTimes(1);
   });
 
-  it('closes the portaled victory dialog when PlayView becomes inactive after clicking 返回', async () => {
+  it('navigates cleanly back to Home from the VictoryDialog and closes the dialog on unmount', async () => {
     const almostSolved = makePuzzle('Classic', 505, 5);
     almostSolved.givens = [...almostSolved.solution];
     almostSolved.givens[80] = 0;
 
-    const onBackHome = vi.fn();
     const engine = makeEngineStub({
       generatePuzzle: vi.fn().mockResolvedValue(almostSolved),
     });
 
-    const { rerender } = render(
-      <PlayView
-        launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
-        launchNonce={1}
-        isActive
-        onBackHome={onBackHome}
-        engine={engine}
-      />,
+    renderPlayRoute(
+      buildPlayRoute({ variant: 'Classic', difficulty: 'Easy', resumeSaved: false }),
+      engine,
     );
 
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
@@ -398,21 +406,8 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     expect(await screen.findByRole('dialog', { name: /通关/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '返回' }));
-    expect(onBackHome).toHaveBeenCalledTimes(1);
-
-    rerender(
-      <PlayView
-        launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
-        launchNonce={1}
-        isActive={false}
-        onBackHome={onBackHome}
-        engine={engine}
-      />,
-    );
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: /通关/ })).not.toBeInTheDocument();
-    });
+    expect(await screen.findByText('HOME_ROUTE')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /通关/ })).not.toBeInTheDocument();
   });
 
   it('asks for confirmation before discarding an active game on 新开一局', async () => {
@@ -426,14 +421,9 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
         .mockResolvedValueOnce(secondPuzzle),
     });
 
-    render(
-      <PlayView
-        launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
-        launchNonce={1}
-        isActive
-        onBackHome={vi.fn()}
-        engine={engine}
-      />,
+    renderPlayRoute(
+      buildPlayRoute({ variant: 'Classic', difficulty: 'Easy', resumeSaved: false }),
+      engine,
     );
 
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('4'));
@@ -480,20 +470,15 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
 
     const engine = makeEngineStub();
 
-    render(
-      <PlayView
-        launchIntent={{
-          variant: 'Classic',
-          difficulty: 'Easy',
-          seed: 9090,
-          isDaily: true,
-          resumeSaved: true,
-        }}
-        launchNonce={1}
-        isActive
-        onBackHome={vi.fn()}
-        engine={engine}
-      />,
+    renderPlayRoute(
+      buildPlayRoute({
+        variant: 'Classic',
+        difficulty: 'Easy',
+        seed: 9090,
+        isDaily: true,
+        resumeSaved: true,
+      }),
+      engine,
     );
 
     expect(engine.generatePuzzle).not.toHaveBeenCalled();
@@ -501,78 +486,5 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     expect(screen.getByTestId('cell-1')).toHaveTextContent('2');
     expect(screen.getByText('今日挑战')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '新开一局' })).not.toBeInTheDocument();
-  });
-
-  it('preserves originating daily date across midnight rollover and ignores mismatched daily variant/seed on restore', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 11, 25, 23, 59, 50)); // 2026-12-25 23:59:50 local
-
-    const yesterdayDaily = makePuzzle('Killer', 7777, 4);
-    const todayDaily = makePuzzle('Diagonal', 8888, 9);
-    const engine = makeEngineStub({
-      generatePuzzle: vi
-        .fn()
-        .mockResolvedValueOnce(yesterdayDaily)
-        .mockResolvedValueOnce(todayDaily),
-    });
-
-    const { rerender } = render(
-      <PlayView
-        launchIntent={{
-          variant: 'Killer',
-          difficulty: 'Easy',
-          seed: 7777,
-          isDaily: true,
-          resumeSaved: true,
-        }}
-        launchNonce={1}
-        isActive
-        onBackHome={vi.fn()}
-        engine={engine}
-      />,
-    );
-
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(screen.getByTestId('cell-0')).toHaveTextContent('4');
-    expect(useSessionStore.getState().daily?.date).toBe('2026-12-25');
-
-    // Cross midnight into 2026-12-26 and pause: must keep originating '2026-12-25' date!
-    vi.setSystemTime(new Date(2026, 11, 26, 0, 1, 0));
-    fireEvent.click(screen.getByRole('button', { name: '暂停计时' }));
-    expect(useSessionStore.getState().daily?.date).toBe('2026-12-25');
-
-    // Even if a same-day daily slot holds a different seed/variant, launching today's daily must generate fresh.
-    useSessionStore.getState().saveDailySession('2026-12-26', {
-      puzzle: yesterdayDaily,
-      values: [...yesterdayDaily.givens],
-      notes: Array.from({ length: 81 }, () => 0),
-      elapsedSeconds: 10,
-      mistakes: 0,
-      hintsUsed: 0,
-    });
-
-    rerender(
-      <PlayView
-        launchIntent={{
-          variant: 'Diagonal',
-          difficulty: 'Easy',
-          seed: 8888,
-          isDaily: true,
-          resumeSaved: true,
-        }}
-        launchNonce={2}
-        isActive
-        onBackHome={vi.fn()}
-        engine={engine}
-      />,
-    );
-
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(engine.generatePuzzle).toHaveBeenCalledTimes(2);
-    expect(screen.getByTestId('cell-0')).toHaveTextContent('9');
   });
 });

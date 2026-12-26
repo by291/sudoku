@@ -4,6 +4,8 @@ import type { Puzzle } from '@/lib/types';
 import type { EnginePort } from '@/services/engine';
 import {
   PREFERENCES_STORE_KEY,
+  usePlayClockStore,
+  usePlayStore,
   usePreferencesStore,
   useRecordsStore,
   useSessionStore,
@@ -53,6 +55,8 @@ describe('NineGrid App 7-screen product flow', () => {
     usePreferencesStore.getState().reset();
     useRecordsStore.getState().reset();
     useSessionStore.getState().reset();
+    usePlayStore.getState().reset();
+    usePlayClockStore.getState().reset(0);
     window.location.hash = '#/';
     delete document.documentElement.dataset.theme;
   });

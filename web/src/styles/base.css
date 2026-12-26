@@ -77,16 +77,6 @@ button {
   flex-direction: column;
 }
 
-.tab-panel {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.tab-panel.is-hidden {
-  display: none;
-}
-
 .subpage-shell {
   --page-max-width: 1140px;
   --page-gutter: clamp(20px, 3.5vw, 40px);

@@ -1,11 +1,15 @@
 /**
  * Completion modal displaying match statistics, bookmark toggle, and quick rematch actions.
+ *
+ * Subscribes reactively to `usePlayClockStore` so elapsed seconds stay pure for React Compiler,
+ * and distinguishes Daily Challenge completions (`继续同玩法`) from normal rematches (`再来一局`).
  */
 
 import { Trophy } from 'lucide-react';
 import { formatClock } from '@/lib/format';
 import type { Difficulty } from '@/lib/types';
 import { DIFFICULTY_META } from '@/lib/variants';
+import { usePlayClockStore } from '@/stores';
 import { BookmarkButton } from '@/ui/BookmarkButton';
 import { ModalDialog } from '@/ui/ModalDialog';
 import styles from '../PlayView.module.css';
@@ -14,7 +18,7 @@ interface VictoryDialogProps {
   open: boolean;
   variantName: string;
   difficulty: Difficulty;
-  elapsedSeconds: number;
+  isDaily: boolean;
   mistakes: number;
   hintsUsed: number;
   isBookmarked: boolean;
@@ -27,7 +31,7 @@ export function VictoryDialog({
   open,
   variantName,
   difficulty,
-  elapsedSeconds,
+  isDaily,
   mistakes,
   hintsUsed,
   isBookmarked,
@@ -35,6 +39,8 @@ export function VictoryDialog({
   onPlayAgain,
   onBackHome,
 }: VictoryDialogProps) {
+  const elapsedSeconds = usePlayClockStore((s) => s.displaySeconds);
+
   return (
     <ModalDialog
       open={open}
@@ -72,7 +78,7 @@ export function VictoryDialog({
 
       <div className={styles.menuActionGrid}>
         <button type="button" className="primary-btn" onClick={onPlayAgain}>
-          再来一局
+          {isDaily ? '继续同玩法' : '再来一局'}
         </button>
         <button type="button" className="secondary-btn" onClick={onBackHome}>
           返回

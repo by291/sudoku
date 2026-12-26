@@ -1,15 +1,19 @@
 /**
- * Distraction-free Zen Play screen (`PlayView`).
+ * Distraction-free Zen Play screen (`#/play`).
  *
- * Thin orchestration shell composing `SubpageLayout`, `usePlaySession`, `usePlayHotkeys`,
- * `PlayHeader`, `SudokuBoard`, `ControlPanel`, `HintHud`, and `VictoryDialog`.
+ * Standard unmountable route component backed by `usePlayStore` + `usePlayClockStore`,
+ * `usePlayLifecycle`, and `usePlayHotkeys`. Leaving `/play` unmounts cleanly while live
+ * board edits and `zundo` undo/redo history stay preserved in memory.
  */
 
 import { useState } from 'react';
+import { ROUTES, useSmoothNavigate } from '@/app/routes';
+import { areAllEmptyCellsNoted } from '@/lib/boardOperations';
 import { computeConflicts } from '@/lib/conflicts';
-import type { Cage, PlayLaunchIntent } from '@/lib/types';
+import type { Cage } from '@/lib/types';
 import { getVariantMeta } from '@/lib/variants';
-import type { EnginePort } from '@/services/engine';
+import { sharedEngineClient, type EnginePort } from '@/services/engine';
+import { isBookmarkedRef, usePlayHistory, usePlayStore, useRecordsStore } from '@/stores';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { SudokuBoard } from '@/ui/SudokuBoard';
 import { ControlPanel } from './components/ControlPanel';
@@ -17,7 +21,7 @@ import { HintHud } from './components/HintHud';
 import { PlayHeaderLeft, PlayHeaderRight } from './components/PlayHeader';
 import { VictoryDialog } from './components/VictoryDialog';
 import { usePlayHotkeys } from './hooks/usePlayHotkeys';
-import { usePlaySession } from './hooks/usePlaySession';
+import { usePlayLifecycle } from './hooks/usePlayLifecycle';
 import { buildHintOverlay } from './model/hintFormatter';
 import styles from './PlayView.module.css';
 
@@ -35,73 +39,73 @@ const SHORTCUT_LEGEND: ReadonlyArray<{ key: string; label: string }> = [
 ];
 
 export interface PlayViewProps {
-  launchIntent: PlayLaunchIntent | null;
-  launchNonce: number;
-  isActive: boolean;
-  onBackHome: () => void;
   engine?: EnginePort;
 }
 
-export function PlayView({
-  launchIntent,
-  launchNonce,
-  isActive,
-  onBackHome,
-  engine,
-}: PlayViewProps) {
+export function PlayView({ engine = sharedEngineClient }: PlayViewProps) {
+  const navigateSmooth = useSmoothNavigate();
   const [rulesOpen, setRulesOpen] = useState(false);
   const [confirmNewGameOpen, setConfirmNewGameOpen] = useState(false);
 
-  const session = usePlaySession({
-    launchIntent,
-    launchNonce,
-    isActive,
-    timerBlocked: rulesOpen || confirmNewGameOpen,
-    onBeforeResetPopovers: () => {
-      setRulesOpen(false);
-      setConfirmNewGameOpen(false);
-    },
-    engine,
-  });
+  const puzzle = usePlayStore((s) => s.puzzle);
+  const values = usePlayStore((s) => s.values);
+  const notes = usePlayStore((s) => s.notes);
+  const selectedCell = usePlayStore((s) => s.selectedCell);
+  const notesMode = usePlayStore((s) => s.notesMode);
+  const paused = usePlayStore((s) => s.paused);
+  const status = usePlayStore((s) => s.status);
+  const mistakes = usePlayStore((s) => s.mistakes);
+  const hintsUsed = usePlayStore((s) => s.hintsUsed);
+  const activeHint = usePlayStore((s) => s.activeHint);
+  const isDaily = usePlayStore((s) => s.isDaily);
+  const variant = usePlayStore((s) => s.variant);
+  const difficulty = usePlayStore((s) => s.difficulty);
+  const loading = usePlayStore((s) => s.loading);
+  const hintLoading = usePlayStore((s) => s.hintLoading);
+  const errorMsg = usePlayStore((s) => s.errorMsg);
 
-  const {
-    variant,
-    difficulty,
-    state,
-    clock,
-    dispatch,
-    loading,
-    hintLoading,
-    errorMsg,
-    isBookmarked,
-    toggleBookmark,
-    startNewGame,
-    confirmNewGame,
-    requestHint,
-  } = session;
+  const { canUndo, canRedo } = usePlayHistory();
+
+  const closePopovers = () => {
+    setRulesOpen(false);
+    setConfirmNewGameOpen(false);
+  };
+
+  usePlayLifecycle({
+    engine,
+    timerBlocked: rulesOpen || confirmNewGameOpen,
+    onBeforeResetPopovers: closePopovers,
+  });
 
   usePlayHotkeys({
-    enabled:
-      isActive &&
-      !loading &&
-      !state.paused &&
-      state.status === 'playing' &&
-      !rulesOpen &&
-      !confirmNewGameOpen,
-    selectedCell: state.selectedCell,
-    dispatch,
-    onRequestHint: () => void requestHint(),
+    enabled: !loading && !paused && status === 'playing' && !rulesOpen && !confirmNewGameOpen,
+    onRequestHint: () => void usePlayStore.getState().requestHint(engine),
   });
+
+  const activePuzzleRef = puzzle
+    ? { variant: puzzle.variant, difficulty: puzzle.difficulty, seed: puzzle.seed }
+    : null;
+  const isBookmarked = useRecordsStore((s) =>
+    activePuzzleRef ? isBookmarkedRef(s.bookmarks, activePuzzleRef) : false,
+  );
+
+  const handleToggleBookmark = () => {
+    if (!activePuzzleRef) {
+      return;
+    }
+
+    useRecordsStore.getState().toggleBookmark(activePuzzleRef);
+  };
 
   // Compute live rule conflicts and layer mistake hints on top when active.
   const conflicts = (() => {
-    if (!state.puzzle) {
-      return new Set<number>();
+    if (!puzzle) {
+      return EMPTY_SET;
     }
 
-    const base = computeConflicts(state.puzzle, state.values);
-    if (state.activeHint?.kind === 'MistakeFound') {
-      for (const wc of state.activeHint.wrongCells) {
+    const base = computeConflicts(puzzle, values);
+    if (activeHint?.kind === 'MistakeFound') {
+      for (const wc of activeHint.wrongCells) {
         base.add(wc);
       }
     }
@@ -111,7 +115,6 @@ export function PlayView({
 
   const hintFocusCells = new Set<number>();
   let hintTargetCell: number | null = null;
-  const activeHint = state.activeHint;
 
   if (activeHint?.kind === 'LogicalPlacement') {
     for (const c of activeHint.focusCells) {
@@ -123,51 +126,56 @@ export function PlayView({
   }
 
   const hintOverlay = buildHintOverlay(activeHint);
-  const displayedVariant = state.puzzle?.variant ?? variant;
-  const displayedDifficulty = state.puzzle?.difficulty ?? difficulty;
+  const displayedVariant = puzzle?.variant ?? variant;
+  const displayedDifficulty = puzzle?.difficulty ?? difficulty;
   const activeVariantMeta = getVariantMeta(displayedVariant);
-  const currentSeed = state.puzzle?.seed ?? null;
+  const currentSeed = puzzle?.seed ?? null;
+  const allNotesFilled = puzzle !== null && areAllEmptyCellsNoted(values, notes);
 
-  const allNotesFilled =
-    state.puzzle !== null &&
-    state.values.some((v) => v === 0) &&
-    state.values.every((v, idx) => v !== 0 || (state.notes[idx] ?? 0) !== 0);
+  const handleStartNormalRematch = () => {
+    closePopovers();
+    void usePlayStore
+      .getState()
+      .startNewGame(displayedVariant, displayedDifficulty, { isDaily: false }, engine);
+  };
+
+  const handleConfirmNewGame = () => {
+    closePopovers();
+    void usePlayStore.getState().confirmAbandonAndStartNew(engine);
+  };
 
   return (
     <>
       <SubpageLayout
-        onBack={onBackHome}
+        onBack={() => navigateSmooth(ROUTES.home)}
         centered
         headerLeft={
           <PlayHeaderLeft
             variantMeta={activeVariantMeta}
             difficulty={displayedDifficulty}
-            isDaily={state.isDaily}
+            isDaily={isDaily}
             seed={currentSeed}
-            isActive={isActive}
             rulesOpen={rulesOpen}
             onRulesOpenChange={setRulesOpen}
           />
         }
         headerRight={
           <PlayHeaderRight
-            mistakes={state.mistakes}
-            clock={clock}
-            paused={state.paused}
+            mistakes={mistakes}
+            paused={paused}
             loading={loading}
-            isPlaying={state.status === 'playing'}
-            isDaily={state.isDaily}
+            isPlaying={status === 'playing'}
+            isDaily={isDaily}
             allNotesFilled={allNotesFilled}
             seed={currentSeed}
             isBookmarked={isBookmarked}
-            isActive={isActive}
             confirmNewGameOpen={confirmNewGameOpen}
-            onTogglePause={() => dispatch({ type: 'SET_PAUSED', paused: !state.paused })}
-            onToggleAllNotes={() => dispatch({ type: 'TOGGLE_ALL_NOTES' })}
+            onTogglePause={() => usePlayStore.getState().setPaused(!paused)}
+            onToggleAllNotes={() => usePlayStore.getState().toggleAllNotes()}
             onConfirmNewGameOpenChange={setConfirmNewGameOpen}
-            onConfirmNewGame={confirmNewGame}
-            onStartImmediateNewGame={() => void startNewGame(displayedVariant, displayedDifficulty)}
-            onToggleBookmark={toggleBookmark}
+            onConfirmNewGame={handleConfirmNewGame}
+            onStartImmediateNewGame={handleStartNormalRematch}
+            onToggleBookmark={handleToggleBookmark}
           />
         }
         footer={
@@ -185,17 +193,17 @@ export function PlayView({
           <div className={styles.boardStage}>
             <SudokuBoard
               variant={displayedVariant}
-              givens={state.puzzle?.givens ?? EMPTY_GRID}
-              values={state.paused ? EMPTY_GRID : state.values}
-              notes={state.paused ? EMPTY_GRID : state.notes}
-              regions={state.puzzle?.regions ?? null}
-              cages={state.puzzle?.cages ?? EMPTY_CAGES}
-              selectedCell={state.paused ? null : state.selectedCell}
-              conflicts={state.paused ? EMPTY_SET : conflicts}
-              hintFocusCells={state.paused ? EMPTY_SET : hintFocusCells}
-              hintTargetCell={state.paused ? null : hintTargetCell}
-              overlay={state.paused ? undefined : hintOverlay}
-              onSelectCell={(cell) => dispatch({ type: 'SELECT_CELL', cell })}
+              givens={puzzle?.givens ?? EMPTY_GRID}
+              values={paused ? EMPTY_GRID : values}
+              notes={paused ? EMPTY_GRID : notes}
+              regions={puzzle?.regions ?? null}
+              cages={puzzle?.cages ?? EMPTY_CAGES}
+              selectedCell={paused ? null : selectedCell}
+              conflicts={paused ? EMPTY_SET : conflicts}
+              hintFocusCells={paused ? EMPTY_SET : hintFocusCells}
+              hintTargetCell={paused ? null : hintTargetCell}
+              overlay={paused ? undefined : hintOverlay}
+              onSelectCell={(cell) => usePlayStore.getState().selectCell(cell)}
             />
 
             {loading && (
@@ -204,13 +212,13 @@ export function PlayView({
               </output>
             )}
 
-            {!loading && state.paused && state.status === 'playing' && (
+            {!loading && paused && status === 'playing' && (
               <div className={styles.loadingVeil}>
                 <span>已暂停</span>
                 <button
                   type="button"
                   className="primary-btn"
-                  onClick={() => dispatch({ type: 'SET_PAUSED', paused: false })}
+                  onClick={() => usePlayStore.getState().setPaused(false)}
                 >
                   继续做题
                 </button>
@@ -219,26 +227,26 @@ export function PlayView({
           </div>
 
           <ControlPanel
-            values={state.values}
-            notesMode={state.notesMode}
-            canUndo={state.history.length > 0}
-            canRedo={state.future.length > 0}
-            disabled={loading || state.paused || state.status !== 'playing'}
+            values={values}
+            notesMode={notesMode}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            disabled={loading || paused || status !== 'playing'}
             hintLoading={hintLoading}
             hintActive={Boolean(activeHint)}
-            onInputDigit={(digit) => dispatch({ type: 'INPUT_DIGIT', digit })}
-            onErase={() => dispatch({ type: 'ERASE_CELL' })}
-            onUndo={() => dispatch({ type: 'UNDO' })}
-            onRedo={() => dispatch({ type: 'REDO' })}
-            onToggleNotes={() => dispatch({ type: 'TOGGLE_NOTES_MODE' })}
-            onRequestHint={() => void requestHint()}
+            onInputDigit={(digit) => usePlayStore.getState().inputDigit(digit)}
+            onErase={() => usePlayStore.getState().eraseCell()}
+            onUndo={() => usePlayStore.getState().undo()}
+            onRedo={() => usePlayStore.getState().redo()}
+            onToggleNotes={() => usePlayStore.getState().toggleNotesMode()}
+            onRequestHint={() => void usePlayStore.getState().requestHint(engine)}
           />
 
-          {isActive && !state.paused && activeHint && (
+          {!paused && activeHint && (
             <HintHud
               hint={activeHint}
-              onApply={() => dispatch({ type: 'REVEAL_HINT' })}
-              onDismiss={() => dispatch({ type: 'CLEAR_HINT' })}
+              onApply={() => usePlayStore.getState().revealHint()}
+              onDismiss={() => usePlayStore.getState().clearHint()}
             />
           )}
         </div>
@@ -249,16 +257,16 @@ export function PlayView({
       </SubpageLayout>
 
       <VictoryDialog
-        open={isActive && state.status === 'won' && Boolean(state.puzzle)}
+        open={status === 'won' && Boolean(puzzle)}
         variantName={activeVariantMeta.name}
-        difficulty={state.puzzle?.difficulty ?? displayedDifficulty}
-        elapsedSeconds={clock.getSeconds()}
-        mistakes={state.mistakes}
-        hintsUsed={state.hintsUsed}
+        difficulty={puzzle?.difficulty ?? displayedDifficulty}
+        isDaily={isDaily}
+        mistakes={mistakes}
+        hintsUsed={hintsUsed}
         isBookmarked={isBookmarked}
-        onToggleBookmark={toggleBookmark}
-        onPlayAgain={() => void startNewGame(displayedVariant, displayedDifficulty)}
-        onBackHome={onBackHome}
+        onToggleBookmark={handleToggleBookmark}
+        onPlayAgain={handleStartNormalRematch}
+        onBackHome={() => navigateSmooth(ROUTES.home)}
       />
     </>
   );

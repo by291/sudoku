@@ -1,45 +1,31 @@
 /**
  * Declarative keyboard shortcut bindings for Play Mode via `react-hotkeys-hook`.
  *
- * Automatically disables all shortcuts while the view is inactive, loading, paused, solved,
- * or covered by an open popover/dialog.
+ * Dispatches directly against `usePlayStore.getState()` actions so hotkey listeners never
+ * re-bind on every cell selection change, and disables automatically while loading, paused,
+ * solved, or covered by an open header popover.
  */
 
-import type { Dispatch } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
-import type { GameAction } from '../model/gameState';
+import { usePlayStore } from '@/stores';
 
 interface UsePlayHotkeysOptions {
   enabled: boolean;
-  selectedCell: number | null;
-  dispatch: Dispatch<GameAction>;
   onRequestHint: () => void;
 }
 
-export function usePlayHotkeys({
-  enabled,
-  selectedCell,
-  dispatch,
-  onRequestHint,
-}: UsePlayHotkeysOptions) {
+export function usePlayHotkeys({ enabled, onRequestHint }: UsePlayHotkeysOptions): void {
   const hotkeyOpts = { enabled, preventDefault: true, enableOnFormTags: false };
 
-  const moveSelection = (dr: number, dc: number) => {
-    const cur = selectedCell ?? 0;
-    const r = (Math.floor(cur / 9) + dr + 9) % 9;
-    const c = ((cur % 9) + dc + 9) % 9;
-    dispatch({ type: 'SELECT_CELL', cell: r * 9 + c });
-  };
-
-  useHotkeys('mod+z', () => dispatch({ type: 'UNDO' }), hotkeyOpts);
-  useHotkeys('mod+shift+z', () => dispatch({ type: 'REDO' }), hotkeyOpts);
+  useHotkeys('mod+z', () => usePlayStore.getState().undo(), hotkeyOpts);
+  useHotkeys('mod+shift+z', () => usePlayStore.getState().redo(), hotkeyOpts);
 
   useHotkeys(
     '1,2,3,4,5,6,7,8,9',
     (ev) => {
       const digit = Number(ev.key);
       if (digit >= 1 && digit <= 9) {
-        dispatch({ type: 'INPUT_DIGIT', digit });
+        usePlayStore.getState().inputDigit(digit);
       }
     },
     hotkeyOpts,
@@ -50,18 +36,18 @@ export function usePlayHotkeys({
     (ev) => {
       const codeDigit = Number(ev.code.replace('Digit', ''));
       if (codeDigit >= 1 && codeDigit <= 9) {
-        dispatch({ type: 'INPUT_DIGIT', digit: codeDigit, asNote: true });
+        usePlayStore.getState().inputDigit(codeDigit, true);
       }
     },
     hotkeyOpts,
   );
 
-  useHotkeys('n', () => dispatch({ type: 'TOGGLE_NOTES_MODE' }), hotkeyOpts);
+  useHotkeys('n', () => usePlayStore.getState().toggleNotesMode(), hotkeyOpts);
   useHotkeys('h', () => onRequestHint(), hotkeyOpts, [onRequestHint]);
-  useHotkeys('backspace,delete,0', () => dispatch({ type: 'ERASE_CELL' }), hotkeyOpts);
+  useHotkeys('backspace,delete,0', () => usePlayStore.getState().eraseCell(), hotkeyOpts);
 
-  useHotkeys('up,w', () => moveSelection(-1, 0), hotkeyOpts, [moveSelection]);
-  useHotkeys('down,s', () => moveSelection(1, 0), hotkeyOpts, [moveSelection]);
-  useHotkeys('left,a', () => moveSelection(0, -1), hotkeyOpts, [moveSelection]);
-  useHotkeys('right,d', () => moveSelection(0, 1), hotkeyOpts, [moveSelection]);
+  useHotkeys('up,w', () => usePlayStore.getState().moveSelection(-1, 0), hotkeyOpts);
+  useHotkeys('down,s', () => usePlayStore.getState().moveSelection(1, 0), hotkeyOpts);
+  useHotkeys('left,a', () => usePlayStore.getState().moveSelection(0, -1), hotkeyOpts);
+  useHotkeys('right,d', () => usePlayStore.getState().moveSelection(0, 1), hotkeyOpts);
 }

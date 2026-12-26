@@ -5,15 +5,13 @@
  * - `HomeView` is bundled eagerly so initial landing on `#/` renders immediately with zero suspense.
  * - Secondary screens (`Modes`, `Play`, `AcademyHub`, `LessonDetail`, `Archive`, `Records`) are
  *   lazy-loaded and warmed on menu hover/focus.
- * - `PlayView` stays mounted once entered so bouncing to Home/Academy/Archive preserves live
- *   edits and flushes elapsed time cleanly without losing board state.
+ * - `PlayView` mounts and unmounts as a normal route because live board state and `zundo`
+ *   undo/redo history persist inside `usePlayStore`.
  */
 
-import { lazy, startTransition, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router';
-import { clsx } from 'clsx';
 import { HomeView } from '@/features/home';
-import type { PlayLaunchIntent } from '@/lib/types';
 import type { EnginePort } from '@/services/engine';
 import {
   ROUTES,
@@ -23,6 +21,7 @@ import {
   preloadModesView,
   preloadPlayView,
   preloadRecordsView,
+  useLaunchPlay,
   useSmoothNavigate,
 } from './routes';
 
@@ -58,16 +57,7 @@ function LessonRouteWrapper() {
 function AppShell({ engine }: AppProps) {
   const location = useLocation();
   const navigateSmooth = useSmoothNavigate();
-
-  const isPlayRoute = location.pathname === ROUTES.play;
-  const [playMounted, setPlayMounted] = useState(isPlayRoute);
-  const [launchIntent, setLaunchIntent] = useState<PlayLaunchIntent | null>(null);
-  const [launchNonce, setLaunchNonce] = useState(0);
-
-  // Keep PlayView mounted once visited even when entered via direct hash navigation.
-  if (isPlayRoute && !playMounted) {
-    setPlayMounted(true);
-  }
+  const launchPlay = useLaunchPlay();
 
   useEffect(() => {
     if (location.pathname) {
@@ -75,33 +65,20 @@ function AppShell({ engine }: AppProps) {
     }
   }, [location.pathname]);
 
-  const handleLaunchPlay = (intent: PlayLaunchIntent) => {
-    void preloadPlayView();
-    startTransition(() => {
-      setLaunchIntent(intent);
-      setLaunchNonce((n) => n + 1);
-      setPlayMounted(true);
-      navigateSmooth(ROUTES.play);
-    });
-  };
-
   return (
     <div className="app-shell">
       <Suspense fallback={null}>
         <Routes>
-          <Route path={ROUTES.home} element={<HomeView onLaunchPlay={handleLaunchPlay} />} />
+          <Route path={ROUTES.home} element={<HomeView onLaunchPlay={launchPlay} />} />
 
           <Route
             path={ROUTES.modes}
             element={
-              <ModesView
-                onBackHome={() => navigateSmooth(ROUTES.home)}
-                onLaunchPlay={handleLaunchPlay}
-              />
+              <ModesView onBackHome={() => navigateSmooth(ROUTES.home)} onLaunchPlay={launchPlay} />
             }
           />
 
-          <Route path={ROUTES.play} element={null} />
+          <Route path={ROUTES.play} element={<PlayView engine={engine} />} />
 
           <Route
             path={ROUTES.academy}
@@ -120,7 +97,7 @@ function AppShell({ engine }: AppProps) {
             element={
               <ArchiveView
                 onBackHome={() => navigateSmooth(ROUTES.home)}
-                onLaunchPlay={handleLaunchPlay}
+                onLaunchPlay={launchPlay}
               />
             }
           />
@@ -137,19 +114,6 @@ function AppShell({ engine }: AppProps) {
 
           <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
         </Routes>
-
-        {/* Keep PlayView mounted once entered so bouncing to other routes preserves live edits */}
-        {playMounted && (
-          <div className={clsx('tab-panel', !isPlayRoute && 'is-hidden')} hidden={!isPlayRoute}>
-            <PlayView
-              launchIntent={launchIntent}
-              launchNonce={launchNonce}
-              isActive={isPlayRoute}
-              onBackHome={() => navigateSmooth(ROUTES.home)}
-              engine={engine}
-            />
-          </div>
-        )}
       </Suspense>
     </div>
   );
