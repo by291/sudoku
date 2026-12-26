@@ -1,6 +1,6 @@
 /**
- * Zen Play control column: 4 tactile core actions (Undo, Erase, Notes, Hint),
- * contextual two-stage hint banner, and a crisp 3×3 numeric keypad.
+ * Zen Play control column: static 5-action toolbar (Undo, Redo, Erase, Notes, Hint),
+ * crisp 3×3 numeric keypad, and a zero-shift floating hint banner anchored beneath the keypad.
  */
 
 import { Eraser, Lightbulb, Pencil, Redo2, Undo2 } from 'lucide-react';
@@ -61,12 +61,22 @@ export function ControlPanel({
           disabled={disabled || !canUndo}
           onClick={onUndo}
         >
-          <Undo2 size={18} />
+          <Undo2 size={17} />
           <span>撤销</span>
         </button>
 
+        <button
+          type="button"
+          className={styles.toolBtn}
+          disabled={disabled || !canRedo}
+          onClick={onRedo}
+        >
+          <Redo2 size={17} />
+          <span>重做</span>
+        </button>
+
         <button type="button" className={styles.toolBtn} disabled={disabled} onClick={onErase}>
-          <Eraser size={18} />
+          <Eraser size={17} />
           <span>擦除</span>
         </button>
 
@@ -76,7 +86,7 @@ export function ControlPanel({
           disabled={disabled}
           onClick={onToggleNotes}
         >
-          <Pencil size={18} />
+          <Pencil size={17} />
           <span>笔记{notesMode ? '·开' : ''}</span>
         </button>
 
@@ -86,14 +96,32 @@ export function ControlPanel({
           disabled={disabled || hintLoading}
           onClick={onRequestHint}
         >
-          <Lightbulb size={18} />
-          <span>{hintLoading ? '推演中' : '提示'}</span>
+          <Lightbulb size={17} />
+          <span>{hintLoading ? '推演' : '提示'}</span>
         </button>
+      </div>
+
+      <div className={styles.numpad}>
+        {DIGITS.map((digit) => {
+          const left = Math.max(0, 9 - counts[digit]);
+          return (
+            <button
+              key={digit}
+              type="button"
+              disabled={disabled}
+              className={`${styles.numBtn} ${left === 0 ? styles.numBtnDone : ''}`}
+              onClick={() => onInputDigit(digit)}
+            >
+              <span className={styles.numDigit}>{digit}</span>
+              <span className={styles.numLeft}>{left}</span>
+            </button>
+          );
+        })}
       </div>
 
       {activeHint && (
         <output
-          className={`${styles.hintBanner} ${
+          className={`${styles.hintBanner} ${styles.hintFloating} ${
             activeHint.detail.kind === 'MistakeFound' ? styles.hintMistake : ''
           }`}
         >
@@ -149,36 +177,6 @@ export function ControlPanel({
             </>
           )}
         </output>
-      )}
-
-      <div className={styles.numpad}>
-        {DIGITS.map((digit) => {
-          const left = Math.max(0, 9 - counts[digit]);
-          return (
-            <button
-              key={digit}
-              type="button"
-              disabled={disabled}
-              className={`${styles.numBtn} ${left === 0 ? styles.numBtnDone : ''}`}
-              onClick={() => onInputDigit(digit)}
-            >
-              <span className={styles.numDigit}>{digit}</span>
-              <span className={styles.numLeft}>{left}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {canRedo && (
-        <button
-          type="button"
-          className={`secondary-btn ${styles.redoBtn}`}
-          disabled={disabled}
-          onClick={onRedo}
-        >
-          <Redo2 size={14} />
-          重做上一步
-        </button>
       )}
     </div>
   );

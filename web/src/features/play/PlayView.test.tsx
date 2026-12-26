@@ -162,10 +162,25 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
 
     expect(screen.queryByText(/唯一余数法/)).not.toBeInTheDocument();
 
-    // Direct top-bar actions replace the legacy game-menu modal: seed copy chip, auto-fill candidates, and new game.
+    // Direct icon-only top-bar actions after Pause: seed copy chip, toggleable candidates, and new game.
     expect(screen.getByRole('button', { name: '复制种子码' })).toHaveTextContent('#303');
-    expect(screen.getByRole('button', { name: /候选数/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /新局/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '新开一局' })).toBeInTheDocument();
+
+    // Candidate toggle fills empty cells on first click and clears them back off on second click.
+    const fillBtn = screen.getByRole('button', { name: '填入候选数' });
+    fireEvent.click(fillBtn);
+    expect(screen.getByRole('button', { name: '清空候选数' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByTestId('cell-notes-3').textContent?.length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: '清空候选数' }));
+    expect(screen.getByRole('button', { name: '填入候选数' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(screen.getByTestId('cell-notes-3').textContent).toBe('');
   });
 
   it('formats structured logical hints in Chinese and renders elimination & chain overlays on the board', async () => {

@@ -7,6 +7,18 @@
   height: 34px;
 }
 
+.compactRoundActive {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+}
+
+.compactRoundActive:hover {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  opacity: 0.92;
+}
+
 .modeTitle {
   display: inline-flex;
   align-items: center;
@@ -125,6 +137,7 @@
 /* Tactile controls */
 
 .zenControls {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -132,8 +145,8 @@
 
 .toolRow {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
 }
 
 .toolBtn {
@@ -141,13 +154,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 12px 4px;
-  border-radius: 14px;
+  gap: 4px;
+  padding: 11px 2px;
+  border-radius: 13px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   box-shadow: var(--shadow-card);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-primary);
   transition: all 0.14s ease;
@@ -218,11 +231,7 @@
   margin-top: 4px;
 }
 
-.redoBtn {
-  width: 100%;
-}
-
-/* Contextual hint banner & dialogs */
+/* Contextual hint banner anchored beneath the numpad so toolbar and keypad never shift */
 
 .hintBanner {
   padding: 13px 15px;
@@ -234,6 +243,15 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.hintFloating {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 0;
+  right: 0;
+  z-index: 4;
+  box-shadow: var(--shadow-card);
 }
 
 .hintMistake {
@@ -302,6 +320,10 @@
   .zenStage {
     grid-template-columns: minmax(0, 520px);
     gap: 18px;
+  }
+
+  .hintFloating {
+    position: static;
   }
 
   .numpad {

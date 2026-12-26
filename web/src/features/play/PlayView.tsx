@@ -348,6 +348,10 @@ export function PlayView({
   const activeVariantMeta =
     VARIANT_LIST.find((v) => v.kind === displayedVariant) ?? VARIANT_LIST[0];
   const currentSeed = state.puzzle?.seed ?? null;
+  const allNotesFilled =
+    state.puzzle !== null &&
+    state.values.some((v) => v === 0) &&
+    state.values.every((v, idx) => v !== 0 || (state.notes[idx] ?? 0) !== 0);
 
   const handleCopySeed = () => {
     if (currentSeed === null) return;
@@ -402,27 +406,6 @@ export function PlayView({
         </div>
 
         <div className="subpage-header-right">
-          <button
-            type="button"
-            className="icon-btn"
-            disabled={loading || state.paused || state.status !== 'playing'}
-            title="一键填入全盘合法候选数"
-            onClick={() => dispatch({ type: 'AUTO_FILL_NOTES' })}
-          >
-            <Sparkles size={14} />
-            候选数
-          </button>
-
-          <button
-            type="button"
-            className="icon-btn"
-            title="同玩法同难度新开一局"
-            onClick={() => void startNewGame(displayedVariant, displayedDifficulty)}
-          >
-            <Shuffle size={14} />
-            新局
-          </button>
-
           <div className={styles.metrics}>
             <span className={styles.mistakes}>失误 {state.mistakes}</span>
             <span className={styles.clock}>{formatClock(state.elapsedSeconds)}</span>
@@ -436,6 +419,30 @@ export function PlayView({
             onClick={() => dispatch({ type: 'SET_PAUSED', paused: !state.paused })}
           >
             {state.paused ? <Play size={14} /> : <Pause size={14} />}
+          </button>
+
+          <button
+            type="button"
+            className={`round-icon-btn ${styles.compactRound} ${
+              allNotesFilled ? styles.compactRoundActive : ''
+            }`}
+            disabled={loading || state.paused || state.status !== 'playing'}
+            aria-label={allNotesFilled ? '清空候选数' : '填入候选数'}
+            aria-pressed={allNotesFilled}
+            title={allNotesFilled ? '清空全部候选数' : '一键填入合法候选数'}
+            onClick={() => dispatch({ type: 'TOGGLE_ALL_NOTES' })}
+          >
+            <Sparkles size={15} />
+          </button>
+
+          <button
+            type="button"
+            className={`round-icon-btn ${styles.compactRound}`}
+            aria-label="新开一局"
+            title="同玩法同难度新开一局"
+            onClick={() => void startNewGame(displayedVariant, displayedDifficulty)}
+          >
+            <Shuffle size={14} />
           </button>
 
           {onToggleTheme && <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />}

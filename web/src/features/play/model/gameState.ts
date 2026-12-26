@@ -52,6 +52,7 @@ export type GameAction =
   | { type: 'ERASE_CELL' }
   | { type: 'TOGGLE_NOTES_MODE' }
   | { type: 'AUTO_FILL_NOTES' }
+  | { type: 'TOGGLE_ALL_NOTES' }
   | { type: 'UNDO' }
   | { type: 'REDO' }
   | { type: 'SET_HINT'; detail: HintKind }
@@ -259,9 +260,24 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       };
     }
 
-    case 'AUTO_FILL_NOTES': {
+    case 'AUTO_FILL_NOTES':
+    case 'TOGGLE_ALL_NOTES': {
       if (!state.puzzle || state.status !== 'playing' || state.paused) {
         return state;
+      }
+
+      const hasEmpty = state.values.some((v) => v === 0);
+      const allEmptyHaveNotes =
+        hasEmpty && state.values.every((v, idx) => v !== 0 || state.notes[idx] !== 0);
+
+      // When toggling and every empty cell already carries notes, clear all notes cleanly.
+      if (action.type === 'TOGGLE_ALL_NOTES' && allEmptyHaveNotes) {
+        return {
+          ...state,
+          notes: Array.from({ length: 81 }, () => 0),
+          history: pushHistory(state),
+          future: [],
+        };
       }
 
       const nextNotes = [...state.notes];
