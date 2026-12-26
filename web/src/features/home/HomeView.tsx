@@ -3,8 +3,9 @@
  *
  * Full-bleed game front door:
  * - Left: NineGrid brand wordmark + main-menu hierarchy (Resume / Start, Daily, Academy, Archive, Records);
- * - Right: Isolated `<HeroBoard />` holding hover state locally so pointer movement over the
- *   decorative 9×9 grid never recomputes daily seeds or re-renders the menu column.
+ * - Right: Isolated `<HeroBoard />` reusing the shared `SudokuBoard` component in tilted `hero`
+ *   `hoverSelect` mode so pointer movement over the decorative 9×9 grid never recomputes daily
+ *   seeds or re-renders the menu column.
  */
 
 import { useState } from 'react';
@@ -32,10 +33,17 @@ import {
   useRecordsStore,
   useSessionStore,
 } from '@/stores';
+import { Button } from '@/ui/Button';
+import { SudokuBoard } from '@/ui/SudokuBoard';
 import { ThemeToggleButton } from '@/ui/ThemeToggleButton';
 import styles from './HomeView.module.css';
 
+// Mark four showcase cells as player-entered (`givens[i] === 0`) so `SudokuBoard` styles them in `--ink-user`.
 const HERO_USER_CELLS = new Set<number>([2, 11, 40, 56]);
+const HERO_GIVENS: readonly number[] = SAMPLE_CLASSIC_BOARD.map((val, idx) =>
+  HERO_USER_CELLS.has(idx) ? 0 : val,
+);
+const EMPTY_HERO_NOTES: readonly number[] = Array.from({ length: 81 }, () => 0);
 
 function warmPlayPipeline(): void {
   void preloadPlayView();
@@ -43,62 +51,25 @@ function warmPlayPipeline(): void {
 }
 
 /**
- * Isolated decorative hero board owning its own `activeCell` state and using a single
- * delegated `onMouseOver` handler instead of 81 per-cell closures.
+ * Isolated decorative hero board owning its own `activeCell` hover state while reusing
+ * the shared `SudokuBoard` component in `presentation="hero"` + `hoverSelect` mode.
  */
 function HeroBoard() {
   const [activeCell, setActiveCell] = useState<number>(40);
 
-  const activeRow = Math.floor(activeCell / 9);
-  const activeCol = activeCell % 9;
-  const activeBox = Math.floor(activeRow / 3) * 3 + Math.floor(activeCol / 3);
-  const activeDigit = SAMPLE_CLASSIC_BOARD[activeCell];
-
   return (
     <div className={styles.boardWrap}>
-      <div
-        className={styles.heroBoard}
-        aria-hidden="true"
-        onPointerOver={(ev) => {
-          const cellAttr = (ev.target as HTMLElement | null)?.dataset.heroCell;
-          if (cellAttr !== undefined) {
-            const next = Number.parseInt(cellAttr, 10);
-            if (!Number.isNaN(next) && next !== activeCell) {
-              setActiveCell(next);
-            }
-          }
-        }}
-      >
-        {SAMPLE_CLASSIC_BOARD.map((val, idx) => {
-          const r = Math.floor(idx / 9);
-          const c = idx % 9;
-          const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
-          const isSelected = idx === activeCell;
-          const isSameDigit = !isSelected && activeDigit !== 0 && val === activeDigit;
-          const isPeer =
-            !isSelected && !isSameDigit && (r === activeRow || c === activeCol || b === activeBox);
-
-          return (
-            <div
-              key={idx}
-              data-hero-cell={idx}
-              className={clsx(
-                styles.heroCell,
-                (c === 2 || c === 5) && styles.boxR,
-                (r === 2 || r === 5) && styles.boxB,
-                c === 8 && styles.lastC,
-                r === 8 && styles.lastR,
-                HERO_USER_CELLS.has(idx) && styles.userCell,
-                isSelected && styles.activeCell,
-                isSameDigit && styles.sameCell,
-                isPeer && styles.peerCell,
-              )}
-            >
-              {val !== 0 ? val : ''}
-            </div>
-          );
-        })}
-      </div>
+      <SudokuBoard
+        variant="Classic"
+        givens={HERO_GIVENS}
+        values={SAMPLE_CLASSIC_BOARD}
+        notes={EMPTY_HERO_NOTES}
+        selectedCell={activeCell}
+        readOnly
+        hoverSelect
+        presentation="hero"
+        onSelectCell={setActiveCell}
+      />
     </div>
   );
 }
@@ -179,9 +150,12 @@ export function HomeView() {
           <div className={styles.ctaStack}>
             {primarySaved ? (
               <>
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
+                <Button
+                  variant="primary"
+                  size="lg"
+                  align="between"
+                  fullWidth
+                  className={styles.ctaHoverLift}
                   onPointerEnter={warmPlayPipeline}
                   onFocus={warmPlayPipeline}
                   onClick={handleResume}
@@ -195,11 +169,14 @@ export function HomeView() {
                     </span>
                   </span>
                   <ArrowRight size={17} />
-                </button>
+                </Button>
 
-                <button
-                  type="button"
-                  className={styles.btnSecondary}
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  align="between"
+                  fullWidth
+                  className={styles.ctaHoverLift}
                   onPointerEnter={() => {
                     void preloadModesView();
                     sharedEngineClient.warmup();
@@ -212,12 +189,15 @@ export function HomeView() {
                 >
                   <span>新游戏</span>
                   <ArrowRight size={16} className={styles.arrowMuted} />
-                </button>
+                </Button>
               </>
             ) : (
-              <button
-                type="button"
-                className={styles.btnPrimary}
+              <Button
+                variant="primary"
+                size="lg"
+                align="between"
+                fullWidth
+                className={styles.ctaHoverLift}
                 onPointerEnter={() => {
                   void preloadModesView();
                   sharedEngineClient.warmup();
@@ -230,7 +210,7 @@ export function HomeView() {
               >
                 <span className={styles.btnMain}>开始游戏</span>
                 <ArrowRight size={17} />
-              </button>
+              </Button>
             )}
           </div>
 

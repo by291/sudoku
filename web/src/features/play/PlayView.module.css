@@ -1,64 +1,11 @@
 /**
- * Scoped CSS Module for the distraction-free Zen Play screen and its dialogs.
+ * Scoped layout and tactile control styles for the distraction-free Zen Play screen.
  */
 
-.compactRound {
-  width: 34px;
-  height: 34px;
-}
-
-.compactRoundActive {
-  background: var(--accent-primary);
-  border-color: var(--accent-primary);
-  color: #ffffff;
-}
-
-.compactRoundActive:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent-primary) 80%, var(--bg-board));
-  border-color: color-mix(in srgb, var(--accent-primary) 80%, var(--bg-board));
-  box-shadow: 0 0 0 2px var(--accent-primary-soft);
-  color: #ffffff;
-}
-
-/* Lightweight anchored header popovers (rules guide & new game confirmation) */
-
-@keyframes headerPopoverEnter {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.headerPopoverPositioner {
-  z-index: 45;
-}
-
-.headerPopoverArrow {
-  --arrow-size: 9px;
-  --arrow-background: var(--bg-surface);
-}
-
-.headerPopoverArrowTip {
-  border-top: 1px solid var(--border-subtle);
-  border-left: 1px solid var(--border-subtle);
-}
+/* Anchored header popover width overrides (shell/arrow/animation live in `ui/Popover.module.css`) */
 
 .rulesPopover {
   width: min(290px, calc(100vw - 32px));
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-board);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  outline: none;
-  animation: headerPopoverEnter 0.14s ease-out;
 }
 
 .rulesPopoverHead {
@@ -91,15 +38,6 @@
 .confirmPopover {
   width: 216px;
   padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-board);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  outline: none;
-  animation: headerPopoverEnter 0.14s ease-out;
 }
 
 .confirmPopoverText {
@@ -115,41 +53,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-}
-
-.confirmCancelBtn {
-  padding: 5px 11px;
-  border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-  background: transparent;
-  color: var(--ink-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  transition:
-    background 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease;
-}
-
-.confirmCancelBtn:hover {
-  background: var(--bg-surface-alt);
-  border-color: var(--ink-primary);
-  color: var(--ink-primary);
-}
-
-.confirmOkBtn {
-  padding: 5px 12px;
-  border-radius: 8px;
-  border: none;
-  background: var(--ink-primary);
-  color: var(--bg-board);
-  font-size: 12px;
-  font-weight: 600;
-  transition: background 0.14s ease;
-}
-
-.confirmOkBtn:hover {
-  background: color-mix(in srgb, var(--ink-primary) 82%, var(--bg-surface));
 }
 
 .modeTitle {
@@ -205,7 +108,7 @@
   inset: 0;
   z-index: 10;
   border-radius: 10px;
-  background: rgba(245, 240, 230, 0.82);
+  background: var(--bg-veil);
   backdrop-filter: blur(4px);
   display: flex;
   flex-direction: column;
@@ -214,10 +117,6 @@
   gap: 12px;
   font-weight: 600;
   color: var(--ink-primary);
-}
-
-:global([data-theme='dark']) .loadingVeil {
-  background: rgba(20, 22, 26, 0.82);
 }
 
 /* Tactile controls */
@@ -361,19 +260,11 @@
   border: 1px solid var(--border-subtle);
   background: var(--bg-board);
   color: var(--ink-primary);
-  box-shadow:
-    0 12px 32px rgba(24, 28, 34, 0.14),
-    0 2px 6px rgba(24, 28, 34, 0.06);
+  box-shadow: var(--shadow-hint-hud);
   display: inline-flex;
   align-items: center;
   gap: 12px;
   animation: hintHudEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-:global([data-theme='dark']) .hintHud {
-  box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.52),
-    0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 .hintHudMistake {
@@ -405,42 +296,6 @@
   flex-shrink: 0;
 }
 
-.hintApplyBtn {
-  border: none;
-  border-radius: 999px;
-  background: var(--ink-primary);
-  color: var(--bg-board);
-  padding: 6px 14px;
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: opacity 0.14s ease;
-}
-
-.hintApplyBtn:hover {
-  opacity: 0.88;
-}
-
-.hintCloseBtn {
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  border: none;
-  background: transparent;
-  color: var(--ink-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    background 0.12s ease,
-    color 0.12s ease;
-}
-
-.hintCloseBtn:hover {
-  background: var(--bg-surface-alt);
-  color: var(--ink-primary);
-}
-
 .errorBanner {
   padding: 12px 16px;
   border-radius: 12px;
@@ -461,15 +316,6 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
-}
-
-.artworkMini {
-  flex-shrink: 0;
-}
-
-.artworkMini :global(.variant-artwork) {
-  width: 38px;
-  height: 38px;
 }
 
 /* Subtle bottom keyboard-shortcut legend lifted comfortably off the viewport edge */

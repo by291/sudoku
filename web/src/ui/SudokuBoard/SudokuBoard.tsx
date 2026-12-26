@@ -1,15 +1,17 @@
 /**
  * Reusable 9×9 SudokuBoard component combining a semantic DOM grid with a precision SVG overlay.
  *
- * Shared across Play Mode (variant cues, peer/knight/conflict highlights, candidate pencil marks,
- * two-stage hint focus), Techniques Academy (chain links, eliminations, clickable candidate drills),
- * and Mode Selector previews (`readOnly` + `compact` presentation).
+ * Shared across Play Mode (`presentation="play"`), Techniques Academy (chain links, eliminations,
+ * clickable candidate drills), Mode Selector previews (`readOnly` + `presentation="compact"`),
+ * and the Home Main Menu hero board (`readOnly` + `hoverSelect` + `presentation="hero"`).
  *
  * Performance design:
  * - Passes immutable `regions`/`cages` straight to `BoardSvgOverlay` without per-render cloning
  *   so cell selection never invalidates Killer/Jigsaw SVG paths;
  * - Isolates each cell in `<BoardCell>` with primitive props so React Compiler skips unchanged
- *   cells (~60–80 cells skipped per selection or digit edit).
+ *   cells (~60–80 cells skipped per selection or digit edit);
+ * - Uses a single delegated `onPointerOver` handler on the frame when `hoverSelect` is enabled
+ *   instead of attaching 81 per-cell hover closures.
  */
 
 import { clsx } from 'clsx';
@@ -38,6 +40,8 @@ export interface BoardOverlaySpec {
   links?: ChainLink[];
 }
 
+export type SudokuBoardPresentation = 'play' | 'compact' | 'hero';
+
 export interface SudokuBoardProps {
   variant: VariantKind;
   givens: readonly number[];
@@ -51,10 +55,12 @@ export interface SudokuBoardProps {
   hintTargetCell?: number | null;
   overlay?: BoardOverlaySpec;
   interactiveCandidates?: boolean;
-  /** Suppresses pointer/keyboard interactivity and renders a static decorative preview grid. */
+  /** Suppresses ARIA grid semantics and click/keyboard editing for decorative previews. */
   readOnly?: boolean;
-  /** Scales typography and frame proportions for Mode Selector previews. */
-  compact?: boolean;
+  /** Enables a single delegated pointer-over listener so hovering cells updates `selectedCell`. */
+  hoverSelect?: boolean;
+  /** Visual scale and framing preset (`play`, `compact` mode preview, or tilted `hero` board). */
+  presentation?: SudokuBoardPresentation;
   className?: string;
   onSelectCell?: (cell: number) => void;
   onCandidateClick?: (cell: number, digit: number) => void;
@@ -89,7 +95,7 @@ interface BoardCellProps {
   cellCandidateTones: Readonly<Record<number, CandidateTone>> | undefined;
   interactiveCandidates: boolean;
   readOnly: boolean;
-  compact: boolean;
+  presentation: SudokuBoardPresentation;
   onSelectCell: ((cell: number) => void) | undefined;
   onCandidateClick: ((cell: number, digit: number) => void) | undefined;
 }
@@ -115,7 +121,7 @@ function BoardCell({
   cellCandidateTones,
   interactiveCandidates,
   readOnly,
-  compact,
+  presentation,
   onSelectCell,
   onCandidateClick,
 }: BoardCellProps) {
@@ -129,7 +135,8 @@ function BoardCell({
         <span
           className={clsx(
             styles.cellValue,
-            compact && styles.cellValueCompact,
+            presentation === 'compact' && styles.cellValueCompact,
+            presentation === 'hero' && styles.cellValueHero,
             isGiven && styles.cellValueGiven,
             isConflict && styles.cellValueConflict,
           )}
@@ -188,6 +195,7 @@ function BoardCell({
   if (readOnly) {
     return (
       <div
+        data-cell={cell}
         data-row={row}
         data-col={col}
         data-jigsaw-region={jigsawRegion}
@@ -213,6 +221,7 @@ function BoardCell({
       role="gridcell"
       tabIndex={isSelected ? 0 : -1}
       data-testid={`cell-${cell}`}
+      data-cell={cell}
       data-row={row}
       data-col={col}
       data-jigsaw-region={jigsawRegion}
@@ -253,7 +262,8 @@ export function SudokuBoard({
   overlay,
   interactiveCandidates = false,
   readOnly = false,
-  compact = false,
+  hoverSelect = false,
+  presentation = 'play',
   className,
   onSelectCell,
   onCandidateClick,
@@ -291,13 +301,31 @@ export function SudokuBoard({
     <div
       className={clsx(
         styles.boardFrame,
-        readOnly && styles.boardFrameReadOnly,
-        compact && styles.boardFrameCompact,
+        readOnly && !hoverSelect && styles.boardFrameReadOnly,
+        presentation === 'compact' && styles.boardFrameCompact,
+        presentation === 'hero' && styles.boardFrameHero,
         className,
       )}
       role={readOnly ? undefined : 'grid'}
       aria-label={readOnly ? undefined : '9×9 数独棋盘'}
       aria-hidden={readOnly ? true : undefined}
+      onPointerOver={
+        hoverSelect && onSelectCell
+          ? (ev) => {
+              // Resolve `[data-cell]` via `.closest` so hovering an inner digit `<span>` still selects.
+              const cellEl = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-cell]');
+              const rawCell = cellEl?.dataset.cell;
+              if (rawCell === undefined) {
+                return;
+              }
+
+              const next = Number.parseInt(rawCell, 10);
+              if (!Number.isNaN(next) && next !== selectedCell) {
+                onSelectCell(next);
+              }
+            }
+          : undefined
+      }
     >
       <div className={clsx(styles.boardGrid, isJigsaw && styles.boardGridJigsaw)}>
         {CELL_INDICES.map((cell) => {
@@ -329,7 +357,7 @@ export function SudokuBoard({
               cellCandidateTones={tonesByCell?.[cell]}
               interactiveCandidates={interactiveCandidates}
               readOnly={readOnly}
-              compact={compact}
+              presentation={presentation}
               onSelectCell={onSelectCell}
               onCandidateClick={onCandidateClick}
             />

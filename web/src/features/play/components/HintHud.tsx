@@ -5,6 +5,8 @@
 import { clsx } from 'clsx';
 import { AlertCircle, CheckCircle2, Lightbulb, X } from 'lucide-react';
 import type { HintKind } from '@/lib/types';
+import { Button } from '@/ui/Button';
+import { IconButton } from '@/ui/IconButton';
 import { formatCellCoord, formatLogicalHintSummary } from '../model/hintFormatter';
 import styles from '../PlayView.module.css';
 
@@ -42,19 +44,20 @@ export function HintHud({ hint, onApply, onDismiss }: HintHudProps) {
 
       <div className={styles.hintHudActions}>
         {canApply && (
-          <button type="button" className={styles.hintApplyBtn} onClick={onApply}>
+          <Button variant="primary" size="sm" pill onClick={onApply}>
             填入
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className={styles.hintCloseBtn}
+        <IconButton
+          shape="round"
+          size="xs"
+          tone="ghost"
           aria-label="关闭提示"
           title="关闭提示"
           onClick={onDismiss}
         >
           <X size={14} />
-        </button>
+        </IconButton>
       </div>
     </output>
   );

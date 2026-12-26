@@ -11,6 +11,7 @@ import type { Difficulty } from '@/lib/types';
 import { DIFFICULTY_META } from '@/lib/variants';
 import { usePlayClockStore } from '@/stores';
 import { BookmarkButton } from '@/ui/BookmarkButton';
+import { Button } from '@/ui/Button';
 import { ModalDialog } from '@/ui/ModalDialog';
 import styles from '../PlayView.module.css';
 
@@ -77,12 +78,12 @@ export function VictoryDialog({
       />
 
       <div className={styles.menuActionGrid}>
-        <button type="button" className="primary-btn" onClick={onPlayAgain}>
+        <Button variant="primary" onClick={onPlayAgain}>
           {isDaily ? '继续同玩法' : '再来一局'}
-        </button>
-        <button type="button" className="secondary-btn" onClick={onBackHome}>
+        </Button>
+        <Button variant="secondary" onClick={onBackHome}>
           返回
-        </button>
+        </Button>
       </div>
     </ModalDialog>
   );

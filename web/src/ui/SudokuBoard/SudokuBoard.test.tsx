@@ -110,7 +110,7 @@ describe('SudokuBoard (DOM + SVG variant & academy overlays)', () => {
     expect(onCandidateClick).toHaveBeenCalledWith(10, 3);
   });
 
-  it('supports static readOnly preview mode without grid ARIA roles or click handlers', () => {
+  it('supports static readOnly compact preview mode without grid ARIA roles or click handlers', () => {
     const onSelectCell = vi.fn();
     const { container } = render(
       <SudokuBoard
@@ -120,7 +120,7 @@ describe('SudokuBoard (DOM + SVG variant & academy overlays)', () => {
         notes={empty81()}
         selectedCell={40}
         readOnly
-        compact
+        presentation="compact"
         onSelectCell={onSelectCell}
       />,
     );
@@ -128,5 +128,43 @@ describe('SudokuBoard (DOM + SVG variant & academy overlays)', () => {
     expect(screen.queryByRole('grid')).not.toBeInTheDocument();
     expect(screen.getByTestId('diagonal-axes')).toBeInTheDocument();
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('delegates hoverSelect over inner digit spans in hero presentation while staying decorative', () => {
+    const onSelectCell = vi.fn();
+    const board = empty81();
+    board[12] = 7;
+    board[40] = 5;
+
+    const { container } = render(
+      <SudokuBoard
+        variant="Classic"
+        givens={board}
+        values={board}
+        notes={empty81()}
+        selectedCell={40}
+        readOnly
+        hoverSelect
+        presentation="hero"
+        onSelectCell={onSelectCell}
+      />,
+    );
+
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('gridcell')).toHaveLength(0);
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+
+    // Hovering directly on the inner digit `<span>` must resolve `[data-cell="12"]` via `.closest`.
+    const cell12Span = container.querySelector('[data-cell="12"] span');
+    expect(cell12Span).not.toBeNull();
+    fireEvent.pointerOver(cell12Span!);
+    expect(onSelectCell).toHaveBeenCalledWith(12);
+
+    // Hovering the already-selected cell must not redundantly fire `onSelectCell`.
+    onSelectCell.mockClear();
+    const cell40Span = container.querySelector('[data-cell="40"] span');
+    expect(cell40Span).not.toBeNull();
+    fireEvent.pointerOver(cell40Span!);
+    expect(onSelectCell).not.toHaveBeenCalled();
   });
 });

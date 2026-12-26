@@ -25,6 +25,46 @@
   border-radius: 11px;
 }
 
+/* Tilted decorative hero presentation reused on the Home Main Menu */
+
+.boardFrameHero {
+  width: clamp(320px, 31vw, 430px);
+  max-width: none;
+  border-width: 2px;
+  border-radius: 7px;
+  transform: rotate(-4.5deg);
+  box-shadow: var(--shadow-hero-board);
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s ease;
+}
+
+.boardFrameHero:hover {
+  transform: rotate(-1.5deg);
+  box-shadow: var(--shadow-hero-board-hover);
+}
+
+.boardFrameHero .sudokuCell[data-peer='true'] {
+  background-color: var(--accent-primary-soft);
+}
+
+.boardFrameHero .sudokuCell[data-same-digit='true'] {
+  background-color: var(--accent-gold-soft);
+}
+
+.boardFrameHero .sudokuCell[data-same-digit='true'] .cellValue {
+  color: var(--accent-gold);
+}
+
+.boardFrameHero .sudokuCell[data-selected='true'] {
+  background-color: var(--ink-primary);
+  box-shadow: none;
+}
+
+.boardFrameHero .sudokuCell[data-selected='true'] .cellValue {
+  color: var(--bg-board);
+}
+
 .boardGrid {
   position: relative;
   z-index: 1;
@@ -190,6 +230,11 @@
   font-size: clamp(14px, 2vw, 18px);
 }
 
+.cellValueHero {
+  font-size: clamp(15px, 1.35vw, 20px);
+  font-weight: 700;
+}
+
 .cellValueGiven {
   font-weight: 700;
   color: var(--ink-primary);
@@ -281,4 +326,10 @@
   text-decoration: line-through;
   font-weight: 800;
   box-shadow: inset 0 0 0 1px var(--accent-crimson);
+}
+
+@media (max-width: 820px) {
+  .boardFrameHero {
+    width: min(320px, 84vw);
+  }
 }

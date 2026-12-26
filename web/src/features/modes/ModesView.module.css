@@ -68,13 +68,11 @@
   justify-content: center;
 }
 
-.previewStage :global(.variant-board-preview) {
+.previewBoard {
   width: 100%;
   max-width: 392px;
   height: auto;
   display: block;
-  border-radius: 11px;
-  box-shadow: var(--shadow-board);
 }
 
 .configCol {
@@ -159,13 +157,6 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.startBtn {
-  width: 100%;
-  padding: 15px 22px;
-  border-radius: 12px;
-  font-size: 15px;
 }
 
 .startLabel {
@@ -264,34 +255,13 @@
   color: var(--ink-muted);
 }
 
-.seedClearBtn {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  border: none;
-  background: transparent;
-  color: var(--ink-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition:
-    background 0.12s ease,
-    color 0.12s ease;
-}
-
-.seedClearBtn:hover {
-  background: var(--bg-surface-alt);
-  color: var(--ink-primary);
-}
-
 @media (max-width: 1024px) {
   .workspace {
     grid-template-columns: 1fr;
     gap: 28px;
   }
 
-  .previewStage :global(.variant-board-preview) {
+  .previewBoard {
     max-width: 340px;
   }
 

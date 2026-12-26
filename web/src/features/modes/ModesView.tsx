@@ -14,6 +14,8 @@ import { formatClock } from '@/lib/format';
 import type { Difficulty, VariantKind } from '@/lib/types';
 import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST, getVariantMeta } from '@/lib/variants';
 import { getStatBucket, useRecordsStore, useSessionStore } from '@/stores';
+import { Button } from '@/ui/Button';
+import { IconButton } from '@/ui/IconButton';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { VariantBoardPreview } from './components/VariantBoardPreview';
 import styles from './ModesView.module.css';
@@ -101,7 +103,7 @@ export function ModesView() {
         </RadioGroup.Root>
 
         <div className={styles.previewStage}>
-          <VariantBoardPreview variant={selectedVariant} />
+          <VariantBoardPreview variant={selectedVariant} className={styles.previewBoard} />
         </div>
 
         <div className={styles.configCol}>
@@ -139,11 +141,7 @@ export function ModesView() {
           </RadioGroup.Root>
 
           <div className={styles.launchBlock}>
-            <button
-              type="button"
-              className={`primary-btn ${styles.startBtn}`}
-              onClick={handleStartSelected}
-            >
+            <Button variant="primary" size="lg" fullWidth onClick={handleStartSelected}>
               <span className={styles.startLabel}>
                 <span>开始 · {DIFFICULTY_META[selectedDiff].label}</span>
                 {validSeed !== undefined && (
@@ -154,7 +152,7 @@ export function ModesView() {
                 )}
               </span>
               <ArrowRight size={16} />
-            </button>
+            </Button>
 
             <div className={styles.footerSlot}>
               {seedEditing ? (
@@ -179,15 +177,16 @@ export function ModesView() {
                       }
                     }}
                   />
-                  <button
-                    type="button"
-                    className={styles.seedClearBtn}
+                  <IconButton
+                    shape="square"
+                    size="xs"
+                    tone="ghost"
                     aria-label="取消指定种子"
                     title="取消指定种子 (Esc)"
                     onClick={handleCloseSeed}
                   >
                     <X size={14} />
-                  </button>
+                  </IconButton>
                 </div>
               ) : (
                 <div className={styles.footerLinks}>
@@ -208,14 +207,10 @@ export function ModesView() {
                     </span>
                   )}
 
-                  <button
-                    type="button"
-                    className="text-link-btn"
-                    onClick={() => setSeedEditing(true)}
-                  >
+                  <Button variant="link" onClick={() => setSeedEditing(true)}>
                     <Hash size={13} />
                     指定种子
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>

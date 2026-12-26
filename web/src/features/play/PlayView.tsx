@@ -14,6 +14,7 @@ import type { Cage } from '@/lib/types';
 import { getVariantMeta } from '@/lib/variants';
 import { sharedEngineClient, type EnginePort } from '@/services/engine';
 import { isBookmarkedRef, usePlayHistory, usePlayStore, useRecordsStore } from '@/stores';
+import { Button } from '@/ui/Button';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { SudokuBoard } from '@/ui/SudokuBoard';
 import { ControlPanel } from './components/ControlPanel';
@@ -215,13 +216,9 @@ export function PlayView({ engine = sharedEngineClient }: PlayViewProps) {
             {!loading && paused && status === 'playing' && (
               <div className={styles.loadingVeil}>
                 <span>已暂停</span>
-                <button
-                  type="button"
-                  className="primary-btn"
-                  onClick={() => usePlayStore.getState().setPaused(false)}
-                >
+                <Button variant="primary" onClick={() => usePlayStore.getState().setPaused(false)}>
                   继续做题
-                </button>
+                </Button>
               </div>
             )}
           </div>

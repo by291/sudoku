@@ -1,6 +1,6 @@
 /**
  * Static 9×9 variant preview board powered by the shared `SudokuBoard` component in read-only
- * compact mode, eliminating duplicate hand-drawn SVG grid/cage/region geometry.
+ * compact presentation, eliminating duplicate hand-drawn SVG grid/cage/region geometry.
  */
 
 import type { VariantKind } from '@/lib/types';
@@ -9,6 +9,7 @@ import { SudokuBoard } from '@/ui/SudokuBoard';
 
 interface VariantBoardPreviewProps {
   variant: VariantKind;
+  className?: string;
 }
 
 const EMPTY_BOARD: readonly number[] = Array.from({ length: 81 }, () => 0);
@@ -18,7 +19,7 @@ const ANTI_KNIGHT_PREVIEW_BOARD: readonly number[] = SAMPLE_CLASSIC_BOARD.map((v
   idx === 40 ? 7 : v,
 );
 
-export function VariantBoardPreview({ variant }: VariantBoardPreviewProps) {
+export function VariantBoardPreview({ variant, className }: VariantBoardPreviewProps) {
   const isKiller = variant === 'Killer';
   const board = isKiller
     ? EMPTY_BOARD
@@ -39,8 +40,8 @@ export function VariantBoardPreview({ variant }: VariantBoardPreviewProps) {
       cages={isKiller ? PREVIEW_KILLER_CAGES : []}
       selectedCell={selectedCell}
       readOnly
-      compact
-      className="variant-board-preview"
+      presentation="compact"
+      className={className}
     />
   );
 }

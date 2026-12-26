@@ -1,15 +1,15 @@
 /**
- * Scoped CSS Module for the full-bleed NineGrid Home Main Menu.
+ * Scoped layout CSS Module for the full-bleed NineGrid Home Main Menu.
+ *
+ * Consumes shared viewport header coordinates from `tokens.css` so the corner theme toggle aligns
+ * pixel-for-pixel with `SubpageLayout`, while the hero 9×9 grid itself is styled by `SudokuBoard`.
  */
 
 .page {
-  --page-max-width: 1140px;
-  --page-gutter: clamp(20px, 3.5vw, 40px);
-  --header-pad-top: clamp(20px, 3vh, 32px);
   position: relative;
   min-height: 100vh;
   width: 100%;
-  padding-top: calc(var(--header-pad-top) + 52px);
+  padding-top: var(--header-height);
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
@@ -102,26 +102,7 @@
   gap: 10px;
 }
 
-.btnPrimary {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 22px;
-  border-radius: 14px;
-  border: none;
-  background: var(--ink-primary);
-  color: var(--bg-board);
-  font-weight: 700;
-  text-align: left;
-  transition:
-    opacity 0.15s ease,
-    transform 0.12s ease;
-}
-
-.btnPrimary:hover {
-  opacity: 0.9;
+.ctaHoverLift:hover {
   transform: translateY(-1px);
 }
 
@@ -141,30 +122,6 @@
   font-size: 12px;
   font-weight: 500;
   opacity: 0.68;
-}
-
-.btnSecondary {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 22px;
-  border-radius: 14px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  color: var(--ink-primary);
-  font-size: 14.5px;
-  font-weight: 600;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    transform 0.12s ease;
-}
-
-.btnSecondary:hover {
-  border-color: var(--ink-primary);
-  background: var(--bg-board);
-  transform: translateY(-1px);
 }
 
 .linkList {
@@ -246,81 +203,6 @@
   justify-content: center;
 }
 
-.heroBoard {
-  display: grid;
-  grid-template-columns: repeat(9, 1fr);
-  width: clamp(320px, 31vw, 430px);
-  aspect-ratio: 1 / 1;
-  background: var(--bg-board);
-  border: 2px solid var(--grid-thick);
-  border-radius: 7px;
-  overflow: hidden;
-  transform: rotate(-4.5deg);
-  box-shadow: 14px 24px 58px rgba(20, 18, 14, 0.13);
-  transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.28s ease;
-  user-select: none;
-}
-
-.heroBoard:hover {
-  transform: rotate(-1.5deg);
-  box-shadow: 10px 18px 46px rgba(20, 18, 14, 0.16);
-}
-
-:global([data-theme='dark']) .heroBoard {
-  box-shadow: 16px 28px 68px rgba(0, 0, 0, 0.52);
-}
-
-.heroCell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-right: 1px solid var(--grid-thin);
-  border-bottom: 1px solid var(--grid-thin);
-  font-size: clamp(15px, 1.35vw, 20px);
-  font-weight: 700;
-  color: var(--ink-primary);
-  transition:
-    background 0.14s ease,
-    color 0.14s ease;
-  cursor: default;
-}
-
-.boxR {
-  border-right: 1.8px solid var(--grid-thick);
-}
-
-.boxB {
-  border-bottom: 1.8px solid var(--grid-thick);
-}
-
-.lastC {
-  border-right: none;
-}
-
-.lastR {
-  border-bottom: none;
-}
-
-.userCell {
-  color: var(--ink-user);
-}
-
-.peerCell {
-  background: var(--accent-primary-soft);
-}
-
-.sameCell {
-  background: var(--accent-gold-soft);
-  color: var(--accent-gold);
-}
-
-.activeCell {
-  background: var(--ink-primary);
-  color: var(--bg-board);
-}
-
 @media (max-width: 820px) {
   .stage {
     flex-direction: column;
@@ -333,9 +215,5 @@
   .menuCol {
     width: 100%;
     max-width: 340px;
-  }
-
-  .heroBoard {
-    width: min(320px, 84vw);
   }
 }
