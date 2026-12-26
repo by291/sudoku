@@ -540,6 +540,7 @@
 /* Subtle bottom keyboard-shortcut legend lifted comfortably off the viewport edge */
 
 .shortcutFooter {
+  flex-shrink: 0;
   width: 100%;
   max-width: 1140px;
   margin: 0 auto;
