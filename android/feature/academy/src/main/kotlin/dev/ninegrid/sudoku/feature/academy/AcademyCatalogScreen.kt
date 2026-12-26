@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -158,9 +159,11 @@ fun AcademyCatalogScreen(
                     CircularProgressIndicator(color = colors.accentPrimary)
                 }
             } else {
-                val grouped = LessonTier.entries.mapNotNull { tier ->
-                    val inTier = uiState.filteredLessons.filter { it.tier == tier }
-                    if (inTier.isEmpty()) null else tier to inTier
+                val grouped = remember(uiState.filteredLessons) {
+                    LessonTier.entries.mapNotNull { tier ->
+                        val inTier = uiState.filteredLessons.filter { it.tier == tier }
+                        if (inTier.isEmpty()) null else tier to inTier
+                    }
                 }
 
                 LazyColumn(

@@ -354,7 +354,8 @@ private fun MasteryRingCard(
     onClick: (() -> Unit)? = null,
 ) {
     val colors = LocalPaperInkColors.current
-    val ratio by animateFloatAsState(
+    // Defer state read into Canvas onDraw so the 500ms ring animation runs purely in Draw phase.
+    val ratioState = animateFloatAsState(
         targetValue = if (total > 0) (current.toFloat() / total).coerceIn(0f, 1f) else 0f,
         animationSpec = tween(durationMillis = 500),
         label = "masteryRing",
@@ -383,7 +384,7 @@ private fun MasteryRingCard(
             drawArc(
                 color = ringColor,
                 startAngle = -90f,
-                sweepAngle = 360f * ratio,
+                sweepAngle = 360f * ratioState.value,
                 useCenter = false,
                 style = stroke,
             )

@@ -44,18 +44,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
@@ -101,16 +102,16 @@ fun HomeScreen(
 
     var showLaunchSheet by remember { mutableStateOf(false) }
     var showPreferences by remember { mutableStateOf(false) }
-    var heroActiveCell by remember { mutableIntStateOf(40) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.bgCanvas),
     ) {
-        // Subtle radial-masked paper desk grid backdrop (mirrors Web `.deskGrid`)
+        // Subtle radial-masked paper desk grid backdrop (zero offscreen GPU texture)
         DeskGridBackdrop(
             lineColor = colors.borderSubtle.copy(alpha = if (colors.isDark) 0.35f else 0.48f),
+            fadeColor = colors.bgCanvas,
             modifier = Modifier.fillMaxSize(),
         )
 
@@ -172,14 +173,12 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(28.dp))
 
-                    // Tactile tilted 9×9 paper hero board (tap cells to illuminate peers & matching digits)
+                    // Tactile tilted 9×9 paper hero board (state isolated inside HeroDecorativeBoard)
                     Box(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center,
                     ) {
                         HeroDecorativeBoard(
-                            activeCell = heroActiveCell,
-                            onSelectCell = { heroActiveCell = it },
                             modifier = Modifier.width(238.dp),
                         )
                     }
@@ -386,74 +385,91 @@ private fun formatPrimarySessionSubtitle(session: SavedSession): String {
 
 /**
  * Radial-faded drafting grid backdrop matching Web's `.deskGrid` aesthetic.
+ *
+ * Uses `drawWithCache` with a cached radial vignette overlay (`Color.Transparent` -> [fadeColor])
+ * instead of `CompositingStrategy.Offscreen`, avoiding an extra full-screen GPU texture.
  */
 @Composable
 private fun DeskGridBackdrop(
     lineColor: Color,
+    fadeColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    Canvas(
-        modifier = modifier.graphicsLayer {
-            compositingStrategy = CompositingStrategy.Offscreen
-        },
-    ) {
-        val spacing = 52.dp.toPx()
-        val strokePx = 1.dp.toPx()
-
-        var x = spacing
-        while (x < size.width) {
-            drawLine(
-                color = lineColor,
-                start = Offset(x, 0f),
-                end = Offset(x, size.height),
-                strokeWidth = strokePx,
-            )
-            x += spacing
-        }
-
-        var y = spacing
-        while (y < size.height) {
-            drawLine(
-                color = lineColor,
-                start = Offset(0f, y),
-                end = Offset(size.width, y),
-                strokeWidth = strokePx,
-            )
-            y += spacing
-        }
-
-        // Soft radial vignette mask centered behind the hero board
-        drawRect(
-            brush = Brush.radialGradient(
+    Spacer(
+        modifier = modifier.drawWithCache {
+            val spacing = 52.dp.toPx()
+            val strokePx = 1.dp.toPx()
+            val vignette = Brush.radialGradient(
                 colorStops = arrayOf(
-                    0.0f to Color.Black.copy(alpha = 0.85f),
-                    0.75f to Color.Black.copy(alpha = 0.2f),
-                    1.0f to Color.Transparent,
+                    0.0f to Color.Transparent,
+                    0.55f to fadeColor.copy(alpha = 0.25f),
+                    0.85f to fadeColor.copy(alpha = 0.88f),
+                    1.0f to fadeColor,
                 ),
                 center = Offset(size.width * 0.5f, size.height * 0.42f),
                 radius = size.minDimension * 0.85f,
-            ),
-            blendMode = BlendMode.DstIn,
-        )
-    }
+            )
+
+            onDrawBehind {
+                var x = spacing
+                while (x < size.width) {
+                    drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = strokePx)
+                    x += spacing
+                }
+
+                var y = spacing
+                while (y < size.height) {
+                    drawLine(lineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = strokePx)
+                    y += spacing
+                }
+
+                drawRect(brush = vignette)
+            }
+        },
+    )
 }
 
 /**
  * Tactile `-4.5°` tilted decorative 9×9 board sharing `SAMPLE_CLASSIC_BOARD` with Web `HomeView`.
  *
- * Tapping any cell illuminates its row/column/3×3 box peers and matching digits in Paper & Ink
- * palette tones so the front door feels immediately playful and tactile.
+ * Owns its own `activeCell` state and pre-measures all 4 × 9 digit glyphs once per size/theme so
+ * tapping cells executes zero `HomeScreen` recompositions and zero `TextMeasurer` calls in `onDraw`.
  */
 @Composable
 private fun HeroDecorativeBoard(
-    activeCell: Int,
-    onSelectCell: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalPaperInkColors.current
-    val textMeasurer = rememberTextMeasurer()
+    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     val density = LocalDensity.current
     val boardShape = RoundedCornerShape(8.dp)
+
+    var activeCell by remember { mutableIntStateOf(40) }
+    var boardPx by remember { mutableIntStateOf(0) }
+
+    val heroGlyphs = remember(boardPx, density.density, density.fontScale, colors) {
+        if (boardPx <= 0) {
+            null
+        } else {
+            val cellSize = boardPx / 9f
+            val digitSp = with(density) { (cellSize * 0.56f).toSp() }
+            fun measureRow(color: Color): Array<TextLayoutResult> {
+                val style = TextStyle(
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = digitSp,
+                    color = color,
+                )
+                return Array(9) { idx -> textMeasurer.measure((idx + 1).toString(), style = style) }
+            }
+            HeroBoardGlyphs(
+                primary = measureRow(colors.inkPrimary),
+                user = measureRow(colors.inkUser),
+                sameDigit = measureRow(colors.accentGold),
+                selected = measureRow(colors.bgBoard),
+            )
+        }
+    }
 
     val activeRow = activeCell / 9
     val activeCol = activeCell % 9
@@ -463,6 +479,12 @@ private fun HeroDecorativeBoard(
     Box(
         modifier = modifier
             .aspectRatio(1f)
+            .onSizeChanged { measured ->
+                val minSide = minOf(measured.width, measured.height)
+                if (minSide > 0 && minSide != boardPx) {
+                    boardPx = minSide
+                }
+            }
             .graphicsLayer {
                 rotationZ = -4.5f
             }
@@ -482,14 +504,14 @@ private fun HeroDecorativeBoard(
                     if (cellSize > 0f) {
                         val c = (offset.x / cellSize).toInt().coerceIn(0, 8)
                         val r = (offset.y / cellSize).toInt().coerceIn(0, 8)
-                        onSelectCell(r * 9 + c)
+                        activeCell = r * 9 + c
                     }
                 }
             },
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val cellSize = size.width / 9f
-            val digitSp = with(density) { (cellSize * 0.56f).toSp() }
+            val glyphs = heroGlyphs ?: return@Canvas
 
             // 1. Cell highlight backgrounds (active, matching digit, and row/col/box peers)
             for (idx in 0 until 81) {
@@ -531,32 +553,22 @@ private fun HeroDecorativeBoard(
                 drawLine(lineColor, Offset(0f, pos), Offset(size.width, pos), strokeWidth = width)
             }
 
-            // 3. Centered tabular digits
+            // 3. Centered tabular digits from pre-measured glyph table (zero onDraw shaping)
             for (idx in 0 until 81) {
                 val digit = VariantMetaCatalog.SAMPLE_CLASSIC_BOARD[idx]
-                if (digit == 0) continue
+                if (digit !in 1..9) continue
 
                 val r = idx / 9
                 val c = idx % 9
                 val isSelected = idx == activeCell
                 val isSameDigit = !isSelected && activeDigit != 0 && digit == activeDigit
 
-                val textColor = when {
-                    isSelected -> colors.bgBoard
-                    isSameDigit -> colors.accentGold
-                    idx in HERO_USER_CELLS -> colors.inkUser
-                    else -> colors.inkPrimary
+                val measured = when {
+                    isSelected -> glyphs.selected[digit - 1]
+                    isSameDigit -> glyphs.sameDigit[digit - 1]
+                    idx in HERO_USER_CELLS -> glyphs.user[digit - 1]
+                    else -> glyphs.primary[digit - 1]
                 }
-
-                val measured = textMeasurer.measure(
-                    text = digit.toString(),
-                    style = TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = digitSp,
-                        color = textColor,
-                    ),
-                )
                 drawText(
                     textLayoutResult = measured,
                     topLeft = Offset(
@@ -568,6 +580,13 @@ private fun HeroDecorativeBoard(
         }
     }
 }
+
+private class HeroBoardGlyphs(
+    val primary: Array<TextLayoutResult>,
+    val user: Array<TextLayoutResult>,
+    val sameDigit: Array<TextLayoutResult>,
+    val selected: Array<TextLayoutResult>,
+)
 
 /** Full-width high-contrast ink-black primary CTA matching Web `.btnPrimary`. */
 @Composable

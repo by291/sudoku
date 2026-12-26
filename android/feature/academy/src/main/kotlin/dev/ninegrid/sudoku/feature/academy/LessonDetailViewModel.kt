@@ -213,16 +213,47 @@ class LessonDetailViewModel @Inject constructor(
         return false
     }
 
-    private fun buildDemoSnapshot(lesson: TechniqueLesson, stepIndex: Int): AcademyBoardSnapshot {
-        val givens = BoardGeometry.parseBoardString(lesson.demoBoard)
-        val values = givens.toMutableList()
-        val baseMasks = BoardGeometry.computeCandidateMasks(
+    /** Cached parsed demo/drill base boards and candidate masks keyed by loaded lesson id. */
+    private var cachedLessonId: String? = null
+    private var cachedDemoGivens: List<Int> = emptyList()
+    private var cachedDemoBaseMasks: IntArray = IntArray(0)
+    private var cachedDrillGivens: List<Int> = emptyList()
+    private var cachedDrillBaseMasks: IntArray = IntArray(0)
+
+    private fun ensureLessonBaseCache(lesson: TechniqueLesson) {
+        if (cachedLessonId == lesson.id) return
+
+        val demoGivens = BoardGeometry.parseBoardString(lesson.demoBoard)
+        val demoMasks = BoardGeometry.computeCandidateMasks(
             variant = lesson.variant,
-            board = givens.toIntArray(),
+            board = demoGivens.toIntArray(),
             regions = lesson.demoRegions,
             cages = lesson.demoCages,
             overrides = lesson.demoCandidateOverrides,
-        ).toMutableList()
+        )
+
+        val drill = lesson.drill
+        val drillGivens = BoardGeometry.parseBoardString(drill.board)
+        val drillMasks = BoardGeometry.computeCandidateMasks(
+            variant = lesson.variant,
+            board = drillGivens.toIntArray(),
+            regions = drill.regions,
+            cages = drill.cages,
+            overrides = drill.candidateOverrides,
+        )
+
+        cachedLessonId = lesson.id
+        cachedDemoGivens = demoGivens
+        cachedDemoBaseMasks = demoMasks
+        cachedDrillGivens = drillGivens
+        cachedDrillBaseMasks = drillMasks
+    }
+
+    private fun buildDemoSnapshot(lesson: TechniqueLesson, stepIndex: Int): AcademyBoardSnapshot {
+        ensureLessonBaseCache(lesson)
+        val givens = cachedDemoGivens
+        val values = givens.toMutableList()
+        val baseMasks = cachedDemoBaseMasks.copyOf()
 
         // Apply prior steps' placements and eliminations up to `stepIndex`.
         for (i in 0..stepIndex.coerceIn(0, lesson.steps.lastIndex)) {
@@ -250,7 +281,7 @@ class LessonDetailViewModel @Inject constructor(
 
         // Show full candidate masks when `showAllCandidates` is enabled or step highlights candidates.
         val notes = if (lesson.showAllCandidates || combinedCandidates.isNotEmpty()) {
-            baseMasks.mapIndexed { idx, mask -> if (values[idx] == 0) mask else 0 }
+            List(81) { idx -> if (values[idx] == 0) baseMasks[idx] else 0 }
         } else {
             List(81) { 0 }
         }
@@ -272,16 +303,11 @@ class LessonDetailViewModel @Inject constructor(
         solved: Boolean,
         winningHit: CellDigitTarget?,
     ): AcademyBoardSnapshot {
+        ensureLessonBaseCache(lesson)
         val drill = lesson.drill
-        val givens = BoardGeometry.parseBoardString(drill.board)
+        val givens = cachedDrillGivens
         val values = givens.toMutableList()
-        val masks = BoardGeometry.computeCandidateMasks(
-            variant = lesson.variant,
-            board = givens.toIntArray(),
-            regions = drill.regions,
-            cages = drill.cages,
-            overrides = drill.candidateOverrides,
-        ).toMutableList()
+        val masks = cachedDrillBaseMasks.copyOf()
 
         val extraCandidates = mutableListOf<CandidateHighlight>()
         if (solved && winningHit != null) {
@@ -300,7 +326,7 @@ class LessonDetailViewModel @Inject constructor(
         }
 
         val notes = if (drill.mode == DrillMode.Eliminate || lesson.showAllCandidates) {
-            masks.mapIndexed { idx, mask -> if (values[idx] == 0) mask else 0 }
+            List(81) { idx -> if (values[idx] == 0) masks[idx] else 0 }
         } else {
             List(81) { 0 }
         }
