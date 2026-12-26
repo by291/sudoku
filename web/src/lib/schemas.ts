@@ -45,9 +45,12 @@ export const PuzzleSchema = z
     cages: z.array(CageSchema),
     report: DifficultyReportSchema,
   })
-  .refine((puzzle) => (puzzle.variant === 'Jigsaw' ? puzzle.regions !== null : puzzle.regions === null), {
-    message: 'Jigsaw requires 81-cell regions; other variants require null regions',
-  });
+  .refine(
+    (puzzle) => (puzzle.variant === 'Jigsaw' ? puzzle.regions !== null : puzzle.regions === null),
+    {
+      message: 'Jigsaw requires 81-cell regions; other variants require null regions',
+    },
+  );
 
 export const TechniqueIdSchema = z.enum([
   'NakedSingle',

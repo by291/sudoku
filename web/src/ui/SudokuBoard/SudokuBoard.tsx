@@ -133,38 +133,8 @@ export function SudokuBoard({
 
           const noteMask = notes[cell] ?? 0;
 
-          return (
-            <div
-              key={cell}
-              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- CSS Grid 9x9 board uses ARIA gridcell semantics
-              role={readOnly ? undefined : 'gridcell'}
-              tabIndex={readOnly ? undefined : isSelected ? 0 : -1}
-              data-testid={readOnly ? undefined : `cell-${cell}`}
-              data-row={row}
-              data-col={col}
-              data-jigsaw-region={jigsawRegion}
-              data-selected={String(isSelected)}
-              data-peer={String(isPeer)}
-              data-knight-peer={String(isKnightPeer)}
-              data-same-digit={String(isSameDigit)}
-              data-conflict={String(isConflict)}
-              data-diagonal={String(isDiagonal)}
-              data-hint-focus={String(isHintFocus)}
-              data-hint-target={String(isHintTarget)}
-              data-overlay-tone={overlayTone}
-              className={clsx(styles.sudokuCell, readOnly && styles.sudokuCellReadOnly)}
-              onClick={readOnly ? undefined : () => onSelectCell?.(cell)}
-              onKeyDown={
-                readOnly
-                  ? undefined
-                  : (ev) => {
-                      if (ev.key === 'Enter' || ev.key === ' ') {
-                        ev.preventDefault();
-                        onSelectCell?.(cell);
-                      }
-                    }
-              }
-            >
+          const cellInner = (
+            <>
               {isKnightPeer && <span className={styles.knightDot} aria-hidden="true" />}
 
               {val !== 0 ? (
@@ -216,6 +186,61 @@ export function SudokuBoard({
                   })}
                 </div>
               ) : null}
+            </>
+          );
+
+          if (readOnly) {
+            return (
+              <div
+                key={cell}
+                data-row={row}
+                data-col={col}
+                data-jigsaw-region={jigsawRegion}
+                data-selected={String(isSelected)}
+                data-peer={String(isPeer)}
+                data-knight-peer={String(isKnightPeer)}
+                data-same-digit={String(isSameDigit)}
+                data-conflict={String(isConflict)}
+                data-diagonal={String(isDiagonal)}
+                data-hint-focus={String(isHintFocus)}
+                data-hint-target={String(isHintTarget)}
+                data-overlay-tone={overlayTone}
+                className={clsx(styles.sudokuCell, styles.sudokuCellReadOnly)}
+              >
+                {cellInner}
+              </div>
+            );
+          }
+
+          return (
+            <div
+              key={cell}
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- CSS Grid 9x9 board uses ARIA gridcell semantics
+              role="gridcell"
+              tabIndex={isSelected ? 0 : -1}
+              data-testid={`cell-${cell}`}
+              data-row={row}
+              data-col={col}
+              data-jigsaw-region={jigsawRegion}
+              data-selected={String(isSelected)}
+              data-peer={String(isPeer)}
+              data-knight-peer={String(isKnightPeer)}
+              data-same-digit={String(isSameDigit)}
+              data-conflict={String(isConflict)}
+              data-diagonal={String(isDiagonal)}
+              data-hint-focus={String(isHintFocus)}
+              data-hint-target={String(isHintTarget)}
+              data-overlay-tone={overlayTone}
+              className={styles.sudokuCell}
+              onClick={() => onSelectCell?.(cell)}
+              onKeyDown={(ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                  ev.preventDefault();
+                  onSelectCell?.(cell);
+                }
+              }}
+            >
+              {cellInner}
             </div>
           );
         })}

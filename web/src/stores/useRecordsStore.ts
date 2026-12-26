@@ -178,9 +178,7 @@ export const useRecordsStore = create<RecordsStoreState>()(
             [key]: {
               completedCount: prev.completedCount + 1,
               bestSeconds:
-                prev.bestSeconds === null
-                  ? cleanSeconds
-                  : Math.min(prev.bestSeconds, cleanSeconds),
+                prev.bestSeconds === null ? cleanSeconds : Math.min(prev.bestSeconds, cleanSeconds),
             },
           };
 

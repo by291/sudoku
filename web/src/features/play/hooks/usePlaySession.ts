@@ -82,7 +82,10 @@ export function usePlaySession({
 
   useEffect(() => {
     return () => {
-      clearPrefetchTimer();
+      if (prefetchTimerRef.current !== null) {
+        window.clearTimeout(prefetchTimerRef.current);
+        prefetchTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -228,14 +231,22 @@ export function usePlaySession({
     return () => window.clearInterval(timer);
   }, [isActive, state.status, state.paused, loading, timerBlocked]);
 
-  // Persist session on meaningful board/game transitions and handle victory settlement.
+  // Persist session on meaningful board/game edits and handle victory settlement (never on 1s TICK).
   useEffect(() => {
     if (!state.puzzle) {
       return;
     }
 
     if (state.status === 'playing') {
-      flushActiveSession();
+      useSessionStore.getState().saveSession({
+        puzzle: state.puzzle,
+        values: state.values,
+        notes: state.notes,
+        elapsedSeconds: latestStateRef.current.elapsedSeconds,
+        mistakes: state.mistakes,
+        hintsUsed: state.hintsUsed,
+        isDaily: state.isDaily,
+      });
     } else if (state.status === 'won') {
       const winKey = `${state.puzzle.variant}:${state.puzzle.difficulty}:${state.puzzle.seed}`;
       if (recordedWinKeyRef.current !== winKey) {
@@ -270,12 +281,17 @@ export function usePlaySession({
     state.notes,
     state.mistakes,
     state.hintsUsed,
-    state.paused,
     state.status,
     state.isDaily,
   ]);
 
-  // Flush the latest elapsed time whenever leaving PlayView or hiding/closing the browser tab.
+  // Flush the latest elapsed time whenever pausing, leaving PlayView, or hiding/closing the tab.
+  useEffect(() => {
+    if (state.paused) {
+      flushActiveSession();
+    }
+  }, [state.paused]);
+
   useEffect(() => {
     if (wasActiveRef.current && !isActive) {
       flushActiveSession();

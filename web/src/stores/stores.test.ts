@@ -15,7 +15,7 @@ import {
 } from './index';
 
 function makePuzzle(variant: VariantKind, seed: number): Puzzle {
-  const givens = Array.from({ length: 81 }, (_, i) => (i < 35 ? ((i % 9) + 1) : 0));
+  const givens = Array.from({ length: 81 }, (_, i) => (i < 35 ? (i % 9) + 1 : 0));
   const solution = Array.from({ length: 81 }, (_, i) => (i % 9) + 1);
 
   return {

@@ -209,11 +209,7 @@ export function PlayHeaderRight({
                   >
                     取消
                   </button>
-                  <button
-                    type="button"
-                    className={styles.confirmOkBtn}
-                    onClick={onConfirmNewGame}
-                  >
+                  <button type="button" className={styles.confirmOkBtn} onClick={onConfirmNewGame}>
                     确定
                   </button>
                 </div>
@@ -224,11 +220,7 @@ export function PlayHeaderRight({
       )}
 
       {seed !== null && (
-        <BookmarkButton
-          bookmarked={isBookmarked}
-          appearance="round"
-          onToggle={onToggleBookmark}
-        />
+        <BookmarkButton bookmarked={isBookmarked} appearance="round" onToggle={onToggleBookmark} />
       )}
     </>
   );
