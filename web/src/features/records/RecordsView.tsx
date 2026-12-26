@@ -63,13 +63,7 @@ export function RecordsView() {
       <section className={styles.heroGrid} aria-label="成就概览">
         <div className={styles.kpiGrid}>
           <Card className={styles.ringCard}>
-            <Progress
-              variant="ring"
-              value={conqueredSlots}
-              max={20}
-              tone="primary"
-              ariaLabel={`模式征服 ${conqueredSlots} / 20`}
-            />
+            <Progress variant="ring" value={conqueredSlots} max={20} tone="primary" decorative />
             <div>
               <div className={styles.ringValue}>
                 {conqueredSlots}
@@ -93,7 +87,7 @@ export function RecordsView() {
               value={masteredLessons}
               max={ACADEMY_LESSON_COUNT}
               tone="jade"
-              ariaLabel={`技巧掌握 ${masteredLessons} / ${ACADEMY_LESSON_COUNT}`}
+              decorative
             />
             <div>
               <div className={styles.ringValue}>

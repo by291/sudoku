@@ -98,7 +98,9 @@
   background: transparent;
   padding: 0;
   cursor: pointer;
-  transition: background-color 0.12s ease;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
 }
 
 .sudokuCellReadOnly {

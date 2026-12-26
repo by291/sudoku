@@ -313,7 +313,8 @@ export function SudokuBoard({
         hoverSelect && onSelectCell
           ? (ev) => {
               // Resolve `[data-cell]` via `.closest` so hovering an inner digit `<span>` still selects.
-              const cellEl = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-cell]');
+              const cellEl =
+                ev.target instanceof Element ? ev.target.closest<HTMLElement>('[data-cell]') : null;
               const rawCell = cellEl?.dataset.cell;
               if (rawCell === undefined) {
                 return;

@@ -336,6 +336,29 @@ describe('Shared UI primitives', () => {
     const clampedLow = screen.getByRole('progressbar', { name: '负值测试' });
     expect(clampedLow).toHaveAttribute('aria-valuenow', '0');
     expect(clampedLow).toHaveAttribute('aria-valuemax', '20');
+
+    // Linear clamping and NaN / Infinity inputs must stay finite without producing NaN styles.
+    rerender(
+      <Progress
+        variant="linear"
+        value={Number.NaN}
+        max={Number.POSITIVE_INFINITY}
+        tone="primary"
+        ariaLabel="非数值线性测试"
+      />,
+    );
+    await act(async () => {});
+
+    const nanLinear = screen.getByRole('progressbar', { name: '非数值线性测试' });
+    expect(nanLinear).toHaveAttribute('aria-valuenow', '0');
+    expect(nanLinear).toHaveAttribute('aria-valuemax', '1');
+    expect(nanLinear.innerHTML).not.toContain('NaN');
+
+    // Decorative progress indicators hide redundant progressbar roles from assistive tech.
+    rerender(<Progress variant="ring" value={10} max={20} tone="jade" decorative />);
+    await act(async () => {});
+
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
   it('defines keyboard focus-visible rings on SegmentedControl and avoids fragile CSS overrides in feature modules', () => {

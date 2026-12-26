@@ -3,7 +3,8 @@
  *
  * Replaces hand-rolled SVG circumference math in `RecordsView` and ad-hoc percentage bars in
  * `AcademyHubView` with a single ARIA-compliant `progressbar` primitive that safely clamps
- * out-of-range or degenerate numeric bounds.
+ * out-of-range or non-finite numeric bounds, and supports `decorative` mode when adjacent
+ * text already announces the exact progress count.
  */
 
 import type { CSSProperties } from 'react';
@@ -40,7 +41,18 @@ const circleRangeVariants = cva(styles.circleRange, {
 
 export type ProgressTone = NonNullable<VariantProps<typeof linearRangeVariants>['tone']>;
 
-export interface ProgressProps {
+type ProgressAccessibilityProps =
+  | {
+      /** Hides the indicator from assistive tech when adjacent text already states the progress. */
+      decorative: true;
+      ariaLabel?: string;
+    }
+  | {
+      decorative?: false;
+      ariaLabel: string;
+    };
+
+export type ProgressProps = {
   variant: 'linear' | 'ring';
   value: number;
   max?: number;
@@ -49,9 +61,8 @@ export interface ProgressProps {
   size?: number;
   /** Ring stroke thickness in pixels (used when `variant === 'ring'`, defaults to `5`). */
   thickness?: number;
-  ariaLabel: string;
   className?: string;
-}
+} & ProgressAccessibilityProps;
 
 export function Progress({
   variant,
@@ -60,6 +71,7 @@ export function Progress({
   tone = 'primary',
   size = 54,
   thickness = 5,
+  decorative = false,
   ariaLabel,
   className,
 }: ProgressProps) {
@@ -79,9 +91,14 @@ export function Progress({
         min={0}
         max={safeMax}
         value={safeValue}
+        aria-hidden={decorative || undefined}
         className={clsx(styles.root, className)}
       >
-        <ArkProgress.Circle className={styles.circle} style={ringStyle} aria-label={ariaLabel}>
+        <ArkProgress.Circle
+          className={styles.circle}
+          style={ringStyle}
+          aria-label={decorative ? undefined : ariaLabel}
+        >
           <ArkProgress.CircleTrack className={styles.circleTrack} />
           <ArkProgress.CircleRange className={circleRangeVariants({ tone })} />
         </ArkProgress.Circle>
@@ -94,9 +111,10 @@ export function Progress({
       min={0}
       max={safeMax}
       value={safeValue}
+      aria-hidden={decorative || undefined}
       className={clsx(styles.root, className)}
     >
-      <ArkProgress.Track className={styles.track} aria-label={ariaLabel}>
+      <ArkProgress.Track className={styles.track} aria-label={decorative ? undefined : ariaLabel}>
         <ArkProgress.Range className={linearRangeVariants({ tone })} />
       </ArkProgress.Track>
     </ArkProgress.Root>

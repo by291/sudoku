@@ -128,7 +128,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
 
           <IconButton
             shape="square"
-            size="sm"
+            size="md"
             tone="neutral"
             aria-label="重置演示"
             title="重置演示"
