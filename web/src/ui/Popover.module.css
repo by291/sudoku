@@ -1,0 +1,41 @@
+/**
+ * Scoped styles for the shared anchored Paper & Ink `Popover` shell.
+ */
+
+@keyframes popoverEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.positioner {
+  z-index: 45;
+}
+
+.arrow {
+  --arrow-size: 9px;
+  --arrow-background: var(--bg-surface);
+}
+
+.arrowTip {
+  border-top: 1px solid var(--border-subtle);
+  border-left: 1px solid var(--border-subtle);
+}
+
+.content {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-board);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  outline: none;
+  animation: popoverEnter 0.14s ease-out;
+}

@@ -1,0 +1,67 @@
+/**
+ * Scoped styles for `Progress` covering linear tracks and circular SVG mastery rings.
+ */
+
+.root {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Linear progress bar */
+
+.track {
+  width: 72px;
+  min-width: 72px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg-surface-alt);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.range {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.rangePrimary {
+  background: var(--accent-primary);
+}
+
+.rangeJade {
+  background: var(--accent-jade);
+}
+
+.rangeGold {
+  background: var(--accent-gold);
+}
+
+/* Circular progress ring (dimensions and stroke dash geometry computed by Ark UI / Zag) */
+
+.circle {
+  display: block;
+  flex-shrink: 0;
+}
+
+.circleTrack {
+  stroke: var(--bg-surface-alt);
+}
+
+.circleRange {
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.25s ease;
+}
+
+.circlePrimary {
+  stroke: var(--accent-primary);
+}
+
+.circleJade {
+  stroke: var(--accent-jade);
+}
+
+.circleGold {
+  stroke: var(--accent-gold);
+}

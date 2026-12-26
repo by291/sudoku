@@ -1,0 +1,70 @@
+/**
+ * Scoped styles for `SegmentedControl` covering borderless pill filters and bordered surface pills.
+ */
+
+.root {
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.item {
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background 0.14s ease,
+    color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+/* Compact borderless filter pills (used in Match Archive filter bars) */
+
+.pill {
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+.pill:not([data-state='checked']):hover {
+  background: var(--bg-surface-alt);
+  color: var(--ink-primary);
+}
+
+.pill[data-state='checked'] {
+  background: var(--ink-primary);
+  color: var(--bg-board);
+}
+
+.pill[data-state='checked']:hover {
+  background: color-mix(in srgb, var(--ink-primary) 82%, var(--bg-surface));
+}
+
+/* Elevated bordered surface pills (used in Techniques Academy header tier filter) */
+
+.surface {
+  padding: 6px 13px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+.surface:not([data-state='checked']):hover {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+  background: var(--bg-board);
+}
+
+.surface[data-state='checked'] {
+  background: var(--ink-primary);
+  color: var(--bg-board);
+  border-color: var(--ink-primary);
+}

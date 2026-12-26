@@ -3,10 +3,10 @@
  * `VariantArtwork`, `ModalDialog`, `SubpageLayout`, `BookmarkButton`, `CopySeedButton`, `Badge`).
  */
 
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Star } from 'lucide-react';
+import { HelpCircle, Star } from 'lucide-react';
 import { usePreferencesStore } from '@/stores';
 import { Badge } from './Badge';
 import { BookmarkButton } from './BookmarkButton';
@@ -16,8 +16,31 @@ import { CopySeedButton } from './CopySeedButton';
 import { EmptyState } from './EmptyState';
 import { IconButton } from './IconButton';
 import { ModalDialog } from './ModalDialog';
+import { Popover, PopoverDescription, PopoverTitle } from './Popover';
+import { Progress } from './Progress';
+import { SegmentedControl } from './SegmentedControl';
 import { SubpageLayout } from './SubpageLayout';
 import { VariantArtwork } from './VariantArtwork';
+
+function PopoverHarness() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      ariaLabel="玩法规则"
+      trigger={
+        <IconButton aria-label="打开规则">
+          <HelpCircle size={15} />
+        </IconButton>
+      }
+    >
+      <PopoverTitle>经典数独</PopoverTitle>
+      <PopoverDescription>每行每列每宫填入 1-9 不重复。</PopoverDescription>
+    </Popover>
+  );
+}
 
 describe('Shared UI primitives', () => {
   beforeEach(() => {
@@ -197,5 +220,78 @@ describe('Shared UI primitives', () => {
     fireEvent.click(trigger);
     expect(await screen.findByText('已复制')).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith('20261226');
+  });
+
+  it('opens and closes Popover via an IconButton asChild trigger and unmounts content on close', async () => {
+    render(<PopoverHarness />);
+    await act(async () => {});
+
+    expect(screen.queryByText('每行每列每宫填入 1-9 不重复。')).not.toBeInTheDocument();
+
+    const trigger = screen.getByRole('button', { name: '打开规则' });
+    fireEvent.click(trigger);
+    expect(await screen.findByText('每行每列每宫填入 1-9 不重复。')).toBeInTheDocument();
+    expect(screen.getByText('经典数独')).toBeInTheDocument();
+
+    fireEvent.click(trigger);
+    await waitFor(() => {
+      expect(screen.queryByText('每行每列每宫填入 1-9 不重复。')).not.toBeInTheDocument();
+    });
+  });
+
+  it('exposes radiogroup semantics in SegmentedControl and ignores redundant active-option clicks', async () => {
+    const onChange = vi.fn();
+
+    render(
+      <SegmentedControl
+        ariaLabel="按状态筛选"
+        appearance="pill"
+        value="all"
+        onChange={onChange}
+        options={[
+          { value: 'all', label: '全部' },
+          { value: 'won', label: '已通关' },
+          { value: 'abandoned', label: '未完成' },
+        ]}
+      />,
+    );
+    await act(async () => {});
+
+    expect(screen.getByRole('radiogroup', { name: '按状态筛选' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '全部' })).toBeChecked();
+
+    fireEvent.click(screen.getByText('全部'));
+    await act(async () => {});
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText('已通关'));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith('won'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders accessible Progress linear and ring variants and clamps out-of-range bounds cleanly', async () => {
+    const { rerender } = render(
+      <Progress variant="linear" value={7} max={23} tone="jade" ariaLabel="技巧学习进度" />,
+    );
+    await act(async () => {});
+
+    const linearBar = screen.getByRole('progressbar', { name: '技巧学习进度' });
+    expect(linearBar).toHaveAttribute('aria-valuenow', '7');
+    expect(linearBar).toHaveAttribute('aria-valuemax', '23');
+
+    // Out-of-range values and non-positive max must clamp to valid finite bounds without NaN.
+    rerender(<Progress variant="ring" value={999} max={0} tone="primary" ariaLabel="越界测试" />);
+    await act(async () => {});
+
+    const clampedHigh = screen.getByRole('progressbar', { name: '越界测试' });
+    expect(clampedHigh).toHaveAttribute('aria-valuenow', '1');
+    expect(clampedHigh).toHaveAttribute('aria-valuemax', '1');
+
+    rerender(<Progress variant="ring" value={-5} max={20} tone="gold" ariaLabel="负值测试" />);
+    await act(async () => {});
+
+    const clampedLow = screen.getByRole('progressbar', { name: '负值测试' });
+    expect(clampedLow).toHaveAttribute('aria-valuenow', '0');
+    expect(clampedLow).toHaveAttribute('aria-valuemax', '20');
   });
 });
