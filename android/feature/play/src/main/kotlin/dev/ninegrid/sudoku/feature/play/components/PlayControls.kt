@@ -57,11 +57,11 @@ fun PlayActionRow(
     onToggleNotes: () -> Unit,
     onToggleAllNotes: () -> Unit,
     onRequestHint: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         ActionChipButton(
             icon = Icons.AutoMirrored.Rounded.Undo,
@@ -69,7 +69,7 @@ fun PlayActionRow(
             enabled = enabled && canUndo,
             active = false,
             onClick = onUndo,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         )
         ActionChipButton(
             icon = Icons.AutoMirrored.Rounded.Redo,
@@ -77,7 +77,7 @@ fun PlayActionRow(
             enabled = enabled && canRedo,
             active = false,
             onClick = onRedo,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         )
         ActionChipButton(
             icon = Icons.AutoMirrored.Rounded.Backspace,
@@ -85,7 +85,7 @@ fun PlayActionRow(
             enabled = enabled,
             active = false,
             onClick = onErase,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         )
         ActionChipButton(
             icon = Icons.Rounded.Edit,
@@ -93,7 +93,7 @@ fun PlayActionRow(
             enabled = enabled,
             active = notesMode,
             onClick = onToggleNotes,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         )
         ActionChipButton(
             icon = Icons.Rounded.AutoFixHigh,
@@ -101,7 +101,7 @@ fun PlayActionRow(
             enabled = enabled,
             active = false,
             onClick = onToggleAllNotes,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         )
         ActionChipButton(
             icon = Icons.Rounded.Lightbulb,
@@ -110,7 +110,7 @@ fun PlayActionRow(
             active = hasActiveHint,
             loading = hintLoading,
             onClick = onRequestHint,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         )
     }
 }
@@ -123,7 +123,7 @@ private fun ActionChipButton(
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    loading: Boolean = false,
+    loading: Boolean = false
 ) {
     val colors = LocalPaperInkColors.current
     val shape = RoundedCornerShape(12.dp)
@@ -141,20 +141,20 @@ private fun ActionChipButton(
                 .clickable(enabled = enabled && !loading, onClick = onClick)
                 .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.Center
     ) {
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(18.dp),
                 strokeWidth = 2.dp,
-                color = fg,
+                color = fg
             )
         } else {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
                 tint = fg,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(18.dp)
             )
         }
         Spacer(modifier = Modifier.height(2.dp))
@@ -162,7 +162,7 @@ private fun ActionChipButton(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = fg,
-            maxLines = 1,
+            maxLines = 1
         )
     }
 }
@@ -181,7 +181,7 @@ fun PlayNumpad(
     enabled: Boolean,
     onDigitTap: (Int) -> Unit,
     onDigitLongPress: (Int) -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val colors = LocalPaperInkColors.current
     val counts =
@@ -195,11 +195,11 @@ fun PlayNumpad(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             for (digit in 1..9) {
                 val remaining = (9 - counts[digit]).coerceAtLeast(0)
@@ -212,7 +212,7 @@ fun PlayNumpad(
                     enabled = enabled,
                     onDigitTap = onDigitTap,
                     onDigitLongPress = onDigitLongPress,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -228,7 +228,7 @@ fun PlayNumpad(
                 text = hintCopy,
                 style = MaterialTheme.typography.labelSmall,
                 color = if (lockedDigit != null) colors.accentPrimary else colors.inkMuted,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             )
         }
     }
@@ -248,7 +248,7 @@ private fun NumpadDigitKey(
     enabled: Boolean,
     onDigitTap: (Int) -> Unit,
     onDigitLongPress: (Int) -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val colors = LocalPaperInkColors.current
     val isCompleted = remaining == 0
@@ -287,9 +287,9 @@ private fun NumpadDigitKey(
                         if (digitLockEnabled) {
                             onDigitLongPress(digit)
                         }
-                    },
+                    }
                 ),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         if (isLocked) {
             Icon(
@@ -300,7 +300,7 @@ private fun NumpadDigitKey(
                     Modifier
                         .align(Alignment.TopEnd)
                         .padding(3.dp)
-                        .size(10.dp),
+                        .size(10.dp)
             )
         }
 
@@ -309,12 +309,12 @@ private fun NumpadDigitKey(
                 text = digit.toString(),
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold,
-                color = fg,
+                color = fg
             )
             Text(
                 text = if (isCompleted) "✓" else remaining.toString(),
                 fontSize = 10.sp,
-                color = if (isLocked) fg.copy(alpha = 0.85f) else colors.inkMuted,
+                color = if (isLocked) fg.copy(alpha = 0.85f) else colors.inkMuted
             )
         }
     }

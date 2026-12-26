@@ -31,14 +31,14 @@ import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 fun BookmarkNoteBottomSheet(
     bookmark: BookmarkedPuzzle,
     onSave: (String) -> Unit,
-    onDismiss: () -> Unit,
+    onDismiss: () -> Unit
 ) {
     val colors = LocalPaperInkColors.current
     var draft by remember(bookmark.key) { mutableStateOf(bookmark.note) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = colors.bgSurface,
+        containerColor = colors.bgSurface
     ) {
         Column(
             modifier =
@@ -46,18 +46,18 @@ fun BookmarkNoteBottomSheet(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = "编辑题目备注",
                 style = MaterialTheme.typography.titleLarge,
-                color = colors.inkPrimary,
+                color = colors.inkPrimary
             )
 
             Text(
                 text = "${VariantMetaCatalog.meta(bookmark.variant).name} · ${VariantMetaCatalog.difficultyLabel(bookmark.difficulty)} · #${bookmark.seed}",
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.inkSecondary,
+                color = colors.inkSecondary
             )
 
             OutlinedTextField(
@@ -68,16 +68,16 @@ fun BookmarkNoteBottomSheet(
                 maxLines = 3,
                 supportingText = {
                     Text("${draft.length} / ${BookmarkedPuzzle.MAX_NOTE_LENGTH}")
-                },
+                }
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedButton(
                     onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text("取消")
                 }
@@ -87,7 +87,7 @@ fun BookmarkNoteBottomSheet(
                         onSave(draft)
                         onDismiss()
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text("保存备注")
                 }

@@ -49,7 +49,7 @@ androidComponents {
 
         variant.sources.assets?.addGeneratedSourceDirectory(
             syncTask,
-            SyncAcademyAssetsTask::outputDir,
+            SyncAcademyAssetsTask::outputDir
         )
     }
 }
@@ -63,7 +63,7 @@ dependencies {
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.serialization.json)
 
+    testImplementation(projects.core.testing)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.turbine)
 }

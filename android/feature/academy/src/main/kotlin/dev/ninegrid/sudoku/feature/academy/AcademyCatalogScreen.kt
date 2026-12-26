@@ -66,7 +66,7 @@ fun AcademyCatalogScreen(
     onNavigateBack: () -> Unit,
     onOpenLesson: (String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: AcademyCatalogViewModel = hiltViewModel(),
+    viewModel: AcademyCatalogViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = LocalPaperInkColors.current
@@ -77,13 +77,13 @@ fun AcademyCatalogScreen(
                 .fillMaxSize()
                 .background(colors.bgCanvas)
                 .safeDrawingPadding(),
-        contentAlignment = Alignment.TopCenter,
+        contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .widthIn(max = 720.dp),
+                    .widthIn(max = 720.dp)
         ) {
             // Minimal header with inline tabular mastery counter & thin progress bar
             Row(
@@ -92,32 +92,32 @@ fun AcademyCatalogScreen(
                         .fillMaxWidth()
                         .padding(start = 8.dp, end = 20.dp, top = 8.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "返回首页",
-                            tint = colors.inkPrimary,
+                            tint = colors.inkPrimary
                         )
                     }
                     Text(
                         text = "技巧学院",
                         style = MaterialTheme.typography.titleLarge,
-                        color = colors.inkPrimary,
+                        color = colors.inkPrimary
                     )
                 }
 
                 val progress = (uiState.completedLessonIds.size.toFloat() / ACADEMY_LESSON_COUNT).coerceIn(0f, 1f)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = "${uiState.completedLessonIds.size} / $ACADEMY_LESSON_COUNT",
                         style = MonoTabularStyle.copy(fontSize = 12.sp),
-                        color = colors.inkSecondary,
+                        color = colors.inkSecondary
                     )
                     Box(
                         modifier =
@@ -125,7 +125,7 @@ fun AcademyCatalogScreen(
                                 .width(44.dp)
                                 .height(4.dp)
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(colors.bgSurfaceAlt),
+                                .background(colors.bgSurfaceAlt)
                     ) {
                         Box(
                             modifier =
@@ -133,7 +133,7 @@ fun AcademyCatalogScreen(
                                     .fillMaxWidth(progress)
                                     .height(4.dp)
                                     .clip(RoundedCornerShape(999.dp))
-                                    .background(colors.accentJade),
+                                    .background(colors.accentJade)
                         )
                     }
                 }
@@ -142,20 +142,20 @@ fun AcademyCatalogScreen(
             // Quiet ink-pill tier filter strip (no noisy counts in parentheses)
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item(key = "tier_all") {
                     TierFilterPill(
                         label = "全部",
                         selected = uiState.selectedTier == null,
-                        onClick = { viewModel.selectTier(null) },
+                        onClick = { viewModel.selectTier(null) }
                     )
                 }
                 items(LessonTier.entries, key = { it.name }) { tier ->
                     TierFilterPill(
                         label = tier.shortLabel,
                         selected = uiState.selectedTier == tier,
-                        onClick = { viewModel.selectTier(tier) },
+                        onClick = { viewModel.selectTier(tier) }
                     )
                 }
             }
@@ -174,7 +174,7 @@ fun AcademyCatalogScreen(
                     }
 
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 36.dp),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 36.dp)
                 ) {
                     grouped.forEachIndexed { groupIdx, (tier, lessons) ->
                         item(key = "header_${tier.name}") {
@@ -184,19 +184,19 @@ fun AcademyCatalogScreen(
                                         .fillMaxWidth()
                                         .padding(
                                             top = if (groupIdx == 0) 6.dp else 28.dp,
-                                            bottom = 10.dp,
+                                            bottom = 10.dp
                                         ),
                                 verticalAlignment = Alignment.Bottom,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
                                     text = tier.label,
                                     style =
                                         MaterialTheme.typography.titleMedium.copy(
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.Bold
                                         ),
                                     color = colors.inkPrimary,
-                                    modifier = Modifier.alignByBaseline(),
+                                    modifier = Modifier.alignByBaseline()
                                 )
                                 Text(
                                     text = tier.subtitle,
@@ -204,7 +204,7 @@ fun AcademyCatalogScreen(
                                     color = colors.inkMuted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.alignByBaseline(),
+                                    modifier = Modifier.alignByBaseline()
                                 )
                             }
                         }
@@ -214,7 +214,7 @@ fun AcademyCatalogScreen(
                                 lesson = lesson,
                                 mastered = lesson.id in uiState.completedLessonIds,
                                 showBottomDivider = index < lessons.lastIndex,
-                                onClick = { onOpenLesson(lesson.id) },
+                                onClick = { onOpenLesson(lesson.id) }
                             )
                         }
                     }
@@ -228,7 +228,7 @@ fun AcademyCatalogScreen(
 private fun TierFilterPill(
     label: String,
     selected: Boolean,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     val colors = LocalPaperInkColors.current
     val shape = RoundedCornerShape(999.dp)
@@ -241,18 +241,18 @@ private fun TierFilterPill(
                 .border(
                     width = 1.dp,
                     color = if (selected) colors.inkPrimary else colors.borderSubtle,
-                    shape = shape,
+                    shape = shape
                 ).clickable(onClick = onClick)
                 .padding(horizontal = 14.dp, vertical = 7.dp),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
             style =
                 MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                 ),
-            color = if (selected) colors.bgBoard else colors.inkSecondary,
+            color = if (selected) colors.bgBoard else colors.inkSecondary
         )
     }
 }
@@ -265,7 +265,7 @@ private fun LessonIndexRow(
     lesson: TechniqueLesson,
     mastered: Boolean,
     showBottomDivider: Boolean,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     val colors = LocalPaperInkColors.current
 
@@ -277,47 +277,47 @@ private fun LessonIndexRow(
                     .clickable(onClick = onClick)
                     .padding(vertical = 15.dp, horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = "%02d".format(lesson.order),
                 style =
                     MonoTabularStyle.copy(
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     ),
                 color = if (mastered) colors.accentJade else colors.inkMuted,
-                modifier = Modifier.width(26.dp),
+                modifier = Modifier.width(26.dp)
             )
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
                     text = lesson.name,
                     style =
                         MaterialTheme.typography.titleSmall.copy(
                             fontSize = 15.5.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.SemiBold
                         ),
                     color = colors.inkPrimary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = lesson.englishName,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.inkMuted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
             if (lesson.variant != VariantKind.Classic) {
                 NineGridBadge(
                     text = VariantMetaCatalog.meta(lesson.variant).shortName,
-                    tone = BadgeTone.Gold,
+                    tone = BadgeTone.Gold
                 )
             }
 
@@ -326,14 +326,14 @@ private fun LessonIndexRow(
                     imageVector = Icons.Rounded.CheckCircle,
                     contentDescription = "已掌握",
                     tint = colors.accentJade,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(18.dp)
                 )
             } else {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
                     tint = colors.inkMuted.copy(alpha = 0.7f),
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
@@ -342,7 +342,7 @@ private fun LessonIndexRow(
             HorizontalDivider(
                 thickness = 1.dp,
                 color = colors.borderSubtle,
-                modifier = Modifier.padding(start = 38.dp),
+                modifier = Modifier.padding(start = 38.dp)
             )
         }
     }

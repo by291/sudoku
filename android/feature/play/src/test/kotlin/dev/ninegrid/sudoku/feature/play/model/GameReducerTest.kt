@@ -97,7 +97,7 @@ class GameReducerTest {
                 6,
                 1,
                 7,
-                9,
+                9
             )
         val givens =
             sol.toMutableList().apply {
@@ -112,7 +112,7 @@ class GameReducerTest {
             solution = sol,
             regions = null,
             cages = emptyList(),
-            report = DifficultyReport(Difficulty.Easy, 80, 1, false, 0, 0),
+            report = DifficultyReport(Difficulty.Easy, 80, 1, false, 0, 0)
         )
     }
 
@@ -180,7 +180,7 @@ class GameReducerTest {
             HintKind.LogicalPlacement(
                 primaryTechnique = TechniqueId.NakedSingle,
                 targetCell = 1,
-                value = 3,
+                value = 3
             )
         state = GameReducer.reduce(state, GameAction.SetHint(hint))
         assertEquals(1, state.hintsUsed)

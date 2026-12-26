@@ -55,7 +55,7 @@ fun PlayTopBar(
     onOpenInfoSheet: () -> Unit,
     onTogglePause: () -> Unit,
     onToggleBookmark: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val colors = LocalPaperInkColors.current
     val pillShape = RoundedCornerShape(999.dp)
@@ -72,13 +72,13 @@ fun PlayTopBar(
             modifier
                 .fillMaxWidth()
                 .padding(horizontal = 6.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = "返回大厅",
-                tint = colors.inkPrimary,
+                tint = colors.inkPrimary
             )
         }
 
@@ -91,19 +91,19 @@ fun PlayTopBar(
                     .clickable(enabled = canInteract, onClick = onOpenInfoSheet)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text(
                 text = titleText,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = if (isDaily) colors.accentGold else colors.inkPrimary,
-                maxLines = 1,
+                maxLines = 1
             )
             Icon(
                 imageVector = Icons.Rounded.Info,
                 contentDescription = "对局详情与规则",
                 tint = colors.inkMuted,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(15.dp)
             )
         }
 
@@ -116,7 +116,7 @@ fun PlayTopBar(
                     .background(colors.bgSurfaceAlt)
                     .clickable(enabled = canInteract, onClick = onTogglePause)
                     .padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             PlayClockText(elapsedSecondsFlow = elapsedSecondsFlow)
             Spacer(modifier = Modifier.width(3.dp))
@@ -124,7 +124,7 @@ fun PlayTopBar(
                 imageVector = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                 contentDescription = if (paused) "继续计时" else "暂停计时",
                 tint = colors.inkSecondary,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(16.dp)
             )
         }
 
@@ -132,7 +132,7 @@ fun PlayTopBar(
             Icon(
                 imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarBorder,
                 contentDescription = if (isBookmarked) "取消收藏" else "收藏此题",
-                tint = if (isBookmarked) colors.accentGold else colors.inkSecondary,
+                tint = if (isBookmarked) colors.accentGold else colors.inkSecondary
             )
         }
     }
@@ -146,6 +146,6 @@ private fun PlayClockText(elapsedSecondsFlow: StateFlow<Int>) {
     Text(
         text = DailySeed.formatClock(seconds),
         style = MonoTabularStyle,
-        color = colors.inkPrimary,
+        color = colors.inkPrimary
     )
 }

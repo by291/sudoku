@@ -7,13 +7,13 @@ import dev.ninegrid.sudoku.core.model.Puzzle
 enum class GameStatus {
     Idle,
     Playing,
-    Won,
+    Won
 }
 
 /** Immutable board snapshot stored inside the bounded undo/redo stacks. */
 data class BoardSnapshot(
     val values: List<Int>,
-    val notes: List<Int>,
+    val notes: List<Int>
 )
 
 /**
@@ -37,7 +37,7 @@ data class GameState(
     val mistakes: Int = 0,
     val hintsUsed: Int = 0,
     val activeHint: HintKind? = null,
-    val isDaily: Boolean = false,
+    val isDaily: Boolean = false
 ) {
     companion object {
         fun initial(): GameState = GameState()
@@ -48,7 +48,7 @@ data class GameState(
 sealed interface GameAction {
     data class LoadPuzzle(
         val puzzle: Puzzle,
-        val isDaily: Boolean = false,
+        val isDaily: Boolean = false
     ) : GameAction
 
     data class RestoreSession(
@@ -58,24 +58,24 @@ sealed interface GameAction {
         val elapsedSeconds: Int,
         val mistakes: Int,
         val hintsUsed: Int,
-        val isDaily: Boolean,
+        val isDaily: Boolean
     ) : GameAction
 
     data class SelectCell(
-        val cell: Int?,
+        val cell: Int?
     ) : GameAction
 
     data class TapCellWithLock(
-        val cell: Int,
+        val cell: Int
     ) : GameAction
 
     data class InputDigit(
         val digit: Int,
-        val asNote: Boolean? = null,
+        val asNote: Boolean? = null
     ) : GameAction
 
     data class ToggleDigitLock(
-        val digit: Int?,
+        val digit: Int?
     ) : GameAction
 
     data object EraseCell : GameAction
@@ -89,7 +89,7 @@ sealed interface GameAction {
     data object Redo : GameAction
 
     data class SetHint(
-        val detail: HintKind,
+        val detail: HintKind
     ) : GameAction
 
     data object ApplyHint : GameAction
@@ -99,6 +99,6 @@ sealed interface GameAction {
     data object Tick : GameAction
 
     data class SetPaused(
-        val paused: Boolean,
+        val paused: Boolean
     ) : GameAction
 }

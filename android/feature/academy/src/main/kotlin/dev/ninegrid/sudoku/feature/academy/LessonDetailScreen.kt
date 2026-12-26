@@ -75,7 +75,7 @@ fun LessonDetailScreen(
     onNavigateBack: () -> Unit,
     onOpenNextLesson: (String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: LessonDetailViewModel = hiltViewModel(),
+    viewModel: LessonDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = LocalPaperInkColors.current
@@ -92,7 +92,7 @@ fun LessonDetailScreen(
                 .fillMaxSize()
                 .background(colors.bgCanvas)
                 .safeDrawingPadding(),
-        contentAlignment = Alignment.TopCenter,
+        contentAlignment = Alignment.TopCenter
     ) {
         val lesson = uiState.lesson
         if (uiState.loading || lesson == null) {
@@ -109,7 +109,7 @@ fun LessonDetailScreen(
                     .widthIn(max = 720.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // Top bar
             Row(
@@ -118,13 +118,13 @@ fun LessonDetailScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 IconButton(onClick = onNavigateBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "返回学院目录",
-                        tint = colors.inkPrimary,
+                        tint = colors.inkPrimary
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
@@ -132,19 +132,19 @@ fun LessonDetailScreen(
                         text = lesson.name,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = colors.inkPrimary,
-                        maxLines = 1,
+                        maxLines = 1
                     )
                     Text(
                         text = lesson.englishName,
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.inkMuted,
-                        maxLines = 1,
+                        maxLines = 1
                     )
                 }
                 if (lesson.variant != VariantKind.Classic) {
                     NineGridBadge(
                         text = VariantMetaCatalog.meta(lesson.variant).shortName,
-                        tone = BadgeTone.Violet,
+                        tone = BadgeTone.Violet
                     )
                 }
                 if (uiState.isMastered) {
@@ -155,7 +155,7 @@ fun LessonDetailScreen(
                         modifier =
                             Modifier
                                 .padding(end = 10.dp)
-                                .size(20.dp),
+                                .size(20.dp)
                     )
                 }
             }
@@ -165,19 +165,19 @@ fun LessonDetailScreen(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 16.dp)
             ) {
                 SegmentedButton(
                     shape = SegmentedButtonDefaults.itemShape(0, 2),
                     selected = uiState.mode == LessonViewMode.Demo,
-                    onClick = { viewModel.setMode(LessonViewMode.Demo) },
+                    onClick = { viewModel.setMode(LessonViewMode.Demo) }
                 ) {
                     Text("演示讲解")
                 }
                 SegmentedButton(
                     shape = SegmentedButtonDefaults.itemShape(1, 2),
                     selected = uiState.mode == LessonViewMode.Drill,
-                    onClick = { viewModel.setMode(LessonViewMode.Drill) },
+                    onClick = { viewModel.setMode(LessonViewMode.Drill) }
                 ) {
                     Text("互动实战")
                 }
@@ -207,7 +207,7 @@ fun LessonDetailScreen(
                     Modifier
                         .padding(horizontal = 14.dp)
                         .widthIn(max = 460.dp)
-                        .align(Alignment.CenterHorizontally),
+                        .align(Alignment.CenterHorizontally)
             )
 
             // Mode-specific interactive panel below the board
@@ -229,7 +229,7 @@ fun LessonDetailScreen(
                         haptics.tick()
                         viewModel.resetCurrentMode()
                     },
-                    onStartDrill = { viewModel.setMode(LessonViewMode.Drill) },
+                    onStartDrill = { viewModel.setMode(LessonViewMode.Drill) }
                 )
             } else {
                 DrillPanel(
@@ -240,7 +240,7 @@ fun LessonDetailScreen(
                         if (ok) haptics.confirm() else haptics.reject()
                     },
                     onReset = viewModel::resetCurrentMode,
-                    onNextLesson = { uiState.nextLessonId?.let(onOpenNextLesson) },
+                    onNextLesson = { uiState.nextLessonId?.let(onOpenNextLesson) }
                 )
             }
         }
@@ -256,7 +256,7 @@ private fun DemoPanel(
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onReset: () -> Unit,
-    onStartDrill: () -> Unit,
+    onStartDrill: () -> Unit
 ) {
     val colors = LocalPaperInkColors.current
     val step = lesson.steps[stepIndex.coerceIn(0, lesson.steps.lastIndex)]
@@ -268,7 +268,7 @@ private fun DemoPanel(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // Current step explanation card
         Column(
@@ -279,40 +279,40 @@ private fun DemoPanel(
                     .background(colors.bgSurface)
                     .border(1.dp, colors.borderSubtle, shape)
                     .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = step.title,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = colors.inkPrimary,
+                    color = colors.inkPrimary
                 )
                 NineGridBadge(
                     text = "${stepIndex + 1} / ${lesson.steps.size}",
-                    tone = BadgeTone.Primary,
+                    tone = BadgeTone.Primary
                 )
             }
 
             Text(
                 text = step.explanation,
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.inkSecondary,
+                color = colors.inkSecondary
             )
         }
 
         // Stepper controls
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OutlinedButton(
                 onClick = onPrev,
                 enabled = stepIndex > 0,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             ) {
                 Text("上一步")
             }
@@ -324,14 +324,14 @@ private fun DemoPanel(
             if (isLast) {
                 Button(
                     onClick = onStartDrill,
-                    modifier = Modifier.weight(1.2f),
+                    modifier = Modifier.weight(1.2f)
                 ) {
                     Text("去实战演练")
                 }
             } else {
                 Button(
                     onClick = onNext,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text("下一步")
                 }
@@ -347,29 +347,29 @@ private fun DemoPanel(
                     .background(colors.bgSurfaceAlt)
                     .clickable(onClick = onToggleNotes)
                     .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = "口诀与核心原理",
                     style = MaterialTheme.typography.labelLarge,
-                    color = colors.inkPrimary,
+                    color = colors.inkPrimary
                 )
                 Icon(
                     imageVector = if (showLessonNotes) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                     contentDescription = null,
-                    tint = colors.inkMuted,
+                    tint = colors.inkMuted
                 )
             }
 
             Text(
                 text = "「${lesson.mnemonic}」",
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                color = colors.accentPrimary,
+                color = colors.accentPrimary
             )
 
             AnimatedVisibility(visible = showLessonNotes) {
@@ -389,7 +389,7 @@ private fun DrillPanel(
     lesson: TechniqueLesson,
     onSubmitAction: (cell: Int, digit: Int) -> Unit,
     onReset: () -> Unit,
-    onNextLesson: () -> Unit,
+    onNextLesson: () -> Unit
 ) {
     val colors = LocalPaperInkColors.current
     val drill = lesson.drill
@@ -400,7 +400,7 @@ private fun DrillPanel(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (uiState.drillSolved) {
             Column(
@@ -411,24 +411,24 @@ private fun DrillPanel(
                         .background(colors.accentJadeSoft)
                         .border(1.dp, colors.accentJade.copy(alpha = 0.45f), shape)
                         .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = colors.accentJade)
                     Text(
                         text = "实战通关 · 已掌握本课技巧！",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = colors.accentJade,
+                        color = colors.accentJade
                     )
                 }
 
                 Text(
                     text = drill.successExplanation,
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.inkPrimary,
+                    color = colors.inkPrimary
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -456,11 +456,11 @@ private fun DrillPanel(
                     .background(colors.bgSurface)
                     .border(1.dp, colors.borderSubtle, shape)
                     .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             NineGridBadge(
                 text = if (drill.mode == DrillMode.Eliminate) "实战任务 · 精准删数" else "实战任务 · 推演落子",
-                tone = BadgeTone.Gold,
+                tone = BadgeTone.Gold
             )
             Text(text = drill.prompt, style = MaterialTheme.typography.bodySmall, color = colors.inkPrimary)
 
@@ -476,7 +476,7 @@ private fun DrillPanel(
                 text = "先点击上方棋盘中的目标空格，再在下方选择${if (drill.mode == DrillMode.Eliminate) "要划掉的候选数" else "要填入的数字"}。",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.inkSecondary,
-                modifier = Modifier.padding(horizontal = 4.dp),
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
         } else {
             val isGiven = uiState.board.givens[selected] != 0
@@ -484,7 +484,7 @@ private fun DrillPanel(
                 Text(
                     text = "第 ${selected / 9 + 1} 行第 ${selected % 9 + 1} 列是已知数，请选择空白格。",
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.inkMuted,
+                    color = colors.inkMuted
                 )
             } else if (drill.mode == DrillMode.Eliminate) {
                 val mask = uiState.board.notes[selected]
@@ -493,13 +493,13 @@ private fun DrillPanel(
                 Text(
                     text = "选择要从第 ${selected / 9 + 1} 行第 ${selected % 9 + 1} 列划掉的候选数：",
                     style = MaterialTheme.typography.labelMedium,
-                    color = colors.inkSecondary,
+                    color = colors.inkSecondary
                 )
 
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     for (d in candidates) {
                         FilledTonalButton(
@@ -508,7 +508,7 @@ private fun DrillPanel(
                             modifier =
                                 Modifier
                                     .widthIn(min = 68.dp)
-                                    .height(46.dp),
+                                    .height(46.dp)
                         ) {
                             Text(text = "删 $d", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
@@ -518,12 +518,12 @@ private fun DrillPanel(
                 Text(
                     text = "选择要填入第 ${selected / 9 + 1} 行第 ${selected % 9 + 1} 列的数字：",
                     style = MaterialTheme.typography.labelMedium,
-                    color = colors.inkSecondary,
+                    color = colors.inkSecondary
                 )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     for (d in 1..9) {
                         Box(
@@ -535,13 +535,13 @@ private fun DrillPanel(
                                     .background(colors.bgSurface)
                                     .border(1.dp, colors.borderSubtle, RoundedCornerShape(10.dp))
                                     .clickable { onSubmitAction(selected, d) },
-                            contentAlignment = Alignment.Center,
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = d.toString(),
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = colors.inkUser,
+                                color = colors.inkUser
                             )
                         }
                     }

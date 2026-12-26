@@ -71,7 +71,7 @@ fun RecordsScreen(
     onNavigateBack: () -> Unit,
     onOpenAcademy: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: RecordsViewModel = hiltViewModel(),
+    viewModel: RecordsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = LocalPaperInkColors.current
@@ -83,7 +83,7 @@ fun RecordsScreen(
                 .fillMaxSize()
                 .background(colors.bgCanvas)
                 .safeDrawingPadding(),
-        contentAlignment = Alignment.TopCenter,
+        contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier =
@@ -92,26 +92,26 @@ fun RecordsScreen(
                     .widthIn(max = 720.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onNavigateBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "返回首页",
-                        tint = colors.inkPrimary,
+                        tint = colors.inkPrimary
                     )
                 }
                 Text(
                     text = "我的纪录",
                     style = MaterialTheme.typography.titleLarge,
-                    color = colors.inkPrimary,
+                    color = colors.inkPrimary
                 )
             }
 
@@ -122,7 +122,7 @@ fun RecordsScreen(
                         .fillMaxWidth()
                         .height(IntrinsicSize.Max)
                         .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MasteryRingCard(
                     label = "模式征服",
@@ -132,7 +132,7 @@ fun RecordsScreen(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
                 )
                 MasteryRingCard(
                     label = "技巧掌握",
@@ -143,7 +143,7 @@ fun RecordsScreen(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
                 )
             }
 
@@ -154,7 +154,7 @@ fun RecordsScreen(
                         .fillMaxWidth()
                         .height(IntrinsicSize.Max)
                         .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MetricTile(
                     label = "累计通关",
@@ -163,7 +163,7 @@ fun RecordsScreen(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
                 )
                 MetricTile(
                     label = "最快通关",
@@ -172,7 +172,7 @@ fun RecordsScreen(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
                 )
             }
 
@@ -186,12 +186,12 @@ fun RecordsScreen(
                         .background(colors.bgSurface)
                         .border(1.dp, colors.borderSubtle, RoundedCornerShape(16.dp))
                         .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("每日挑战足迹", style = MaterialTheme.typography.titleMedium, color = colors.inkPrimary)
@@ -207,7 +207,7 @@ fun RecordsScreen(
                                     }}"
                                 } ?: "近 28 天 · 点击印章查看日期",
                             style = MaterialTheme.typography.bodySmall,
-                            color = colors.inkSecondary,
+                            color = colors.inkSecondary
                         )
                     }
                     NineGridBadge(text = "${uiState.dailyCompletedInWindow} / 28 天", tone = BadgeTone.Gold)
@@ -218,7 +218,7 @@ fun RecordsScreen(
                     for (row in 0 until 4) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             for (col in 0 until 7) {
                                 val dateStr = uiState.last28Days[row * 7 + col]
@@ -242,14 +242,14 @@ fun RecordsScreen(
                                                         isToday -> colors.accentGold
                                                         else -> colors.borderSubtle
                                                     },
-                                                shape = cellShape,
+                                                shape = cellShape
                                             ).clickable { inspectedDate = dateStr },
-                                    contentAlignment = Alignment.Center,
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = dateStr.takeLast(2),
                                         style = MonoTabularStyle.copy(fontSize = 11.sp),
-                                        color = if (isDone) MaterialTheme.colorScheme.onSecondary else colors.inkMuted,
+                                        color = if (isDone) MaterialTheme.colorScheme.onSecondary else colors.inkMuted
                                     )
                                 }
                             }
@@ -268,7 +268,7 @@ fun RecordsScreen(
                         .background(colors.bgSurface)
                         .border(1.dp, colors.borderSubtle, RoundedCornerShape(16.dp))
                         .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text("五变体征服图鉴", style = MaterialTheme.typography.titleMedium, color = colors.inkPrimary)
 
@@ -281,18 +281,18 @@ fun RecordsScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             VariantArtwork(variant = meta.kind, size = 26.dp)
                             Text(
                                 text = meta.name,
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = colors.inkPrimary,
+                                color = colors.inkPrimary
                             )
                             Spacer(Modifier.weight(1f))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 for (d in VariantMetaCatalog.difficulties) {
                                     val done = (uiState.statsByKey[StatBucket.keyOf(meta.kind, d)]?.completedCount ?: 0) > 0
@@ -301,20 +301,20 @@ fun RecordsScreen(
                                             Modifier
                                                 .size(7.dp)
                                                 .clip(CircleShape)
-                                                .background(if (done) colors.accentJade else colors.gridThin),
+                                                .background(if (done) colors.accentJade else colors.gridThin)
                                     )
                                 }
                                 Text(
                                     text = "$conquered/4",
                                     style = MonoTabularStyle.copy(fontSize = 11.sp),
-                                    color = colors.inkMuted,
+                                    color = colors.inkMuted
                                 )
                             }
                         }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             for (diff in VariantMetaCatalog.difficulties) {
                                 val bucket = uiState.statsByKey[StatBucket.keyOf(meta.kind, diff)]
@@ -331,15 +331,15 @@ fun RecordsScreen(
                                             .border(
                                                 width = 0.75.dp,
                                                 color = if (done) colors.accentJade.copy(alpha = 0.35f) else colors.borderSubtle,
-                                                shape = tileShape,
+                                                shape = tileShape
                                             ).padding(horizontal = 4.dp, vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center,
+                                    verticalArrangement = Arrangement.Center
                                 ) {
                                     Text(
                                         text = VariantMetaCatalog.difficultyLabel(diff),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = colors.inkSecondary,
+                                        color = colors.inkSecondary
                                     )
                                     Spacer(modifier = Modifier.height(3.dp))
                                     Text(
@@ -347,15 +347,15 @@ fun RecordsScreen(
                                         style =
                                             MonoTabularStyle.copy(
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 12.sp,
+                                                fontSize = 12.sp
                                             ),
-                                        color = if (done) colors.accentJade else colors.inkMuted,
+                                        color = if (done) colors.accentJade else colors.inkMuted
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = if (done) "${bucket.completedCount} 局" else "未通关",
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                        color = colors.inkMuted,
+                                        color = colors.inkMuted
                                     )
                                 }
                             }
@@ -374,7 +374,7 @@ private fun MasteryRingCard(
     total: Int,
     ringColor: Color,
     modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null
 ) {
     val colors = LocalPaperInkColors.current
     // Defer state read into Canvas onDraw so the 500ms ring animation runs purely in Draw phase.
@@ -382,7 +382,7 @@ private fun MasteryRingCard(
         animateFloatAsState(
             targetValue = if (total > 0) (current.toFloat() / total).coerceIn(0f, 1f) else 0f,
             animationSpec = tween(durationMillis = 500),
-            label = "masteryRing",
+            label = "masteryRing"
         )
     val shape = RoundedCornerShape(16.dp)
 
@@ -395,7 +395,7 @@ private fun MasteryRingCard(
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Canvas(modifier = Modifier.size(48.dp)) {
             val stroke = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
@@ -404,14 +404,14 @@ private fun MasteryRingCard(
                 startAngle = 0f,
                 sweepAngle = 360f,
                 useCenter = false,
-                style = stroke,
+                style = stroke
             )
             drawArc(
                 color = ringColor,
                 startAngle = -90f,
                 sweepAngle = 360f * ratioState.value,
                 useCenter = false,
-                style = stroke,
+                style = stroke
             )
         }
 
@@ -423,16 +423,16 @@ private fun MasteryRingCard(
                         MaterialTheme.typography.titleLarge.copy(
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
-                            fontFeatureSettings = "tnum",
+                            fontFeatureSettings = "tnum"
                         ),
                     color = colors.inkPrimary,
-                    modifier = Modifier.alignByBaseline(),
+                    modifier = Modifier.alignByBaseline()
                 )
                 Text(
                     text = " / $total",
                     style = MonoTabularStyle.copy(fontSize = 12.sp),
                     color = colors.inkMuted,
-                    modifier = Modifier.alignByBaseline(),
+                    modifier = Modifier.alignByBaseline()
                 )
             }
             Text(label, style = MaterialTheme.typography.labelMedium, color = colors.inkSecondary)
@@ -445,7 +445,7 @@ private fun MetricTile(
     label: String,
     value: String,
     badgeText: String?,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val colors = LocalPaperInkColors.current
     val shape = RoundedCornerShape(16.dp)
@@ -457,7 +457,7 @@ private fun MetricTile(
                 .background(colors.bgSurface)
                 .border(1.dp, colors.borderSubtle, shape)
                 .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Reserve uniform header height whether or not a variant badge is displayed.
         Row(
@@ -466,7 +466,7 @@ private fun MetricTile(
                     .fillMaxWidth()
                     .heightIn(min = 22.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = colors.inkSecondary)
             if (badgeText != null) {
@@ -479,9 +479,9 @@ private fun MetricTile(
                 MaterialTheme.typography.headlineSmall.copy(
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
-                    fontFeatureSettings = "tnum",
+                    fontFeatureSettings = "tnum"
                 ),
-            color = colors.inkPrimary,
+            color = colors.inkPrimary
         )
     }
 }

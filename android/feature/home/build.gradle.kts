@@ -10,15 +10,14 @@ android {
 
 dependencies {
     implementation(projects.core.model)
-    implementation(projects.core.engine)
     implementation(projects.core.data)
     implementation(projects.core.ui)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
+    testImplementation(projects.core.testing)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.turbine)
     testImplementation(libs.androidx.datastore.preferences)
 }

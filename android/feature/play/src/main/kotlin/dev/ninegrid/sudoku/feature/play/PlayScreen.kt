@@ -74,7 +74,7 @@ fun PlayScreen(
     launchIntent: PlayLaunchIntent,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: PlayViewModel = hiltViewModel(),
+    viewModel: PlayViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = LocalPaperInkColors.current
@@ -139,13 +139,13 @@ fun PlayScreen(
     Scaffold(
         modifier = modifier,
         containerColor = colors.bgCanvas,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(innerPadding)
         ) {
             PlayTopBar(
                 variant = displayedVariant,
@@ -161,7 +161,7 @@ fun PlayScreen(
                 },
                 onOpenInfoSheet = { showInfoSheet = true },
                 onTogglePause = viewModel::onTogglePause,
-                onToggleBookmark = viewModel::onToggleBookmark,
+                onToggleBookmark = viewModel::onToggleBookmark
             )
 
             when {
@@ -169,13 +169,13 @@ fun PlayScreen(
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             CircularProgressIndicator(color = colors.accentPrimary)
                             Text(
                                 text = "正在推演唯一解盘面…",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = colors.inkSecondary,
+                                color = colors.inkSecondary
                             )
                         }
                     }
@@ -186,12 +186,12 @@ fun PlayScreen(
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.padding(24.dp),
+                            modifier = Modifier.padding(24.dp)
                         ) {
                             Text(
                                 text = uiState.errorMessage ?: "加载失败",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = colors.accentCrimson,
+                                color = colors.accentCrimson
                             )
                             Button(onClick = viewModel::onRetryLoad) {
                                 Text("重新生成")
@@ -205,7 +205,7 @@ fun PlayScreen(
                         modifier =
                             Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         val isWide = maxWidth >= 600.dp
 
@@ -213,7 +213,7 @@ fun PlayScreen(
                             Row(
                                 modifier = Modifier.fillMaxSize(),
                                 horizontalArrangement = Arrangement.spacedBy(20.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 PlayBoardSection(
                                     puzzle = puzzle,
@@ -230,7 +230,7 @@ fun PlayScreen(
                                     modifier =
                                         Modifier
                                             .weight(1f)
-                                            .widthIn(max = 480.dp),
+                                            .widthIn(max = 480.dp)
                                 )
                                 PlayControlsSection(
                                     values = uiState.game.values,
@@ -257,14 +257,14 @@ fun PlayScreen(
                                         Modifier
                                             .weight(1f)
                                             .fillMaxHeight()
-                                            .padding(vertical = 8.dp),
+                                            .padding(vertical = 8.dp)
                                 )
                             }
                         } else {
                             // Keep board and controls grouped as one cohesive unit with balanced breathing room
                             Column(
                                 modifier = Modifier.fillMaxSize(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Spacer(modifier = Modifier.weight(0.45f))
 
@@ -283,7 +283,7 @@ fun PlayScreen(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .widthIn(max = 460.dp),
+                                            .widthIn(max = 460.dp)
                                 )
 
                                 Spacer(modifier = Modifier.height(22.dp))
@@ -312,7 +312,7 @@ fun PlayScreen(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .padding(bottom = 8.dp),
+                                            .padding(bottom = 8.dp)
                                 )
 
                                 Spacer(modifier = Modifier.weight(0.55f))
@@ -339,7 +339,7 @@ fun PlayScreen(
                 showInfoSheet = false
             },
             onNewGame = viewModel::onConfirmNewGame,
-            onDismiss = { showInfoSheet = false },
+            onDismiss = { showInfoSheet = false }
         )
     }
 
@@ -359,7 +359,7 @@ fun PlayScreen(
                 viewModel.onDismissVictorySheet()
                 onNavigateBack()
             },
-            onDismiss = viewModel::onDismissVictorySheet,
+            onDismiss = viewModel::onDismissVictorySheet
         )
     }
 }
@@ -381,7 +381,7 @@ private fun PlayBoardSection(
     paused: Boolean,
     onSelectCell: (Int) -> Unit,
     onTogglePause: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val colors = LocalPaperInkColors.current
 
@@ -399,7 +399,7 @@ private fun PlayBoardSection(
             wrongHintCells = wrongHintCells,
             overlay = hintOverlay,
             obscureDigits = paused,
-            onSelectCell = onSelectCell,
+            onSelectCell = onSelectCell
         )
 
         if (paused) {
@@ -411,22 +411,22 @@ private fun PlayBoardSection(
                         .background(colors.bgSurface.copy(alpha = 0.92f))
                         .border(1.dp, colors.borderSubtle, RoundedCornerShape(8.dp))
                         .clickable(onClick = onTogglePause),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = "继续对局",
                         tint = colors.accentPrimary,
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(44.dp)
                     )
                     Text(
                         text = "已暂停 · 点击继续",
                         style = MaterialTheme.typography.titleMedium,
-                        color = colors.inkPrimary,
+                        color = colors.inkPrimary
                     )
                 }
             }
@@ -460,16 +460,16 @@ private fun PlayControlsSection(
     onRequestHint: () -> Unit,
     onInputDigit: (Int) -> Unit,
     onLongPressDigit: (Int) -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         HintBar(
             hint = if (paused) null else activeHint,
             onApply = onApplyHint,
-            onDismiss = onDismissHint,
+            onDismiss = onDismissHint
         )
 
         PlayActionRow(
@@ -484,7 +484,7 @@ private fun PlayControlsSection(
             onErase = onErase,
             onToggleNotes = onToggleNotes,
             onToggleAllNotes = onToggleAllNotes,
-            onRequestHint = onRequestHint,
+            onRequestHint = onRequestHint
         )
 
         PlayNumpad(
@@ -494,7 +494,7 @@ private fun PlayControlsSection(
             digitLockEnabled = digitLockEnabled,
             enabled = canEdit,
             onDigitTap = onInputDigit,
-            onDigitLongPress = onLongPressDigit,
+            onDigitLongPress = onLongPressDigit
         )
     }
 }

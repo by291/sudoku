@@ -58,7 +58,7 @@ fun GameInfoBottomSheet(
     onCopySeed: () -> Unit,
     onShareSeed: () -> Unit,
     onNewGame: () -> Unit,
-    onDismiss: () -> Unit,
+    onDismiss: () -> Unit
 ) {
     val colors = LocalPaperInkColors.current
     val meta = VariantMetaCatalog.meta(puzzle.variant)
@@ -66,7 +66,7 @@ fun GameInfoBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = colors.bgSurface,
+        containerColor = colors.bgSurface
     ) {
         Column(
             modifier =
@@ -74,26 +74,26 @@ fun GameInfoBottomSheet(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 VariantArtwork(variant = puzzle.variant, size = 38.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = meta.name,
                             style = MaterialTheme.typography.titleLarge,
-                            color = colors.inkPrimary,
+                            color = colors.inkPrimary
                         )
                         NineGridBadge(
                             text = VariantMetaCatalog.difficultyLabel(puzzle.difficulty),
-                            tone = BadgeTone.Primary,
+                            tone = BadgeTone.Primary
                         )
                         if (isDaily) {
                             NineGridBadge(text = "每日挑战", tone = BadgeTone.Gold)
@@ -102,7 +102,7 @@ fun GameInfoBottomSheet(
                     Text(
                         text = "种子 #${puzzle.seed} · 难度评分 ${puzzle.report.score}",
                         style = MonoTabularStyle,
-                        color = colors.inkSecondary,
+                        color = colors.inkSecondary
                     )
                 }
             }
@@ -110,7 +110,7 @@ fun GameInfoBottomSheet(
             Text(
                 text = meta.fullRule,
                 style = MaterialTheme.typography.bodyMedium,
-                color = colors.inkSecondary,
+                color = colors.inkSecondary
             )
 
             Row(
@@ -120,24 +120,24 @@ fun GameInfoBottomSheet(
                         .clip(RoundedCornerShape(12.dp))
                         .background(colors.bgSurfaceAlt)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("本局失误：$mistakes", style = MaterialTheme.typography.bodySmall, color = colors.inkPrimary)
                 Text("逻辑提示：$hintsUsed", style = MaterialTheme.typography.bodySmall, color = colors.inkPrimary)
                 Text(
                     text = "逻辑层级 L${puzzle.report.maxLogicTier}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.inkPrimary,
+                    color = colors.inkPrimary
                 )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedButton(
                     onClick = onCopySeed,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.size(6.dp))
@@ -146,7 +146,7 @@ fun GameInfoBottomSheet(
 
                 OutlinedButton(
                     onClick = onShareSeed,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.size(6.dp))
@@ -165,8 +165,8 @@ fun GameInfoBottomSheet(
                 colors =
                     ButtonDefaults.filledTonalButtonColors(
                         containerColor = colors.accentCrimsonSoft,
-                        contentColor = colors.accentCrimson,
-                    ),
+                        contentColor = colors.accentCrimson
+                    )
             ) {
                 Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.size(6.dp))
@@ -194,14 +194,14 @@ fun VictoryBottomSheet(
     onShareSeed: () -> Unit,
     onPlayAnother: () -> Unit,
     onBackHome: () -> Unit,
-    onDismiss: () -> Unit,
+    onDismiss: () -> Unit
 ) {
     val colors = LocalPaperInkColors.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = colors.bgSurface,
+        containerColor = colors.bgSurface
     ) {
         Column(
             modifier =
@@ -210,19 +210,19 @@ fun VictoryBottomSheet(
                     .padding(horizontal = 22.dp)
                     .padding(bottom = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Icon(
                 imageVector = Icons.Rounded.EmojiEvents,
                 contentDescription = null,
                 tint = colors.accentGold,
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(44.dp)
             )
 
             Text(
                 text = if (isDaily) "今日挑战完成！" else "解谜通关！",
                 style = MaterialTheme.typography.headlineSmall,
-                color = colors.inkPrimary,
+                color = colors.inkPrimary
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -239,7 +239,7 @@ fun VictoryBottomSheet(
                         .background(colors.bgSurfaceAlt)
                         .border(1.dp, colors.borderSubtle, RoundedCornerShape(14.dp))
                         .padding(vertical = 14.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 VictoryStat("用时", DailySeed.formatClock(elapsedSeconds))
                 VictoryStat("失误", mistakes.toString())
@@ -248,17 +248,17 @@ fun VictoryBottomSheet(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
                     onClick = onToggleBookmark,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarBorder,
                         contentDescription = null,
                         tint = if (isBookmarked) colors.accentGold else colors.inkSecondary,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.size(4.dp))
                     Text(if (isBookmarked) "已收藏" else "收藏")
@@ -266,7 +266,7 @@ fun VictoryBottomSheet(
 
                 OutlinedButton(
                     onClick = onCopySeed,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.size(4.dp))
@@ -275,7 +275,7 @@ fun VictoryBottomSheet(
 
                 OutlinedButton(
                     onClick = onShareSeed,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.size(4.dp))
@@ -285,18 +285,18 @@ fun VictoryBottomSheet(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedButton(
                     onClick = onBackHome,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text("返回大厅")
                 }
 
                 Button(
                     onClick = onPlayAnother,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text("再来一局")
                 }
@@ -308,14 +308,14 @@ fun VictoryBottomSheet(
 @Composable
 private fun VictoryStat(
     label: String,
-    value: String,
+    value: String
 ) {
     val colors = LocalPaperInkColors.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
             style = MaterialTheme.typography.titleLarge.merge(MonoTabularStyle),
-            color = colors.inkPrimary,
+            color = colors.inkPrimary
         )
         Spacer(Modifier.height(2.dp))
         Text(text = label, style = MaterialTheme.typography.labelSmall, color = colors.inkMuted)

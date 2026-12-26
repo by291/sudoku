@@ -55,11 +55,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.ninegrid.sudoku.core.model.BoardGeometry
 import dev.ninegrid.sudoku.core.model.DailySeed
 import dev.ninegrid.sudoku.core.model.Difficulty
 import dev.ninegrid.sudoku.core.model.PlayLaunchIntent
-import dev.ninegrid.sudoku.core.model.SavedSession
+import dev.ninegrid.sudoku.core.model.SavedSessionSummary
+import dev.ninegrid.sudoku.core.model.SeedValidationResult
 import dev.ninegrid.sudoku.core.model.StatBucket
 import dev.ninegrid.sudoku.core.model.VariantKind
 import dev.ninegrid.sudoku.core.model.VariantMetaCatalog
@@ -67,7 +67,6 @@ import dev.ninegrid.sudoku.core.ui.components.SeedShareHelper
 import dev.ninegrid.sudoku.core.ui.components.VariantArtwork
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 import dev.ninegrid.sudoku.core.ui.theme.MonoTabularStyle
-import dev.ninegrid.sudoku.feature.home.SeedValidationResult
 
 /**
  * All-in-one Mode & Difficulty Bottom Sheet opened from the Home screen's primary CTA.
@@ -79,12 +78,12 @@ import dev.ninegrid.sudoku.feature.home.SeedValidationResult
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LaunchConfigBottomSheet(
-    sessionsByVariant: Map<VariantKind, SavedSession>,
+    sessionsByVariant: Map<VariantKind, SavedSessionSummary>,
     statsByKey: Map<String, StatBucket>,
     validateCustomSeed: (String) -> SeedValidationResult,
     onLaunch: (PlayLaunchIntent) -> Unit,
     onDismiss: () -> Unit,
-    initialVariant: VariantKind = VariantKind.Classic,
+    initialVariant: VariantKind = VariantKind.Classic
 ) {
     val colors = LocalPaperInkColors.current
     val context = LocalContext.current
@@ -95,7 +94,7 @@ fun LaunchConfigBottomSheet(
     val meta = VariantMetaCatalog.meta(selectedVariant)
 
     var selectedDifficulty by remember(selectedVariant) {
-        mutableStateOf(savedSession?.puzzle?.difficulty ?: Difficulty.Medium)
+        mutableStateOf(savedSession?.difficulty ?: Difficulty.Medium)
     }
     var showSeedInput by remember { mutableStateOf(false) }
     var seedDraft by remember { mutableStateOf("") }
@@ -114,8 +113,8 @@ fun LaunchConfigBottomSheet(
                     difficulty = selectedDifficulty,
                     seed = checked.seed,
                     isDaily = false,
-                    resumeSaved = false,
-                ),
+                    resumeSaved = false
+                )
             )
         }
     }
@@ -123,7 +122,7 @@ fun LaunchConfigBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.bgSurface,
+        containerColor = colors.bgSurface
     ) {
         Column(
             modifier =
@@ -131,7 +130,7 @@ fun LaunchConfigBottomSheet(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // 5-variant horizontal pill strip with subtle dot when a saved game exists
             Row(
@@ -139,7 +138,7 @@ fun LaunchConfigBottomSheet(
                     Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 for (item in VariantMetaCatalog.variants) {
                     val isSelected = item.kind == selectedVariant
@@ -154,16 +153,16 @@ fun LaunchConfigBottomSheet(
                                 .border(
                                     width = 1.dp,
                                     color = if (isSelected) colors.inkPrimary else colors.borderSubtle,
-                                    shape = chipShape,
+                                    shape = chipShape
                                 ).clickable { selectedVariant = item.kind }
                                 .padding(horizontal = 13.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = item.shortName,
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (isSelected) colors.bgBoard else colors.inkPrimary,
+                            color = if (isSelected) colors.bgBoard else colors.inkPrimary
                         )
                         if (hasSaved) {
                             Box(
@@ -171,7 +170,7 @@ fun LaunchConfigBottomSheet(
                                     Modifier
                                         .size(6.dp)
                                         .clip(CircleShape)
-                                        .background(if (isSelected) colors.accentGold else colors.accentPrimary),
+                                        .background(if (isSelected) colors.accentGold else colors.accentPrimary)
                             )
                         }
                     }
@@ -181,7 +180,7 @@ fun LaunchConfigBottomSheet(
             // Active variant header & concise rule description
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 VariantArtwork(variant = selectedVariant, size = 40.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -192,25 +191,28 @@ fun LaunchConfigBottomSheet(
 
             // Optional resume shortcut if this variant already has an unfinished board
             if (savedSession != null) {
-                val pct = BoardGeometry.computeProgressPct(savedSession.puzzle.givens, savedSession.values)
                 FilledTonalButton(
                     onClick = {
                         onDismiss()
                         onLaunch(
                             PlayLaunchIntent(
-                                variant = savedSession.puzzle.variant,
-                                difficulty = savedSession.puzzle.difficulty,
-                                resumeSaved = true,
-                            ),
+                                variant = savedSession.variant,
+                                difficulty = savedSession.difficulty,
+                                resumeSaved = true
+                            )
                         )
                     },
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
                     Text(
-                        text = "继续${meta.shortName}进度 · ${VariantMetaCatalog.difficultyLabel(savedSession.puzzle.difficulty)} · $pct% · ${DailySeed.formatClock(savedSession.elapsedSeconds)}",
+                        text =
+                            "继续${meta.shortName}进度 · " +
+                                "${VariantMetaCatalog.difficultyLabel(savedSession.difficulty)} · " +
+                                "${savedSession.progressPct}% · " +
+                                DailySeed.formatClock(savedSession.elapsedSeconds)
                     )
                 }
             }
@@ -220,12 +222,12 @@ fun LaunchConfigBottomSheet(
                 Text(
                     text = "选择难度",
                     style = MaterialTheme.typography.labelLarge,
-                    color = colors.inkSecondary,
+                    color = colors.inkSecondary
                 )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     for (diff in VariantMetaCatalog.difficulties) {
                         val bucket = statsByKey[StatBucket.keyOf(selectedVariant, diff)]
@@ -241,21 +243,21 @@ fun LaunchConfigBottomSheet(
                                     .border(
                                         width = if (selected) 1.5.dp else 1.dp,
                                         color = if (selected) colors.accentPrimary else colors.borderSubtle,
-                                        shape = shape,
+                                        shape = shape
                                     ).clickable { selectedDifficulty = diff }
                                     .padding(vertical = 10.dp, horizontal = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
                                 text = VariantMetaCatalog.difficultyLabel(diff),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = if (selected) colors.accentPrimary else colors.inkPrimary,
+                                color = if (selected) colors.accentPrimary else colors.inkPrimary
                             )
                             Text(
                                 text = bucket?.bestSeconds?.let { DailySeed.formatClock(it) } ?: "未通关",
                                 style = MonoTabularStyle.copy(fontSize = MaterialTheme.typography.labelSmall.fontSize),
-                                color = if (bucket?.bestSeconds != null) colors.accentJade else colors.inkMuted,
+                                color = if (bucket?.bestSeconds != null) colors.accentJade else colors.inkMuted
                             )
                         }
                     }
@@ -267,7 +269,7 @@ fun LaunchConfigBottomSheet(
                 Crossfade(
                     targetState = showSeedInput,
                     animationSpec = tween(durationMillis = 160),
-                    label = "SeedInputSlot",
+                    label = "SeedInputSlot"
                 ) { editing ->
                     val slotShape = RoundedCornerShape(12.dp)
 
@@ -283,29 +285,29 @@ fun LaunchConfigBottomSheet(
                                     .clickable { showSeedInput = true }
                                     .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Tag,
                                     contentDescription = null,
                                     tint = colors.inkMuted,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = "指定种子（可选）",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = colors.inkSecondary,
+                                    color = colors.inkSecondary
                                 )
                             }
 
                             Text(
                                 text = "输入或粘贴",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = colors.inkMuted,
+                                color = colors.inkMuted
                             )
                         }
                     } else {
@@ -324,27 +326,27 @@ fun LaunchConfigBottomSheet(
                                     .border(
                                         width = 1.25.dp,
                                         color = if (seedError != null) colors.accentCrimson else colors.accentPrimary,
-                                        shape = slotShape,
+                                        shape = slotShape
                                     ).padding(start = 12.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Tag,
                                 contentDescription = null,
                                 tint = if (seedError != null) colors.accentCrimson else colors.accentPrimary,
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(16.dp)
                             )
 
                             Box(
                                 modifier = Modifier.weight(1f),
-                                contentAlignment = Alignment.CenterStart,
+                                contentAlignment = Alignment.CenterStart
                             ) {
                                 if (seedDraft.isEmpty()) {
                                     Text(
                                         text = "留空随机，或输入/粘贴种子",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = colors.inkMuted,
+                                        color = colors.inkMuted
                                     )
                                 }
                                 BasicTextField(
@@ -357,19 +359,19 @@ fun LaunchConfigBottomSheet(
                                     textStyle =
                                         MonoTabularStyle.copy(
                                             fontSize = 14.sp,
-                                            color = colors.inkPrimary,
+                                            color = colors.inkPrimary
                                         ),
                                     cursorBrush = SolidColor(colors.accentPrimary),
                                     keyboardOptions =
                                         KeyboardOptions(
                                             keyboardType = KeyboardType.Text,
-                                            imeAction = ImeAction.Go,
+                                            imeAction = ImeAction.Go
                                         ),
                                     keyboardActions = KeyboardActions(onGo = { submitLaunch() }),
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .focusRequester(focusRequester),
+                                            .focusRequester(focusRequester)
                                 )
                             }
 
@@ -383,13 +385,13 @@ fun LaunchConfigBottomSheet(
                                         seedError = "剪贴板中未找到有效种子"
                                     }
                                 },
-                                modifier = Modifier.size(36.dp),
+                                modifier = Modifier.size(36.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.ContentPaste,
                                     contentDescription = "粘贴剪贴板种子",
                                     tint = colors.accentPrimary,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
 
@@ -399,13 +401,13 @@ fun LaunchConfigBottomSheet(
                                     seedError = null
                                     showSeedInput = false
                                 },
-                                modifier = Modifier.size(36.dp),
+                                modifier = Modifier.size(36.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = "收起种子输入",
                                     tint = colors.inkMuted,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
@@ -417,7 +419,7 @@ fun LaunchConfigBottomSheet(
                         text = seedError ?: "",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.accentCrimson,
-                        modifier = Modifier.padding(horizontal = 4.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
             }
@@ -429,26 +431,26 @@ fun LaunchConfigBottomSheet(
                 colors =
                     ButtonDefaults.buttonColors(
                         containerColor = colors.inkPrimary,
-                        contentColor = colors.bgBoard,
+                        contentColor = colors.bgBoard
                     ),
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
+                        .height(52.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = if (seedDraft.isBlank()) "开始新局" else "按指定种子开局",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }

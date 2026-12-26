@@ -16,115 +16,114 @@ object GameReducer {
 
     fun reduce(
         state: GameState,
-        action: GameAction,
-    ): GameState =
-        when (action) {
-            is GameAction.LoadPuzzle -> {
-                val firstEmpty =
-                    action.puzzle.givens
-                        .indexOfFirst { it == 0 }
-                        .let { if (it >= 0) it else 0 }
-                GameState(
-                    puzzle = action.puzzle,
-                    values = action.puzzle.givens.toList(),
-                    notes = List(81) { 0 },
-                    selectedCell = firstEmpty,
-                    status = GameStatus.Playing,
-                    isDaily = action.isDaily,
-                )
-            }
+        action: GameAction
+    ): GameState = when (action) {
+        is GameAction.LoadPuzzle -> {
+            val firstEmpty =
+                action.puzzle.givens
+                    .indexOfFirst { it == 0 }
+                    .let { if (it >= 0) it else 0 }
+            GameState(
+                puzzle = action.puzzle,
+                values = action.puzzle.givens.toList(),
+                notes = List(81) { 0 },
+                selectedCell = firstEmpty,
+                status = GameStatus.Playing,
+                isDaily = action.isDaily
+            )
+        }
 
-            is GameAction.RestoreSession -> {
-                val firstEmpty = action.values.indexOfFirst { it == 0 }.let { if (it >= 0) it else 0 }
-                val solved = isSolved(action.puzzle, action.values)
-                GameState(
-                    puzzle = action.puzzle,
-                    values = action.values.toList(),
-                    notes = action.notes.toList(),
-                    selectedCell = firstEmpty,
-                    elapsedSeconds = action.elapsedSeconds.coerceAtLeast(0),
-                    mistakes = action.mistakes.coerceAtLeast(0),
-                    hintsUsed = action.hintsUsed.coerceAtLeast(0),
-                    status = if (solved) GameStatus.Won else GameStatus.Playing,
-                    isDaily = action.isDaily,
-                )
-            }
+        is GameAction.RestoreSession -> {
+            val firstEmpty = action.values.indexOfFirst { it == 0 }.let { if (it >= 0) it else 0 }
+            val solved = isSolved(action.puzzle, action.values)
+            GameState(
+                puzzle = action.puzzle,
+                values = action.values.toList(),
+                notes = action.notes.toList(),
+                selectedCell = firstEmpty,
+                elapsedSeconds = action.elapsedSeconds.coerceAtLeast(0),
+                mistakes = action.mistakes.coerceAtLeast(0),
+                hintsUsed = action.hintsUsed.coerceAtLeast(0),
+                status = if (solved) GameStatus.Won else GameStatus.Playing,
+                isDaily = action.isDaily
+            )
+        }
 
-            is GameAction.SelectCell -> {
-                state.copy(selectedCell = action.cell)
-            }
+        is GameAction.SelectCell -> {
+            state.copy(selectedCell = action.cell)
+        }
 
-            is GameAction.ToggleNotesMode -> {
-                state.copy(notesMode = !state.notesMode)
-            }
+        is GameAction.ToggleNotesMode -> {
+            state.copy(notesMode = !state.notesMode)
+        }
 
-            is GameAction.ToggleDigitLock -> {
-                val next = if (action.digit == null || state.lockedDigit == action.digit) null else action.digit
-                state.copy(lockedDigit = next)
-            }
+        is GameAction.ToggleDigitLock -> {
+            val next = if (action.digit == null || state.lockedDigit == action.digit) null else action.digit
+            state.copy(lockedDigit = next)
+        }
 
-            is GameAction.TapCellWithLock -> {
-                val locked = state.lockedDigit
-                val selectedState = state.copy(selectedCell = action.cell)
-                if (locked == null || state.status != GameStatus.Playing || state.paused) {
-                    selectedState
-                } else {
-                    applyInputDigit(selectedState, digit = locked, asNoteOverride = null)
-                }
-            }
-
-            is GameAction.InputDigit -> {
-                applyInputDigit(state, digit = action.digit, asNoteOverride = action.asNote)
-            }
-
-            GameAction.EraseCell -> {
-                applyErase(state)
-            }
-
-            GameAction.ToggleAllNotes -> {
-                applyToggleAllNotes(state)
-            }
-
-            GameAction.Undo -> {
-                applyUndo(state)
-            }
-
-            GameAction.Redo -> {
-                applyRedo(state)
-            }
-
-            is GameAction.SetHint -> {
-                state.copy(
-                    hintsUsed = state.hintsUsed + 1,
-                    activeHint = action.detail,
-                )
-            }
-
-            GameAction.ApplyHint -> {
-                applyActiveHint(state)
-            }
-
-            GameAction.ClearHint -> {
-                state.copy(activeHint = null)
-            }
-
-            GameAction.Tick -> {
-                if (state.status != GameStatus.Playing || state.paused) {
-                    state
-                } else {
-                    state.copy(elapsedSeconds = state.elapsedSeconds + 1)
-                }
-            }
-
-            is GameAction.SetPaused -> {
-                state.copy(paused = action.paused)
+        is GameAction.TapCellWithLock -> {
+            val locked = state.lockedDigit
+            val selectedState = state.copy(selectedCell = action.cell)
+            if (locked == null || state.status != GameStatus.Playing || state.paused) {
+                selectedState
+            } else {
+                applyInputDigit(selectedState, digit = locked, asNoteOverride = null)
             }
         }
+
+        is GameAction.InputDigit -> {
+            applyInputDigit(state, digit = action.digit, asNoteOverride = action.asNote)
+        }
+
+        GameAction.EraseCell -> {
+            applyErase(state)
+        }
+
+        GameAction.ToggleAllNotes -> {
+            applyToggleAllNotes(state)
+        }
+
+        GameAction.Undo -> {
+            applyUndo(state)
+        }
+
+        GameAction.Redo -> {
+            applyRedo(state)
+        }
+
+        is GameAction.SetHint -> {
+            state.copy(
+                hintsUsed = state.hintsUsed + 1,
+                activeHint = action.detail
+            )
+        }
+
+        GameAction.ApplyHint -> {
+            applyActiveHint(state)
+        }
+
+        GameAction.ClearHint -> {
+            state.copy(activeHint = null)
+        }
+
+        GameAction.Tick -> {
+            if (state.status != GameStatus.Playing || state.paused) {
+                state
+            } else {
+                state.copy(elapsedSeconds = state.elapsedSeconds + 1)
+            }
+        }
+
+        is GameAction.SetPaused -> {
+            state.copy(paused = action.paused)
+        }
+    }
 
     private fun applyInputDigit(
         state: GameState,
         digit: Int,
-        asNoteOverride: Boolean?,
+        asNoteOverride: Boolean?
     ): GameState {
         val puzzle = state.puzzle ?: return state
         val cell = state.selectedCell ?: return state
@@ -141,7 +140,7 @@ object GameReducer {
             return state.copy(
                 notes = nextNotes,
                 history = pushHistory(state),
-                future = emptyList(),
+                future = emptyList()
             )
         }
 
@@ -153,7 +152,7 @@ object GameReducer {
                 values = nextValues,
                 history = pushHistory(state),
                 future = emptyList(),
-                activeHint = null,
+                activeHint = null
             )
         }
 
@@ -169,7 +168,7 @@ object GameReducer {
             mistakes = if (isWrong) state.mistakes + 1 else state.mistakes,
             status = if (won) GameStatus.Won else GameStatus.Playing,
             lockedDigit = if (won) null else state.lockedDigit,
-            activeHint = null,
+            activeHint = null
         )
     }
 
@@ -188,7 +187,7 @@ object GameReducer {
             notes = nextNotes,
             history = pushHistory(state),
             future = emptyList(),
-            activeHint = null,
+            activeHint = null
         )
     }
 
@@ -213,7 +212,7 @@ object GameReducer {
         return state.copy(
             notes = nextNotes,
             history = pushHistory(state),
-            future = emptyList(),
+            future = emptyList()
         )
     }
 
@@ -229,7 +228,7 @@ object GameReducer {
             notes = prev.notes,
             history = state.history.dropLast(1),
             future = nextFuture,
-            activeHint = null,
+            activeHint = null
         )
     }
 
@@ -242,7 +241,7 @@ object GameReducer {
             notes = next.notes,
             history = pushHistory(state),
             future = state.future.drop(1),
-            activeHint = null,
+            activeHint = null
         )
     }
 
@@ -269,7 +268,7 @@ object GameReducer {
             future = emptyList(),
             status = if (won) GameStatus.Won else GameStatus.Playing,
             lockedDigit = if (won) null else state.lockedDigit,
-            activeHint = null,
+            activeHint = null
         )
     }
 
@@ -278,7 +277,7 @@ object GameReducer {
         values: List<Int>,
         notes: List<Int>,
         cell: Int,
-        digit: Int,
+        digit: Int
     ): Pair<List<Int>, List<Int>> {
         val nextValues = values.toMutableList()
         val nextNotes = notes.toMutableList()
@@ -307,7 +306,7 @@ object GameReducer {
 
     private fun isSolved(
         puzzle: Puzzle,
-        values: List<Int>,
+        values: List<Int>
     ): Boolean {
         for (i in 0 until 81) {
             if (values[i] != puzzle.solution[i]) return false

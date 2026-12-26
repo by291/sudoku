@@ -69,7 +69,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ninegrid.sudoku.core.model.ACADEMY_LESSON_COUNT
 import dev.ninegrid.sudoku.core.model.DailySeed
 import dev.ninegrid.sudoku.core.model.PlayLaunchIntent
-import dev.ninegrid.sudoku.core.model.SavedSession
+import dev.ninegrid.sudoku.core.model.SavedSessionSummary
+import dev.ninegrid.sudoku.core.model.SeedCodec
 import dev.ninegrid.sudoku.core.model.VariantKind
 import dev.ninegrid.sudoku.core.model.VariantMetaCatalog
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
@@ -96,7 +97,7 @@ fun HomeScreen(
     onOpenArchive: (initialTabIndex: Int) -> Unit,
     onOpenRecords: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: HomeViewModel = hiltViewModel(),
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = LocalPaperInkColors.current
@@ -108,20 +109,20 @@ fun HomeScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(colors.bgCanvas),
+                .background(colors.bgCanvas)
     ) {
         // Subtle radial-masked paper desk grid backdrop (zero offscreen GPU texture)
         DeskGridBackdrop(
             lineColor = colors.borderSubtle.copy(alpha = if (colors.isDark) 0.35f else 0.48f),
             fadeColor = colors.bgCanvas,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize()
         )
 
         BoxWithConstraints(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .safeDrawingPadding(),
+                    .safeDrawingPadding()
         ) {
             val viewportHeight = maxHeight
 
@@ -131,7 +132,7 @@ fun HomeScreen(
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState()),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 Column(
                     modifier =
@@ -141,13 +142,13 @@ fun HomeScreen(
                             .heightIn(min = viewportHeight)
                             .padding(horizontal = 28.dp)
                             .padding(top = 56.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.Center
                 ) {
                     // Editorial baseline wordmark (`NineGrid  九格`)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.Bottom,
+                        verticalAlignment = Alignment.Bottom
                     ) {
                         Text(
                             text = "NineGrid",
@@ -157,10 +158,10 @@ fun HomeScreen(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 38.sp,
                                     lineHeight = 40.sp,
-                                    letterSpacing = (-1.1).sp,
+                                    letterSpacing = (-1.1).sp
                                 ),
                             color = colors.inkPrimary,
-                            modifier = Modifier.alignByBaseline(),
+                            modifier = Modifier.alignByBaseline()
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
@@ -171,10 +172,10 @@ fun HomeScreen(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 21.sp,
                                     lineHeight = 24.sp,
-                                    letterSpacing = 4.sp,
+                                    letterSpacing = 4.sp
                                 ),
                             color = colors.inkSecondary,
-                            modifier = Modifier.alignByBaseline(),
+                            modifier = Modifier.alignByBaseline()
                         )
                     }
 
@@ -183,10 +184,10 @@ fun HomeScreen(
                     // Tactile tilted 9×9 paper hero board (state isolated inside HeroDecorativeBoard)
                     Box(
                         modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = Alignment.Center
                     ) {
                         HeroDecorativeBoard(
-                            modifier = Modifier.width(238.dp),
+                            modifier = Modifier.width(238.dp)
                         )
                     }
 
@@ -202,25 +203,25 @@ fun HomeScreen(
                                 onClick = {
                                     onLaunchPlay(
                                         PlayLaunchIntent(
-                                            variant = primary.puzzle.variant,
-                                            difficulty = primary.puzzle.difficulty,
-                                            seed = if (primary.isDaily) primary.puzzle.seed else null,
+                                            variant = primary.variant,
+                                            difficulty = primary.difficulty,
+                                            seed = if (primary.isDaily) primary.seed else null,
                                             isDaily = primary.isDaily,
-                                            resumeSaved = true,
-                                        ),
+                                            resumeSaved = true
+                                        )
                                     )
-                                },
+                                }
                             )
 
                             SecondaryPaperButton(
                                 title = "新游戏",
-                                onClick = { showLaunchSheet = true },
+                                onClick = { showLaunchSheet = true }
                             )
                         } else {
                             PrimaryInkButton(
                                 title = "开始游戏",
                                 subtitle = null,
-                                onClick = { showLaunchSheet = true },
+                                onClick = { showLaunchSheet = true }
                             )
                         }
                     }
@@ -238,7 +239,7 @@ fun HomeScreen(
                                         imageVector = Icons.Rounded.Check,
                                         contentDescription = "已完成",
                                         tint = colors.accentJade,
-                                        modifier = Modifier.size(14.dp),
+                                        modifier = Modifier.size(14.dp)
                                     )
                                 } else {
                                     Box(
@@ -246,7 +247,7 @@ fun HomeScreen(
                                             Modifier
                                                 .size(6.dp)
                                                 .clip(CircleShape)
-                                                .background(colors.accentGold),
+                                                .background(colors.accentGold)
                                     )
                                 }
                             },
@@ -274,9 +275,9 @@ fun HomeScreen(
                                     style =
                                         MonoTabularStyle.copy(
                                             fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
+                                            fontWeight = FontWeight.SemiBold
                                         ),
-                                    color = if (uiState.dailyCompleted) colors.accentJade else colors.accentGold,
+                                    color = if (uiState.dailyCompleted) colors.accentJade else colors.accentGold
                                 )
                             },
                             onClick = {
@@ -286,10 +287,10 @@ fun HomeScreen(
                                         difficulty = uiState.todayInfo.difficulty,
                                         seed = uiState.todayInfo.seed,
                                         isDaily = true,
-                                        resumeSaved = uiState.hasDailyInProgress,
-                                    ),
+                                        resumeSaved = uiState.hasDailyInProgress
+                                    )
                                 )
-                            },
+                            }
                         )
 
                         HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
@@ -306,10 +307,10 @@ fun HomeScreen(
                                 Text(
                                     text = academyMeta,
                                     style = MonoTabularStyle.copy(fontSize = 12.sp),
-                                    color = colors.inkMuted,
+                                    color = colors.inkMuted
                                 )
                             },
-                            onClick = onOpenAcademy,
+                            onClick = onOpenAcademy
                         )
 
                         HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
@@ -321,18 +322,18 @@ fun HomeScreen(
                                     Text(
                                         text = "${uiState.bookmarkCount} 收藏",
                                         style = MonoTabularStyle.copy(fontSize = 12.sp),
-                                        color = colors.inkMuted,
+                                        color = colors.inkMuted
                                     )
                                 } else {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                         contentDescription = null,
                                         tint = colors.inkMuted,
-                                        modifier = Modifier.size(16.dp),
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                             },
-                            onClick = { onOpenArchive(0) },
+                            onClick = { onOpenArchive(0) }
                         )
 
                         HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
@@ -344,10 +345,10 @@ fun HomeScreen(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                     contentDescription = null,
                                     tint = colors.inkMuted,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(16.dp)
                                 )
                             },
-                            onClick = onOpenRecords,
+                            onClick = onOpenRecords
                         )
                     }
                 }
@@ -359,12 +360,12 @@ fun HomeScreen(
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 6.dp, end = 12.dp),
+                        .padding(top = 6.dp, end = 12.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Settings,
                     contentDescription = "偏好设置",
-                    tint = colors.inkSecondary,
+                    tint = colors.inkSecondary
                 )
             }
         }
@@ -372,12 +373,12 @@ fun HomeScreen(
 
     if (showLaunchSheet) {
         LaunchConfigBottomSheet(
-            initialVariant = uiState.primarySession?.puzzle?.variant ?: VariantKind.Classic,
+            initialVariant = uiState.primarySession?.variant ?: VariantKind.Classic,
             sessionsByVariant = uiState.sessionsByVariant,
             statsByKey = uiState.statsByKey,
-            validateCustomSeed = viewModel::validateCustomSeed,
+            validateCustomSeed = SeedCodec::validateCustomSeedInput,
             onLaunch = onLaunchPlay,
-            onDismiss = { showLaunchSheet = false },
+            onDismiss = { showLaunchSheet = false }
         )
     }
 
@@ -389,19 +390,19 @@ fun HomeScreen(
             onKeepScreenOnChange = viewModel::setKeepScreenOn,
             onConflictHighlightChange = viewModel::setConflictHighlightEnabled,
             onDigitLockChange = viewModel::setDigitLockEnabled,
-            onDismiss = { showPreferences = false },
+            onDismiss = { showPreferences = false }
         )
     }
 }
 
 /** Formats the mono subtitle displayed beneath the `继续游戏` primary CTA. */
-private fun formatPrimarySessionSubtitle(session: SavedSession): String {
-    val variantName = VariantMetaCatalog.meta(session.puzzle.variant).name
+private fun formatPrimarySessionSubtitle(session: SavedSessionSummary): String {
+    val variantName = VariantMetaCatalog.meta(session.variant).name
     val clock = DailySeed.formatClock(session.elapsedSeconds)
     return if (session.isDaily) {
         "今日挑战 · $variantName · $clock"
     } else {
-        "$variantName · ${VariantMetaCatalog.difficultyLabel(session.puzzle.difficulty)} · $clock"
+        "$variantName · ${VariantMetaCatalog.difficultyLabel(session.difficulty)} · $clock"
     }
 }
 
@@ -415,7 +416,7 @@ private fun formatPrimarySessionSubtitle(session: SavedSession): String {
 private fun DeskGridBackdrop(
     lineColor: Color,
     fadeColor: Color,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     Spacer(
         modifier =
@@ -429,10 +430,10 @@ private fun DeskGridBackdrop(
                                 0.0f to Color.Transparent,
                                 0.55f to fadeColor.copy(alpha = 0.25f),
                                 0.85f to fadeColor.copy(alpha = 0.88f),
-                                1.0f to fadeColor,
+                                1.0f to fadeColor
                             ),
                         center = Offset(size.width * 0.5f, size.height * 0.42f),
-                        radius = size.minDimension * 0.85f,
+                        radius = size.minDimension * 0.85f
                     )
 
                 onDrawBehind {
@@ -450,7 +451,7 @@ private fun DeskGridBackdrop(
 
                     drawRect(brush = vignette)
                 }
-            },
+            }
     )
 }
 
@@ -462,7 +463,7 @@ private fun DeskGridBackdrop(
  */
 @Composable
 private fun HeroDecorativeBoard(
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val colors = LocalPaperInkColors.current
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
@@ -486,7 +487,7 @@ private fun HeroDecorativeBoard(
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Bold,
                             fontSize = digitSp,
-                            color = color,
+                            color = color
                         )
                     return Array(9) { idx -> textMeasurer.measure((idx + 1).toString(), style = style) }
                 }
@@ -494,7 +495,7 @@ private fun HeroDecorativeBoard(
                     primary = measureRow(colors.inkPrimary),
                     user = measureRow(colors.inkUser),
                     sameDigit = measureRow(colors.accentGold),
-                    selected = measureRow(colors.bgBoard),
+                    selected = measureRow(colors.bgBoard)
                 )
             }
         }
@@ -519,7 +520,7 @@ private fun HeroDecorativeBoard(
                     elevation = if (colors.isDark) 24.dp else 18.dp,
                     shape = boardShape,
                     ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.16f),
-                    spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.65f else 0.18f),
+                    spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.65f else 0.18f)
                 ).clip(boardShape)
                 .background(colors.bgBoard)
                 .border(2.dp, colors.gridThick, boardShape)
@@ -533,7 +534,7 @@ private fun HeroDecorativeBoard(
                             activeCell = r * 9 + c
                         }
                     }
-                },
+                }
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val cellSize = size.width / 9f
@@ -562,7 +563,7 @@ private fun HeroDecorativeBoard(
                     drawRect(
                         color = fillColor,
                         topLeft = Offset(c * cellSize, r * cellSize),
-                        size = Size(cellSize, cellSize),
+                        size = Size(cellSize, cellSize)
                     )
                 }
             }
@@ -602,8 +603,8 @@ private fun HeroDecorativeBoard(
                     topLeft =
                         Offset(
                             x = c * cellSize + (cellSize - measured.size.width) / 2f,
-                            y = r * cellSize + (cellSize - measured.size.height) / 2f,
-                        ),
+                            y = r * cellSize + (cellSize - measured.size.height) / 2f
+                        )
                 )
             }
         }
@@ -614,7 +615,7 @@ private class HeroBoardGlyphs(
     val primary: Array<TextLayoutResult>,
     val user: Array<TextLayoutResult>,
     val sameDigit: Array<TextLayoutResult>,
-    val selected: Array<TextLayoutResult>,
+    val selected: Array<TextLayoutResult>
 )
 
 /** Full-width high-contrast ink-black primary CTA matching Web `.btnPrimary`. */
@@ -622,7 +623,7 @@ private class HeroBoardGlyphs(
 private fun PrimaryInkButton(
     title: String,
     subtitle: String?,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     val colors = LocalPaperInkColors.current
     val shape = RoundedCornerShape(14.dp)
@@ -636,19 +637,19 @@ private fun PrimaryInkButton(
                 .clickable(onClick = onClick)
                 .padding(horizontal = 22.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = colors.bgBoard,
+                color = colors.bgBoard
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
                     style = MonoTabularStyle.copy(fontSize = 12.sp),
-                    color = colors.bgBoard.copy(alpha = 0.70f),
+                    color = colors.bgBoard.copy(alpha = 0.70f)
                 )
             }
         }
@@ -657,7 +658,7 @@ private fun PrimaryInkButton(
             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
             contentDescription = null,
             tint = colors.bgBoard,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(18.dp)
         )
     }
 }
@@ -666,7 +667,7 @@ private fun PrimaryInkButton(
 @Composable
 private fun SecondaryPaperButton(
     title: String,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     val colors = LocalPaperInkColors.current
     val shape = RoundedCornerShape(14.dp)
@@ -681,23 +682,23 @@ private fun SecondaryPaperButton(
                 .clickable(onClick = onClick)
                 .padding(horizontal = 22.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
             text = title,
             style =
                 MaterialTheme.typography.titleSmall.copy(
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 ),
-            color = colors.inkPrimary,
+            color = colors.inkPrimary
         )
 
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
             contentDescription = null,
             tint = colors.inkMuted,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(16.dp)
         )
     }
 }
@@ -709,7 +710,7 @@ private fun EditorialMenuRow(
     metaContent: @Composable () -> Unit,
     onClick: () -> Unit,
     enabled: Boolean = true,
-    labelTrailing: (@Composable () -> Unit)? = null,
+    labelTrailing: (@Composable () -> Unit)? = null
 ) {
     val colors = LocalPaperInkColors.current
 
@@ -721,20 +722,20 @@ private fun EditorialMenuRow(
                 .clickable(enabled = enabled, onClick = onClick)
                 .padding(horizontal = 4.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 text = label,
                 style =
                     MaterialTheme.typography.titleSmall.copy(
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     ),
-                color = colors.inkSecondary,
+                color = colors.inkSecondary
             )
             labelTrailing?.invoke()
         }

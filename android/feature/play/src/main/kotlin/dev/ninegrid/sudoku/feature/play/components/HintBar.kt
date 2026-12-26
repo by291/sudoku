@@ -42,7 +42,7 @@ fun HintBar(
     hint: HintKind?,
     onApply: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val colors = LocalPaperInkColors.current
 
@@ -50,7 +50,7 @@ fun HintBar(
         visible = hint != null,
         enter = fadeIn() + expandVertically(),
         exit = fadeOut() + shrinkVertically(),
-        modifier = modifier,
+        modifier = modifier
     ) {
         if (hint == null) return@AnimatedVisibility
 
@@ -84,7 +84,7 @@ fun HintBar(
                     .border(1.dp, border, shape)
                     .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
                 imageVector =
@@ -95,14 +95,14 @@ fun HintBar(
                     },
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(18.dp)
             )
 
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.inkPrimary,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
 
             if (canApply) {
@@ -111,9 +111,9 @@ fun HintBar(
                     colors =
                         ButtonDefaults.filledTonalButtonColors(
                             containerColor = colors.accentPrimary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
-                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                    contentPadding = ButtonDefaults.TextButtonContentPadding
                 ) {
                     Text("填入", style = MaterialTheme.typography.labelMedium)
                 }
@@ -121,13 +121,13 @@ fun HintBar(
 
             IconButton(
                 onClick = onDismiss,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(32.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "关闭提示",
                     tint = colors.inkMuted,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }
