@@ -60,37 +60,23 @@ class HomeViewModel @Inject constructor(
     private val todayDate: String = DailySeed.todayDateString()
     private val todayInfo: DailyChallengeInfo = DailySeed.dailyInfo(todayDate)
 
-    private val sessionSlice = combine(
-        sessionRepository.observePrimarySession(todayDate),
-        sessionRepository.observeByVariant(),
-        sessionRepository.observeTodayDailySession(todayDate),
-        recordsRepository.observeDailyCompletedDates(),
-    ) { primary, byVariant, dailySession, dailyDates ->
-        SessionSlice(
-            primary = primary,
-            byVariant = byVariant,
-            hasDailyInProgress = dailySession != null,
-            dailyElapsedSeconds = dailySession?.elapsedSeconds,
-            dailyCompleted = todayDate in dailyDates,
-        )
-    }
+    // Single coalesced session observation (1 Room query, decoded once off the Main thread).
+    private val sessionOverview = sessionRepository.observeSessionOverview(todayDate)
 
     private val archiveSlice = combine(
         recordsRepository.observeStats(),
         recordsRepository.observeBookmarks(),
-        recordsRepository.observeHistory(),
         academyProgressRepository.observeCompletedLessons(),
-    ) { stats, bookmarks, history, lessons ->
+    ) { stats, bookmarks, lessons ->
         ArchiveSummary(
             stats = stats,
             bookmarkCount = bookmarks.size,
-            historyCount = history.size,
             masteredLessonCount = lessons.size,
         )
     }
 
     val uiState: StateFlow<HomeUiState> = combine(
-        sessionSlice,
+        sessionOverview,
         archiveSlice,
         preferencesDataSource.preferencesFlow,
     ) { session, archive, prefs ->
@@ -103,15 +89,14 @@ class HomeViewModel @Inject constructor(
         HomeUiState(
             todayInfo = todayInfo,
             dailyCompleted = session.dailyCompleted,
-            hasDailyInProgress = !session.dailyCompleted && session.hasDailyInProgress,
-            dailySessionElapsedSeconds = if (!session.dailyCompleted) session.dailyElapsedSeconds else null,
-            primarySession = session.primary,
-            sessionsByVariant = session.byVariant,
+            hasDailyInProgress = !session.dailyCompleted && session.todayDailySession != null,
+            dailySessionElapsedSeconds = if (!session.dailyCompleted) session.todayDailySession?.elapsedSeconds else null,
+            primarySession = session.primarySession,
+            sessionsByVariant = session.sessionsByVariant,
             statsByKey = archive.stats,
             conqueredSlotCount = conquered,
             fastestSeconds = fastest,
             bookmarkCount = archive.bookmarkCount,
-            historyCount = archive.historyCount,
             masteredLessonCount = archive.masteredLessonCount,
             preferences = prefs,
         )
@@ -161,18 +146,9 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { preferencesDataSource.setDigitLockEnabled(enabled) }
     }
 
-    private data class SessionSlice(
-        val primary: SavedSession?,
-        val byVariant: Map<VariantKind, SavedSession>,
-        val hasDailyInProgress: Boolean,
-        val dailyElapsedSeconds: Int?,
-        val dailyCompleted: Boolean,
-    )
-
     private data class ArchiveSummary(
         val stats: Map<String, StatBucket>,
         val bookmarkCount: Int,
-        val historyCount: Int,
         val masteredLessonCount: Int,
     )
 }

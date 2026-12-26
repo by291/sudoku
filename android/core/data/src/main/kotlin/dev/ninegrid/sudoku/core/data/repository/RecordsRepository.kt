@@ -22,7 +22,9 @@ import dev.ninegrid.sudoku.core.model.VariantKind
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 /**
@@ -44,36 +46,48 @@ class RecordsRepository @Inject constructor(
 
     companion object {
         const val MAX_HISTORY_ENTRIES = 100
+
+        private val VARIANT_BY_NAME: Map<String, VariantKind> =
+            VariantKind.entries.associateBy { it.name }
+        private val DIFFICULTY_BY_NAME: Map<String, Difficulty> =
+            Difficulty.entries.associateBy { it.name }
+        private val OUTCOME_BY_NAME: Map<String, MatchOutcome> =
+            MatchOutcome.entries.associateBy { it.name }
     }
 
     /** Observes all aggregate 5×4 stat buckets keyed by `StatBucket.keyOf(variant, difficulty)`. */
     fun observeStats(): Flow<Map<String, StatBucket>> {
         return statBucketDao.observeAll().map { rows ->
-            rows.mapNotNull { row ->
-                val variant = VariantKind.entries.firstOrNull { it.name == row.variant } ?: return@mapNotNull null
-                val difficulty = Difficulty.entries.firstOrNull { it.name == row.difficulty } ?: return@mapNotNull null
-                row.key to StatBucket(
-                    variant = variant,
-                    difficulty = difficulty,
-                    completedCount = row.completedCount,
-                    bestSeconds = row.bestSeconds,
-                )
-            }.toMap()
-        }
+            buildMap(rows.size) {
+                for (row in rows) {
+                    val variant = VARIANT_BY_NAME[row.variant] ?: continue
+                    val difficulty = DIFFICULTY_BY_NAME[row.difficulty] ?: continue
+                    put(
+                        row.key,
+                        StatBucket(
+                            variant = variant,
+                            difficulty = difficulty,
+                            completedCount = row.completedCount,
+                            bestSeconds = row.bestSeconds,
+                        ),
+                    )
+                }
+            }
+        }.flowOn(Dispatchers.Default)
     }
 
-    /** Observes up to 100 most recent match records ordered newest-first. */
+    /** Observes up to 100 most recent match records ordered newest-first off the Main thread. */
     fun observeHistory(): Flow<List<MatchRecord>> {
         return matchRecordDao.observeAll().map { rows ->
             rows.mapNotNull { it.toModelOrNull() }
-        }
+        }.flowOn(Dispatchers.Default)
     }
 
-    /** Observes all curated bookmarks ordered newest-first. */
+    /** Observes all curated bookmarks ordered newest-first off the Main thread. */
     fun observeBookmarks(): Flow<List<BookmarkedPuzzle>> {
         return bookmarkDao.observeAll().map { rows ->
             rows.mapNotNull { it.toModelOrNull() }
-        }
+        }.flowOn(Dispatchers.Default)
     }
 
     /** Observes whether a specific `(variant, difficulty, seed)` puzzle is currently bookmarked. */
@@ -304,9 +318,9 @@ class RecordsRepository @Inject constructor(
     }
 
     private fun MatchRecordEntity.toModelOrNull(): MatchRecord? {
-        val v = VariantKind.entries.firstOrNull { it.name == variant } ?: return null
-        val d = Difficulty.entries.firstOrNull { it.name == difficulty } ?: return null
-        val out = MatchOutcome.entries.firstOrNull { it.name == outcome } ?: return null
+        val v = VARIANT_BY_NAME[variant] ?: return null
+        val d = DIFFICULTY_BY_NAME[difficulty] ?: return null
+        val out = OUTCOME_BY_NAME[outcome] ?: return null
 
         return MatchRecord(
             id = id,
@@ -325,8 +339,8 @@ class RecordsRepository @Inject constructor(
     }
 
     private fun BookmarkEntity.toModelOrNull(): BookmarkedPuzzle? {
-        val v = VariantKind.entries.firstOrNull { it.name == variant } ?: return null
-        val d = Difficulty.entries.firstOrNull { it.name == difficulty } ?: return null
+        val v = VARIANT_BY_NAME[variant] ?: return null
+        val d = DIFFICULTY_BY_NAME[difficulty] ?: return null
 
         return BookmarkedPuzzle(
             key = key,
