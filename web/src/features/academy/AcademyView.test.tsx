@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { APP_STORE_KEY, useAppStore } from '@/app/store';
+import { APP_STORE_KEY, useAppStore } from '@/stores';
 import { AcademyHubView } from './AcademyHubView';
 import { LessonDetailView } from './LessonDetailView';
 import { ACADEMY_LESSONS } from './data';
@@ -8,19 +8,12 @@ import { ACADEMY_LESSONS } from './data';
 describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered study)', () => {
   beforeEach(() => {
     localStorage.clear();
-    useAppStore.setState({ theme: 'light', completedLessons: [] });
+    useAppStore.getState().reset();
   });
 
   it('renders all 14 lessons across 4 tiers in the Hub and triggers lesson navigation', async () => {
     const onSelectLesson = vi.fn();
-    render(
-      <AcademyHubView
-        theme="light"
-        onToggleTheme={vi.fn()}
-        onBackHome={vi.fn()}
-        onSelectLesson={onSelectLesson}
-      />,
-    );
+    render(<AcademyHubView onBackHome={vi.fn()} onSelectLesson={onSelectLesson} />);
 
     // Flush Ark UI Tabs' initial Zag.js microtask state sync cleanly inside act.
     await act(async () => {});
@@ -30,7 +23,6 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     expect(screen.getByRole('heading', { name: '高手进阶' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '大师之路' })).toBeInTheDocument();
 
-    // Verify every single one of the 14 lesson cards renders a populated geometric motif icon.
     const motifs = document.querySelectorAll('.lesson-motif-svg g');
     expect(motifs.length).toBe(ACADEMY_LESSONS.length);
 
@@ -45,8 +37,6 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     render(
       <LessonDetailView
         lessonId={pointingLesson.id}
-        theme="light"
-        onToggleTheme={vi.fn()}
         onBackToHub={vi.fn()}
         onNavigateLesson={onNavigateLesson}
       />,

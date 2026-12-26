@@ -23,6 +23,7 @@
   background: transparent;
   color: var(--ink-secondary);
   text-align: left;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -35,17 +36,17 @@
     color 0.14s ease;
 }
 
-.modeNavItem:not(.modeNavItemActive):hover {
+.modeNavItem:not([data-state='checked']):hover {
   color: var(--ink-primary);
   background: var(--bg-surface-alt);
 }
 
-.modeNavItemActive {
+.modeNavItem[data-state='checked'] {
   background: var(--ink-primary);
   color: var(--bg-board);
 }
 
-.modeNavItemActive:hover {
+.modeNavItem[data-state='checked']:hover {
   background: color-mix(in srgb, var(--ink-primary) 82%, var(--bg-surface));
 }
 
@@ -57,7 +58,7 @@
   flex-shrink: 0;
 }
 
-.modeNavItemActive .savedDot {
+.modeNavItem[data-state='checked'] .savedDot {
   background: var(--accent-gold);
 }
 

@@ -1,1 +1,1 @@
-export { HomeView, type PlayLaunchIntent } from './HomeView';
+export { HomeView } from './HomeView';

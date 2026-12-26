@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { EngineClient } from '@/services/engine';
 import type { Puzzle } from '@/lib/types';
+import type { EngineClient } from '@/services/engine';
+import { APP_STORE_KEY, useAppStore, useRecordsStore, useSessionStore } from '@/stores';
 import { App } from './App';
-import { APP_STORE_KEY, useAppStore } from './store';
 
 const SAMPLE_PUZZLE: Puzzle = {
   variant: 'Classic',
@@ -24,10 +24,10 @@ const SAMPLE_PUZZLE: Puzzle = {
   report: {
     tier: 'Easy',
     score: 40,
-    max_logic_tier: 1,
-    requires_search: false,
+    maxLogicTier: 1,
+    requiresSearch: false,
     backtracks: 0,
-    search_nodes: 0,
+    searchNodes: 0,
   },
 };
 
@@ -35,7 +35,6 @@ function makeStubEngine(): EngineClient {
   return {
     generatePuzzle: vi.fn().mockResolvedValue(SAMPLE_PUZZLE),
     getHint: vi.fn(),
-    solvePuzzle: vi.fn(),
     prefetch: vi.fn(),
     cancelPendingGeneration: vi.fn(),
     dispose: vi.fn(),
@@ -45,7 +44,9 @@ function makeStubEngine(): EngineClient {
 describe('NineGrid App 7-screen product flow', () => {
   beforeEach(() => {
     localStorage.clear();
-    useAppStore.setState({ theme: 'light', completedLessons: [] });
+    useAppStore.getState().reset();
+    useRecordsStore.getState().reset();
+    useSessionStore.getState().reset();
     window.location.hash = '#/';
     delete document.documentElement.dataset.theme;
   });

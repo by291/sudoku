@@ -1,28 +1,35 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { recordCompletion } from '@/features/play/model/storage';
-import { todayDateString } from '@/features/play/model/dailySeed';
+import { todayDateString } from '@/lib/dailySeed';
+import { useAppStore, useRecordsStore } from '@/stores';
 import { RecordsView } from './RecordsView';
 
-describe('RecordsView (visual rings, daily stamps, conquest tiles, and pace bars)', () => {
+describe('RecordsView (visual rings, daily stamps, and conquest tiles)', () => {
   beforeEach(() => {
     localStorage.clear();
+    useAppStore.getState().reset();
+    useRecordsStore.getState().reset();
   });
 
-  it('renders visual stats, conquest tiles, and recent matches from persisted storage', () => {
+  it('renders visual stats and conquest tiles reactively from Zustand stores', () => {
     const today = todayDateString();
-    recordCompletion('Classic', 'Easy', 198, { mistakes: 0, isDaily: true, dateStr: today });
-    recordCompletion('Killer', 'Medium', 574, { mistakes: 1, isDaily: false, dateStr: today });
+    const records = useRecordsStore.getState();
+
+    records.recordCompletion('Classic', 'Easy', 198, {
+      seed: 101,
+      mistakes: 0,
+      isDaily: true,
+      dateStr: today,
+    });
+    records.recordCompletion('Killer', 'Medium', 574, {
+      seed: 202,
+      mistakes: 1,
+      isDaily: false,
+      dateStr: today,
+    });
 
     const onOpenAcademy = vi.fn();
-    render(
-      <RecordsView
-        theme="light"
-        onToggleTheme={vi.fn()}
-        onBackHome={vi.fn()}
-        onOpenAcademy={onOpenAcademy}
-      />,
-    );
+    render(<RecordsView onBackHome={vi.fn()} onOpenAcademy={onOpenAcademy} />);
 
     expect(screen.getByRole('heading', { name: '我的纪录' })).toBeInTheDocument();
     expect(screen.getByLabelText('经典数独 入门 最佳 03:18')).toBeInTheDocument();

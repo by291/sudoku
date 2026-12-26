@@ -1,15 +1,15 @@
 /**
  * Focused single-lesson study page (`#/academy/:lessonId`).
  *
- * Uses `@ark-ui/react/tabs` for Demo / Practice switching and Zustand (`useAppStore`) for
- * persisting mastered drills.
+ * Uses `SubpageLayout`, `@ark-ui/react/tabs` for Demo / Practice switching, and Zustand
+ * (`useAppStore`) for persisting mastered drills.
  */
 
 import { useState } from 'react';
 import { Tabs } from '@ark-ui/react/tabs';
-import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Target } from 'lucide-react';
-import { useAppStore } from '@/app/store';
-import { ThemeToggleButton, type ThemeMode } from '@/ui/ThemeToggleButton';
+import { BookOpen, ChevronLeft, ChevronRight, Target } from 'lucide-react';
+import { useAppStore } from '@/stores';
+import { SubpageLayout } from '@/ui/SubpageLayout';
 import { LessonPlayer } from './components/LessonPlayer';
 import { PracticeDrill } from './components/PracticeDrill';
 import { ACADEMY_LESSONS } from './data';
@@ -18,16 +18,12 @@ import styles from './AcademyView.module.css';
 
 interface LessonDetailViewProps {
   lessonId: string;
-  theme: ThemeMode;
-  onToggleTheme: () => void;
   onBackToHub: () => void;
   onNavigateLesson: (lessonId: string) => void;
 }
 
 export function LessonDetailView({
   lessonId,
-  theme,
-  onToggleTheme,
   onBackToHub,
   onNavigateLesson,
 }: LessonDetailViewProps) {
@@ -44,81 +40,74 @@ export function LessonDetailView({
   const isCompleted = completedLessons.includes(activeLesson.id);
 
   return (
-    <div className="subpage-shell">
-      <header className="subpage-header">
-        <div className="subpage-header-left">
-          <button type="button" className="icon-btn" onClick={onBackToHub}>
-            <ArrowLeft size={15} />
-            目录
-          </button>
-
+    <SubpageLayout
+      backLabel="目录"
+      onBack={onBackToHub}
+      centered
+      headerLeft={
+        <>
           <span className="status-pill">{LESSON_TIER_META[activeLesson.tier].shortLabel}</span>
           <h1 className={styles.lessonHeading}>{activeLesson.name}</h1>
           <span className={styles.lessonEnglish}>{activeLesson.englishName}</span>
-        </div>
+        </>
+      }
+      headerRight={
+        <Tabs.Root
+          value={modeTab}
+          activationMode="manual"
+          onValueChange={(details) => setModeTab(details.value as 'demo' | 'drill')}
+        >
+          <Tabs.List className={styles.modeTabsList} aria-label="学习模式切换">
+            <Tabs.Trigger value="demo" className={styles.modeTabTrigger}>
+              <BookOpen size={15} />
+              图解
+            </Tabs.Trigger>
+            <Tabs.Trigger value="drill" className={styles.modeTabTrigger}>
+              <Target size={15} />
+              练习
+            </Tabs.Trigger>
+          </Tabs.List>
+        </Tabs.Root>
+      }
+    >
+      <div className={`panel-card ${styles.stageCard}`}>
+        {modeTab === 'demo' ? (
+          <LessonPlayer key={activeLesson.id} lesson={activeLesson} />
+        ) : (
+          <PracticeDrill
+            key={activeLesson.id}
+            lesson={activeLesson}
+            completed={isCompleted}
+            onComplete={markLessonCompleted}
+          />
+        )}
+      </div>
 
-        <div className="subpage-header-right">
-          <Tabs.Root
-            value={modeTab}
-            activationMode="manual"
-            onValueChange={(details) => setModeTab(details.value as 'demo' | 'drill')}
+      <div className={styles.footerNav}>
+        {prevLesson ? (
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() => onNavigateLesson(prevLesson.id)}
           >
-            <Tabs.List className={styles.modeTabsList} aria-label="学习模式切换">
-              <Tabs.Trigger value="demo" className={styles.modeTabTrigger}>
-                <BookOpen size={15} />
-                图解
-              </Tabs.Trigger>
-              <Tabs.Trigger value="drill" className={styles.modeTabTrigger}>
-                <Target size={15} />
-                练习
-              </Tabs.Trigger>
-            </Tabs.List>
-          </Tabs.Root>
+            <ChevronLeft size={15} />
+            {prevLesson.name}
+          </button>
+        ) : (
+          <span />
+        )}
 
-          <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
-        </div>
-      </header>
-
-      <main className="subpage-main subpage-main--centered">
-        <div className={`panel-card ${styles.stageCard}`}>
-          {modeTab === 'demo' ? (
-            <LessonPlayer key={activeLesson.id} lesson={activeLesson} />
-          ) : (
-            <PracticeDrill
-              key={activeLesson.id}
-              lesson={activeLesson}
-              completed={isCompleted}
-              onComplete={markLessonCompleted}
-            />
-          )}
-        </div>
-
-        <div className={styles.footerNav}>
-          {prevLesson ? (
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={() => onNavigateLesson(prevLesson.id)}
-            >
-              <ChevronLeft size={15} />
-              {prevLesson.name}
-            </button>
-          ) : (
-            <span />
-          )}
-
-          {nextLesson && (
-            <button
-              type="button"
-              className="primary-btn"
-              onClick={() => onNavigateLesson(nextLesson.id)}
-            >
-              {nextLesson.name}
-              <ChevronRight size={15} />
-            </button>
-          )}
-        </div>
-      </main>
-    </div>
+        {nextLesson && (
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={() => onNavigateLesson(nextLesson.id)}
+          >
+            {nextLesson.name}
+            <ChevronRight size={15} />
+          </button>
+        )}
+      </div>
+    </SubpageLayout>
   );
 }

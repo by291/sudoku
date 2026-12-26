@@ -2,6 +2,7 @@
  * Data types and standard candidate utilities for the standalone Techniques Academy feature.
  */
 
+import { computeCandidateMasks } from '@/lib/conflicts';
 import type { CandidateHighlight, ChainLink } from '@/ui/SudokuBoard';
 
 export type LessonTier = 'beginner' | 'intermediate' | 'advanced' | 'master';
@@ -79,53 +80,14 @@ export function parseBoardString(raw: string): number[] {
   return digits;
 }
 
-/** Computes standard peer-derived 9-bit candidate masks for a classic 9×9 grid. */
+const CLASSIC_GEOMETRY = { variant: 'Classic' as const, regions: null, cages: [] };
+
+/** Computes standard peer-derived 9-bit candidate masks for a classic 9×9 Academy grid. */
 export function computeStandardCandidateMasks(
-  board: number[],
-  overrides?: Record<number, number[]>,
+  board: readonly number[],
+  overrides?: Readonly<Record<number, readonly number[]>>,
 ): number[] {
-  const masks = Array.from({ length: 81 }, () => 0);
-
-  for (let cell = 0; cell < 81; cell++) {
-    if (board[cell] !== 0) {
-      continue;
-    }
-
-    const r = Math.floor(cell / 9);
-    const c = cell % 9;
-    const br = Math.floor(r / 3) * 3;
-    const bc = Math.floor(c / 3) * 3;
-    let blocked = 0;
-
-    for (let i = 0; i < 9; i++) {
-      const rv = board[r * 9 + i];
-      const cv = board[i * 9 + c];
-      if (rv !== 0) blocked |= 1 << (rv - 1);
-      if (cv !== 0) blocked |= 1 << (cv - 1);
-    }
-
-    for (let dr = 0; dr < 3; dr++) {
-      for (let dc = 0; dc < 3; dc++) {
-        const bv = board[(br + dr) * 9 + (bc + dc)];
-        if (bv !== 0) blocked |= 1 << (bv - 1);
-      }
-    }
-
-    let mask = 0b1_1111_1111 & ~blocked;
-
-    if (overrides && overrides[cell]) {
-      let overrideMask = 0;
-      for (const d of overrides[cell]) {
-        overrideMask |= 1 << (d - 1);
-      }
-      // Intersect with peer-legal candidates so overrides can never inject illegal digits.
-      mask &= overrideMask;
-    }
-
-    masks[cell] = mask;
-  }
-
-  return masks;
+  return computeCandidateMasks(CLASSIC_GEOMETRY, board, overrides);
 }
 
 /** Helper building a uniform cell-tone highlight map for a region, row, or column. */

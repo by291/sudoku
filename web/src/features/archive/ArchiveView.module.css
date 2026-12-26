@@ -102,48 +102,6 @@
   color: var(--ink-primary);
 }
 
-.diffChip {
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--bg-surface-alt);
-  color: var(--ink-secondary);
-}
-
-.goldPill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
-  background: var(--accent-gold-soft);
-  color: var(--accent-gold);
-}
-
-.jadePill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
-  background: var(--accent-jade-soft);
-  color: var(--accent-jade);
-}
-
-.abandonedPill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
-  background: var(--bg-surface-alt);
-  color: var(--ink-muted);
-}
-
 /* Empty state card */
 
 .emptyCard {
@@ -311,29 +269,6 @@
   padding-top: 2px;
 }
 
-.subtleActionBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-board);
-  color: var(--ink-secondary);
-  font-size: 12.5px;
-  font-weight: 600;
-  transition:
-    border-color 0.14s ease,
-    background 0.14s ease,
-    color 0.14s ease;
-}
-
-.subtleActionBtn:not(.copiedActionBtn):hover {
-  border-color: var(--ink-primary);
-  color: var(--ink-primary);
-  background: var(--bg-surface-alt);
-}
-
 .playActionBtn {
   padding: 8px 15px;
   font-size: 13px;
@@ -373,23 +308,24 @@
   color: var(--ink-secondary);
   font-size: 12.5px;
   font-weight: 600;
+  cursor: pointer;
   transition:
     background 0.14s ease,
     color 0.14s ease,
     border-color 0.14s ease;
 }
 
-.filterPill:not(.filterPillActive):hover {
+.filterPill:not([data-state='checked']):hover {
   background: var(--bg-surface-alt);
   color: var(--ink-primary);
 }
 
-.filterPillActive {
+.filterPill[data-state='checked'] {
   background: var(--ink-primary);
   color: var(--bg-board);
 }
 
-.filterPillActive:hover {
+.filterPill[data-state='checked']:hover {
   background: color-mix(in srgb, var(--ink-primary) 82%, var(--bg-surface));
 }
 
@@ -451,50 +387,6 @@
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-}
-
-.iconActionBtn {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-board);
-  color: var(--ink-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    border-color 0.14s ease,
-    background 0.14s ease,
-    color 0.14s ease,
-    box-shadow 0.14s ease;
-}
-
-.iconActionBtn:not(.starActionActive):not(.copiedActionBtn):hover {
-  border-color: var(--ink-primary);
-  color: var(--ink-primary);
-  background: var(--bg-surface-alt);
-}
-
-.starActionActive {
-  border-color: var(--accent-gold);
-  background: var(--accent-gold-soft);
-  color: var(--accent-gold);
-}
-
-.starActionActive:hover {
-  background: color-mix(in srgb, var(--accent-gold) 26%, var(--bg-surface));
-  box-shadow: 0 0 0 1px var(--accent-gold);
-}
-
-.copiedActionBtn {
-  border-color: var(--accent-jade);
-  background: var(--accent-jade-soft);
-  color: var(--accent-jade);
-}
-
-.copiedActionBtn:hover {
-  background: color-mix(in srgb, var(--accent-jade) 26%, var(--bg-surface));
 }
 
 .replayBtn {

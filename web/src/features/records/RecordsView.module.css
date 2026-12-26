@@ -102,17 +102,6 @@
   background: var(--accent-primary) !important;
 }
 
-.goldPill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
-  background: var(--accent-gold-soft);
-  color: var(--accent-gold);
-}
-
 .stampCard {
   display: flex;
   flex-direction: column;

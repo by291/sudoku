@@ -1,80 +1,53 @@
 /**
  * NineGrid Home Main Menu (`HomeView`).
  *
- * Full-bleed Paradigm 2 game front door:
- * - Left: NineGrid brand wordmark + strong main-menu hierarchy (Resume / Start, Daily, Academy, Records);
- * - Right: 2D-rotated tactile 9×9 Sudoku board with live peer & same-digit hover highlighting.
+ * Full-bleed game front door:
+ * - Left: NineGrid brand wordmark + main-menu hierarchy (Resume / Start, Daily, Academy, Archive, Records);
+ * - Right: 2D-rotated tactile decorative 9×9 board sharing `SAMPLE_CLASSIC_BOARD` with live hover peers.
  */
 
 import { useState } from 'react';
+import { clsx } from 'clsx';
 import { ArrowRight, Check } from 'lucide-react';
+import {
+  ROUTES,
+  preloadAcademyViews,
+  preloadArchiveView,
+  preloadModesView,
+  preloadPlayView,
+  preloadRecordsView,
+  useSmoothNavigate,
+} from '@/app/routes';
+import { ACADEMY_LESSON_COUNT } from '@/lib/constants';
 import {
   computeDailySeed,
   formatClock,
   formatShortDate,
   getDailyFeaturedVariant,
   todayDateString,
-} from '@/features/play/model/dailySeed';
+} from '@/lib/dailySeed';
+import type { PlayLaunchIntent } from '@/lib/types';
+import { DIFFICULTY_META, SAMPLE_CLASSIC_BOARD, getVariantMeta } from '@/lib/variants';
 import {
-  loadBookmarks,
-  loadDailyCompletedDates,
-  loadPrimarySavedGame,
-  loadSavedDailyGame,
-} from '@/features/play/model/storage';
-import { ThemeToggleButton, type ThemeMode } from '@/ui/ThemeToggleButton';
-import { ACADEMY_LESSON_COUNT } from '@/features/academy/constants';
-import { DIFFICULTY_META, VARIANT_LIST } from '@/lib/variants';
-import type { Difficulty, VariantKind } from '@/lib/types';
+  selectDailySession,
+  selectPrimarySession,
+  useRecordsStore,
+  useSessionStore,
+} from '@/stores';
+import { ThemeToggleButton } from '@/ui/ThemeToggleButton';
 import styles from './HomeView.module.css';
 
-export interface PlayLaunchIntent {
-  variant: VariantKind;
-  difficulty: Difficulty;
-  seed?: number;
-  isDaily?: boolean;
-  resumeSaved?: boolean;
-}
-
 interface HomeViewProps {
-  theme: ThemeMode;
-  onToggleTheme: () => void;
   onLaunchPlay: (intent: PlayLaunchIntent) => void;
-  onOpenModes: () => void;
-  onOpenAcademy: () => void;
-  onOpenArchive: () => void;
-  onOpenRecords: () => void;
-  onPrefetchModes?: () => void;
-  onPrefetchPlay?: () => void;
-  onPrefetchAcademy?: () => void;
-  onPrefetchArchive?: () => void;
-  onPrefetchRecords?: () => void;
 }
-
-const HERO_BOARD: readonly number[] = [
-  5, 3, 4, 0, 7, 0, 0, 0, 0, 6, 0, 2, 1, 9, 5, 0, 0, 0, 0, 9, 8, 0, 0, 0, 0, 6, 0, 8, 0, 0, 0, 6, 0,
-  0, 0, 3, 4, 0, 0, 8, 5, 3, 0, 0, 1, 7, 0, 0, 0, 2, 0, 0, 0, 6, 0, 6, 1, 0, 0, 0, 2, 8, 0, 0, 0, 0,
-  4, 1, 9, 0, 0, 5, 0, 0, 0, 0, 8, 0, 0, 7, 9,
-];
 
 const HERO_USER_CELLS = new Set<number>([2, 11, 40, 56]);
 
-export function HomeView({
-  theme,
-  onToggleTheme,
-  onLaunchPlay,
-  onOpenModes,
-  onOpenAcademy,
-  onOpenArchive,
-  onOpenRecords,
-  onPrefetchModes,
-  onPrefetchPlay,
-  onPrefetchAcademy,
-  onPrefetchArchive,
-  onPrefetchRecords,
-}: HomeViewProps) {
+export function HomeView({ onLaunchPlay }: HomeViewProps) {
+  const navigateSmooth = useSmoothNavigate();
   const [activeCell, setActiveCell] = useState<number>(40);
 
-  const [today] = useState(() => todayDateString());
+  const today = todayDateString();
   const dailyFeature = getDailyFeaturedVariant(today);
   const todayDailySeed = computeDailySeed(
     today,
@@ -82,23 +55,26 @@ export function HomeView({
     dailyFeature.difficulty,
   );
 
-  const [dailyCompleted] = useState(() => loadDailyCompletedDates().has(today));
-  const [dailySaved] = useState(() =>
-    loadDailyCompletedDates().has(today) ? null : loadSavedDailyGame(todayDailySeed),
-  );
-  const [primarySaved] = useState(() => loadPrimarySavedGame(todayDailySeed));
-  const [bookmarkCount] = useState(() => loadBookmarks().length);
+  const dailyCompletedDates = useRecordsStore((s) => s.dailyCompletedDates);
+  const bookmarkCount = useRecordsStore((s) => s.bookmarks.length);
+  const byVariant = useSessionStore((s) => s.byVariant);
+  const dailySession = useSessionStore((s) => s.daily);
 
-  const savedVariantName = primarySaved
-    ? (VARIANT_LIST.find((v) => v.kind === primarySaved.puzzle.variant)?.name ?? '')
-    : '';
+  const dailyCompleted = dailyCompletedDates.includes(today);
+  const dailySaved = dailyCompleted ? null : selectDailySession(dailySession, todayDailySeed);
+  const primarySaved = selectPrimarySession(
+    { byVariant, daily: dailySession },
+    dailyCompletedDates,
+    todayDailySeed,
+  );
+
+  const savedVariantName = primarySaved ? getVariantMeta(primarySaved.puzzle.variant).name : '';
 
   const handleStartDaily = () => {
     if (dailyCompleted) {
       return;
     }
 
-    // Always attempt to resume today's in-progress Daily Challenge rather than restarting from scratch.
     onLaunchPlay({
       variant: dailyFeature.variant.kind,
       difficulty: dailyFeature.difficulty,
@@ -109,7 +85,10 @@ export function HomeView({
   };
 
   const handleResume = () => {
-    if (!primarySaved) return;
+    if (!primarySaved) {
+      return;
+    }
+
     onLaunchPlay({
       variant: primarySaved.puzzle.variant,
       difficulty: primarySaved.puzzle.difficulty,
@@ -121,14 +100,14 @@ export function HomeView({
   const activeRow = Math.floor(activeCell / 9);
   const activeCol = activeCell % 9;
   const activeBox = Math.floor(activeRow / 3) * 3 + Math.floor(activeCol / 3);
-  const activeDigit = HERO_BOARD[activeCell];
+  const activeDigit = SAMPLE_CLASSIC_BOARD[activeCell];
 
   return (
     <div className={styles.page}>
       <div className={styles.deskGrid} aria-hidden="true" />
 
       <div className={styles.cornerBar}>
-        <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
+        <ThemeToggleButton />
       </div>
 
       <div className={styles.stage}>
@@ -144,8 +123,8 @@ export function HomeView({
                 <button
                   type="button"
                   className={styles.btnPrimary}
-                  onPointerEnter={onPrefetchPlay}
-                  onFocus={onPrefetchPlay}
+                  onPointerEnter={() => void preloadPlayView()}
+                  onFocus={() => void preloadPlayView()}
                   onClick={handleResume}
                 >
                   <span className={styles.btnCopy}>
@@ -162,9 +141,9 @@ export function HomeView({
                 <button
                   type="button"
                   className={styles.btnSecondary}
-                  onPointerEnter={onPrefetchModes}
-                  onFocus={onPrefetchModes}
-                  onClick={onOpenModes}
+                  onPointerEnter={() => void preloadModesView()}
+                  onFocus={() => void preloadModesView()}
+                  onClick={() => navigateSmooth(ROUTES.modes)}
                 >
                   <span>新游戏</span>
                   <ArrowRight size={16} className={styles.arrowMuted} />
@@ -174,9 +153,9 @@ export function HomeView({
               <button
                 type="button"
                 className={styles.btnPrimary}
-                onPointerEnter={onPrefetchModes}
-                onFocus={onPrefetchModes}
-                onClick={onOpenModes}
+                onPointerEnter={() => void preloadModesView()}
+                onFocus={() => void preloadModesView()}
+                onClick={() => navigateSmooth(ROUTES.modes)}
               >
                 <span className={styles.btnMain}>开始游戏</span>
                 <ArrowRight size={17} />
@@ -189,8 +168,8 @@ export function HomeView({
               type="button"
               className={styles.linkRow}
               disabled={dailyCompleted}
-              onPointerEnter={dailyCompleted ? undefined : onPrefetchPlay}
-              onFocus={dailyCompleted ? undefined : onPrefetchPlay}
+              onPointerEnter={dailyCompleted ? undefined : () => void preloadPlayView()}
+              onFocus={dailyCompleted ? undefined : () => void preloadPlayView()}
               onClick={handleStartDaily}
             >
               <span className={styles.linkLabel}>
@@ -202,9 +181,10 @@ export function HomeView({
                 )}
               </span>
               <span
-                className={`${styles.linkMeta} ${
-                  dailyCompleted ? styles.linkMetaJade : styles.linkMetaGold
-                }`}
+                className={clsx(
+                  styles.linkMeta,
+                  dailyCompleted ? styles.linkMetaJade : styles.linkMetaGold,
+                )}
               >
                 {dailyCompleted
                   ? '已完成'
@@ -217,9 +197,9 @@ export function HomeView({
             <button
               type="button"
               className={styles.linkRow}
-              onPointerEnter={onPrefetchAcademy}
-              onFocus={onPrefetchAcademy}
-              onClick={onOpenAcademy}
+              onPointerEnter={preloadAcademyViews}
+              onFocus={preloadAcademyViews}
+              onClick={() => navigateSmooth(ROUTES.academy)}
             >
               <span>技巧学院</span>
               <span className={styles.linkMeta}>{ACADEMY_LESSON_COUNT} 课</span>
@@ -228,9 +208,9 @@ export function HomeView({
             <button
               type="button"
               className={styles.linkRow}
-              onPointerEnter={onPrefetchArchive}
-              onFocus={onPrefetchArchive}
-              onClick={onOpenArchive}
+              onPointerEnter={() => void preloadArchiveView()}
+              onFocus={() => void preloadArchiveView()}
+              onClick={() => navigateSmooth(ROUTES.archive)}
             >
               <span>对局档案</span>
               {bookmarkCount > 0 ? (
@@ -243,9 +223,9 @@ export function HomeView({
             <button
               type="button"
               className={styles.linkRow}
-              onPointerEnter={onPrefetchRecords}
-              onFocus={onPrefetchRecords}
-              onClick={onOpenRecords}
+              onPointerEnter={() => void preloadRecordsView()}
+              onFocus={() => void preloadRecordsView()}
+              onClick={() => navigateSmooth(ROUTES.records)}
             >
               <span>我的纪录</span>
               <ArrowRight size={15} className={styles.arrowMuted} />
@@ -255,28 +235,33 @@ export function HomeView({
 
         <div className={styles.boardWrap}>
           <div className={styles.heroBoard} aria-hidden="true">
-            {HERO_BOARD.map((val, idx) => {
+            {SAMPLE_CLASSIC_BOARD.map((val, idx) => {
               const r = Math.floor(idx / 9);
               const c = idx % 9;
               const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
-
-              const cls = [styles.heroCell];
-              if (c === 2 || c === 5) cls.push(styles.boxR);
-              if (r === 2 || r === 5) cls.push(styles.boxB);
-              if (c === 8) cls.push(styles.lastC);
-              if (r === 8) cls.push(styles.lastR);
-              if (HERO_USER_CELLS.has(idx)) cls.push(styles.userCell);
-
-              if (idx === activeCell) {
-                cls.push(styles.activeCell);
-              } else if (activeDigit !== 0 && val === activeDigit) {
-                cls.push(styles.sameCell);
-              } else if (r === activeRow || c === activeCol || b === activeBox) {
-                cls.push(styles.peerCell);
-              }
+              const isSelected = idx === activeCell;
+              const isSameDigit = !isSelected && activeDigit !== 0 && val === activeDigit;
+              const isPeer =
+                !isSelected &&
+                !isSameDigit &&
+                (r === activeRow || c === activeCol || b === activeBox);
 
               return (
-                <div key={idx} className={cls.join(' ')} onMouseEnter={() => setActiveCell(idx)}>
+                <div
+                  key={idx}
+                  className={clsx(
+                    styles.heroCell,
+                    (c === 2 || c === 5) && styles.boxR,
+                    (r === 2 || r === 5) && styles.boxB,
+                    c === 8 && styles.lastC,
+                    r === 8 && styles.lastR,
+                    HERO_USER_CELLS.has(idx) && styles.userCell,
+                    isSelected && styles.activeCell,
+                    isSameDigit && styles.sameCell,
+                    isPeer && styles.peerCell,
+                  )}
+                  onMouseEnter={() => setActiveCell(idx)}
+                >
                   {val !== 0 ? val : ''}
                 </div>
               );
