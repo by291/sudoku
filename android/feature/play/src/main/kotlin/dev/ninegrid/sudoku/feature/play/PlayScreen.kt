@@ -45,9 +45,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ninegrid.sudoku.core.model.BoardOverlaySpec
 import dev.ninegrid.sudoku.core.model.HintFormatter
 import dev.ninegrid.sudoku.core.model.HintKind
 import dev.ninegrid.sudoku.core.model.PlayLaunchIntent
+import dev.ninegrid.sudoku.core.model.Puzzle
 import dev.ninegrid.sudoku.core.ui.board.SudokuBoard
 import dev.ninegrid.sudoku.core.ui.components.SeedShareHelper
 import dev.ninegrid.sudoku.core.ui.haptics.LocalNineGridHaptics
@@ -189,93 +191,6 @@ fun PlayScreen(
                 }
 
                 puzzle != null -> {
-                    val boardBlock: @Composable (Modifier) -> Unit = { mod ->
-                        Box(modifier = mod, contentAlignment = Alignment.Center) {
-                            SudokuBoard(
-                                variant = puzzle.variant,
-                                givens = puzzle.givens,
-                                values = uiState.game.values,
-                                notes = uiState.game.notes,
-                                regions = puzzle.regions,
-                                cages = puzzle.cages,
-                                selectedCell = uiState.game.selectedCell,
-                                highlightedDigit = uiState.game.lockedDigit,
-                                conflicts = uiState.conflicts,
-                                wrongHintCells = wrongHintCells,
-                                overlay = hintOverlay,
-                                obscureDigits = uiState.game.paused,
-                                onSelectCell = viewModel::onSelectCell,
-                            )
-
-                            if (uiState.game.paused) {
-                                Box(
-                                    modifier = Modifier
-                                        .matchParentSize()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(colors.bgSurface.copy(alpha = 0.92f))
-                                        .border(1.dp, colors.borderSubtle, RoundedCornerShape(8.dp))
-                                        .clickable(onClick = viewModel::onTogglePause),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.PlayArrow,
-                                            contentDescription = "继续对局",
-                                            tint = colors.accentPrimary,
-                                            modifier = Modifier.size(44.dp),
-                                        )
-                                        Text(
-                                            text = "已暂停 · 点击继续",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = colors.inkPrimary,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    val controlsBlock: @Composable (Modifier) -> Unit = { mod ->
-                        Column(
-                            modifier = mod,
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            HintBar(
-                                hint = if (uiState.game.paused) null else uiState.game.activeHint,
-                                onApply = viewModel::onApplyHint,
-                                onDismiss = viewModel::onDismissHint,
-                            )
-
-                            PlayActionRow(
-                                canUndo = uiState.game.history.isNotEmpty(),
-                                canRedo = uiState.game.future.isNotEmpty(),
-                                notesMode = uiState.game.notesMode,
-                                hintLoading = uiState.hintLoading,
-                                hasActiveHint = uiState.game.activeHint != null,
-                                enabled = uiState.game.status == GameStatus.Playing && !uiState.game.paused,
-                                onUndo = viewModel::onUndo,
-                                onRedo = viewModel::onRedo,
-                                onErase = viewModel::onErase,
-                                onToggleNotes = viewModel::onToggleNotesMode,
-                                onToggleAllNotes = viewModel::onToggleAllNotes,
-                                onRequestHint = viewModel::onRequestHint,
-                            )
-
-                            PlayNumpad(
-                                values = uiState.game.values,
-                                lockedDigit = uiState.game.lockedDigit,
-                                notesMode = uiState.game.notesMode,
-                                digitLockEnabled = uiState.preferences.digitLockEnabled,
-                                enabled = uiState.game.status == GameStatus.Playing && !uiState.game.paused,
-                                onDigitTap = viewModel::onInputDigit,
-                                onDigitLongPress = viewModel::onLongPressDigit,
-                            )
-                        }
-                    }
-
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxSize()
@@ -289,13 +204,44 @@ fun PlayScreen(
                                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                boardBlock(
-                                    Modifier
+                                PlayBoardSection(
+                                    puzzle = puzzle,
+                                    values = uiState.game.values,
+                                    notes = uiState.game.notes,
+                                    selectedCell = uiState.game.selectedCell,
+                                    lockedDigit = uiState.game.lockedDigit,
+                                    conflicts = uiState.conflicts,
+                                    wrongHintCells = wrongHintCells,
+                                    hintOverlay = hintOverlay,
+                                    paused = uiState.game.paused,
+                                    onSelectCell = viewModel::onSelectCell,
+                                    onTogglePause = viewModel::onTogglePause,
+                                    modifier = Modifier
                                         .weight(1f)
                                         .widthIn(max = 480.dp),
                                 )
-                                controlsBlock(
-                                    Modifier
+                                PlayControlsSection(
+                                    values = uiState.game.values,
+                                    lockedDigit = uiState.game.lockedDigit,
+                                    activeHint = uiState.game.activeHint,
+                                    paused = uiState.game.paused,
+                                    canUndo = uiState.game.history.isNotEmpty(),
+                                    canRedo = uiState.game.future.isNotEmpty(),
+                                    notesMode = uiState.game.notesMode,
+                                    hintLoading = uiState.hintLoading,
+                                    digitLockEnabled = uiState.preferences.digitLockEnabled,
+                                    canEdit = uiState.game.status == GameStatus.Playing && !uiState.game.paused,
+                                    onApplyHint = viewModel::onApplyHint,
+                                    onDismissHint = viewModel::onDismissHint,
+                                    onUndo = viewModel::onUndo,
+                                    onRedo = viewModel::onRedo,
+                                    onErase = viewModel::onErase,
+                                    onToggleNotes = viewModel::onToggleNotesMode,
+                                    onToggleAllNotes = viewModel::onToggleAllNotes,
+                                    onRequestHint = viewModel::onRequestHint,
+                                    onInputDigit = viewModel::onInputDigit,
+                                    onLongPressDigit = viewModel::onLongPressDigit,
+                                    modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight()
                                         .padding(vertical = 8.dp),
@@ -309,16 +255,47 @@ fun PlayScreen(
                             ) {
                                 Spacer(modifier = Modifier.weight(0.45f))
 
-                                boardBlock(
-                                    Modifier
+                                PlayBoardSection(
+                                    puzzle = puzzle,
+                                    values = uiState.game.values,
+                                    notes = uiState.game.notes,
+                                    selectedCell = uiState.game.selectedCell,
+                                    lockedDigit = uiState.game.lockedDigit,
+                                    conflicts = uiState.conflicts,
+                                    wrongHintCells = wrongHintCells,
+                                    hintOverlay = hintOverlay,
+                                    paused = uiState.game.paused,
+                                    onSelectCell = viewModel::onSelectCell,
+                                    onTogglePause = viewModel::onTogglePause,
+                                    modifier = Modifier
                                         .fillMaxWidth()
                                         .widthIn(max = 460.dp),
                                 )
 
                                 Spacer(modifier = Modifier.height(22.dp))
 
-                                controlsBlock(
-                                    Modifier
+                                PlayControlsSection(
+                                    values = uiState.game.values,
+                                    lockedDigit = uiState.game.lockedDigit,
+                                    activeHint = uiState.game.activeHint,
+                                    paused = uiState.game.paused,
+                                    canUndo = uiState.game.history.isNotEmpty(),
+                                    canRedo = uiState.game.future.isNotEmpty(),
+                                    notesMode = uiState.game.notesMode,
+                                    hintLoading = uiState.hintLoading,
+                                    digitLockEnabled = uiState.preferences.digitLockEnabled,
+                                    canEdit = uiState.game.status == GameStatus.Playing && !uiState.game.paused,
+                                    onApplyHint = viewModel::onApplyHint,
+                                    onDismissHint = viewModel::onDismissHint,
+                                    onUndo = viewModel::onUndo,
+                                    onRedo = viewModel::onRedo,
+                                    onErase = viewModel::onErase,
+                                    onToggleNotes = viewModel::onToggleNotesMode,
+                                    onToggleAllNotes = viewModel::onToggleAllNotes,
+                                    onRequestHint = viewModel::onRequestHint,
+                                    onInputDigit = viewModel::onInputDigit,
+                                    onLongPressDigit = viewModel::onLongPressDigit,
+                                    modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(bottom = 8.dp),
                                 )
@@ -368,6 +345,140 @@ fun PlayScreen(
                 onNavigateBack()
             },
             onDismiss = viewModel::onDismissVictorySheet,
+        )
+    }
+}
+
+/**
+ * Isolated board composable taking only board-specific inputs so 1-second timer ticks in
+ * [PlayTopBar] skip recomposing [SudokuBoard] completely under Compose Strong Skipping.
+ */
+@Composable
+private fun PlayBoardSection(
+    puzzle: Puzzle,
+    values: List<Int>,
+    notes: List<Int>,
+    selectedCell: Int?,
+    lockedDigit: Int?,
+    conflicts: Set<Int>,
+    wrongHintCells: Set<Int>,
+    hintOverlay: BoardOverlaySpec?,
+    paused: Boolean,
+    onSelectCell: (Int) -> Unit,
+    onTogglePause: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalPaperInkColors.current
+
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        SudokuBoard(
+            variant = puzzle.variant,
+            givens = puzzle.givens,
+            values = values,
+            notes = notes,
+            regions = puzzle.regions,
+            cages = puzzle.cages,
+            selectedCell = selectedCell,
+            highlightedDigit = lockedDigit,
+            conflicts = conflicts,
+            wrongHintCells = wrongHintCells,
+            overlay = hintOverlay,
+            obscureDigits = paused,
+            onSelectCell = onSelectCell,
+        )
+
+        if (paused) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(colors.bgSurface.copy(alpha = 0.92f))
+                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(8.dp))
+                    .clickable(onClick = onTogglePause),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = "继续对局",
+                        tint = colors.accentPrimary,
+                        modifier = Modifier.size(44.dp),
+                    )
+                    Text(
+                        text = "已暂停 · 点击继续",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.inkPrimary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Isolated controls composable (HintBar + PlayActionRow + PlayNumpad) so 1-second timer ticks
+ * never recompose the action strip or 1–9 numpad.
+ */
+@Composable
+private fun PlayControlsSection(
+    values: List<Int>,
+    lockedDigit: Int?,
+    activeHint: HintKind?,
+    paused: Boolean,
+    canUndo: Boolean,
+    canRedo: Boolean,
+    notesMode: Boolean,
+    hintLoading: Boolean,
+    digitLockEnabled: Boolean,
+    canEdit: Boolean,
+    onApplyHint: () -> Unit,
+    onDismissHint: () -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    onErase: () -> Unit,
+    onToggleNotes: () -> Unit,
+    onToggleAllNotes: () -> Unit,
+    onRequestHint: () -> Unit,
+    onInputDigit: (Int) -> Unit,
+    onLongPressDigit: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        HintBar(
+            hint = if (paused) null else activeHint,
+            onApply = onApplyHint,
+            onDismiss = onDismissHint,
+        )
+
+        PlayActionRow(
+            canUndo = canUndo,
+            canRedo = canRedo,
+            notesMode = notesMode,
+            hintLoading = hintLoading,
+            hasActiveHint = activeHint != null,
+            enabled = canEdit,
+            onUndo = onUndo,
+            onRedo = onRedo,
+            onErase = onErase,
+            onToggleNotes = onToggleNotes,
+            onToggleAllNotes = onToggleAllNotes,
+            onRequestHint = onRequestHint,
+        )
+
+        PlayNumpad(
+            values = values,
+            lockedDigit = lockedDigit,
+            notesMode = notesMode,
+            digitLockEnabled = digitLockEnabled,
+            enabled = canEdit,
+            onDigitTap = onInputDigit,
+            onDigitLongPress = onLongPressDigit,
         )
     }
 }

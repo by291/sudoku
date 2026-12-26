@@ -129,8 +129,12 @@ object BoardGeometry {
 
     /**
      * Finds every cell currently violating any rule of [variant] on [values]:
-     * - Duplicate non-zero digits among any pair of peers;
+     * - Duplicate non-zero digits among any pair of peers (row, col, box/Jigsaw region, diagonals,
+     *   Anti-Knight jumps, and Killer cages);
      * - Killer cage sum overflow (partial sum > target) or mismatched full-cage sum.
+     *
+     * Uses flat O(81) index tracking rather than calling [getPeerCells] 81 times so digit entry
+     * stays allocation-light on the UI thread.
      */
     fun findConflictCells(
         variant: VariantKind,
@@ -138,38 +142,161 @@ object BoardGeometry {
         regions: List<Int>? = null,
         cages: List<Cage> = emptyList(),
     ): Set<Int> {
-        val conflicts = HashSet<Int>()
+        val conflicted = BooleanArray(81)
 
-        for (cell in 0 until 81) {
-            val digit = values[cell]
-            if (digit == 0) continue
+        // Track the first cell index seen for each digit (1..9) inside a house; -1 = unseen.
+        val firstSeen = IntArray(10)
 
-            for (peer in getPeerCells(variant, cell, regions, cages)) {
-                if (values[peer] == digit) {
-                    conflicts.add(cell)
-                    conflicts.add(peer)
+        // 1. Row uniqueness
+        for (r in 0 until 9) {
+            firstSeen.fill(-1)
+            val base = r * 9
+            for (c in 0 until 9) {
+                val cell = base + c
+                val d = values[cell]
+                if (d !in 1..9) continue
+                val prev = firstSeen[d]
+                if (prev >= 0) {
+                    conflicted[prev] = true
+                    conflicted[cell] = true
+                } else {
+                    firstSeen[d] = cell
                 }
             }
         }
 
+        // 2. Column uniqueness
+        for (c in 0 until 9) {
+            firstSeen.fill(-1)
+            for (r in 0 until 9) {
+                val cell = r * 9 + c
+                val d = values[cell]
+                if (d !in 1..9) continue
+                val prev = firstSeen[d]
+                if (prev >= 0) {
+                    conflicted[prev] = true
+                    conflicted[cell] = true
+                } else {
+                    firstSeen[d] = cell
+                }
+            }
+        }
+
+        // 3. 3×3 box or irregular Jigsaw region uniqueness
+        if (variant == VariantKind.Jigsaw && regions != null && regions.size == 81) {
+            // 9 regions × 10 digits flat table avoids nested allocations.
+            val regionSeen = IntArray(90) { -1 }
+            for (cell in 0 until 81) {
+                val d = values[cell]
+                if (d !in 1..9) continue
+                val reg = regions[cell].coerceIn(0, 8)
+                val slot = reg * 10 + d
+                val prev = regionSeen[slot]
+                if (prev >= 0) {
+                    conflicted[prev] = true
+                    conflicted[cell] = true
+                } else {
+                    regionSeen[slot] = cell
+                }
+            }
+        } else {
+            for (br in 0 until 3) {
+                for (bc in 0 until 3) {
+                    firstSeen.fill(-1)
+                    val r0 = br * 3
+                    val c0 = bc * 3
+                    for (dr in 0 until 3) {
+                        val rowBase = (r0 + dr) * 9 + c0
+                        for (dc in 0 until 3) {
+                            val cell = rowBase + dc
+                            val d = values[cell]
+                            if (d !in 1..9) continue
+                            val prev = firstSeen[d]
+                            if (prev >= 0) {
+                                conflicted[prev] = true
+                                conflicted[cell] = true
+                            } else {
+                                firstSeen[d] = cell
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Main & anti-diagonal uniqueness
+        if (variant == VariantKind.Diagonal) {
+            firstSeen.fill(-1)
+            for (i in 0 until 9) {
+                val cell = i * 9 + i
+                val d = values[cell]
+                if (d !in 1..9) continue
+                val prev = firstSeen[d]
+                if (prev >= 0) {
+                    conflicted[prev] = true
+                    conflicted[cell] = true
+                } else {
+                    firstSeen[d] = cell
+                }
+            }
+
+            firstSeen.fill(-1)
+            for (i in 0 until 9) {
+                val cell = i * 9 + (8 - i)
+                val d = values[cell]
+                if (d !in 1..9) continue
+                val prev = firstSeen[d]
+                if (prev >= 0) {
+                    conflicted[prev] = true
+                    conflicted[cell] = true
+                } else {
+                    firstSeen[d] = cell
+                }
+            }
+        }
+
+        // 5. Anti-Knight jump uniqueness (check 4 forward offsets only to avoid duplicate pairs)
+        if (variant == VariantKind.AntiKnight) {
+            for (r in 0 until 9) {
+                for (c in 0 until 9) {
+                    val cell = r * 9 + c
+                    val d = values[cell]
+                    if (d !in 1..9) continue
+
+                    for (offset in KNIGHT_OFFSETS) {
+                        val nr = r + offset[0]
+                        val nc = c + offset[1]
+                        if (nr in 0..8 && nc in 0..8) {
+                            val peer = nr * 9 + nc
+                            if (peer > cell && values[peer] == d) {
+                                conflicted[cell] = true
+                                conflicted[peer] = true
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 6. Killer cage intra-cage uniqueness + arithmetic sum violation
         if (variant == VariantKind.Killer) {
             for (cage in cages) {
                 var sum = 0
                 var filledCount = 0
-                val seenDigits = HashMap<Int, MutableList<Int>>()
+                firstSeen.fill(-1)
 
                 for (idx in cage.cells) {
-                    val digit = values[idx]
-                    if (digit != 0) {
-                        sum += digit
+                    val d = values[idx]
+                    if (d in 1..9) {
+                        sum += d
                         filledCount += 1
-                        seenDigits.getOrPut(digit) { mutableListOf() }.add(idx)
-                    }
-                }
-
-                for (dupCells in seenDigits.values) {
-                    if (dupCells.size > 1) {
-                        conflicts.addAll(dupCells)
+                        val prev = firstSeen[d]
+                        if (prev >= 0) {
+                            conflicted[prev] = true
+                            conflicted[idx] = true
+                        } else {
+                            firstSeen[d] = idx
+                        }
                     }
                 }
 
@@ -177,14 +304,18 @@ object BoardGeometry {
                 if (sum > cage.sum || (isFull && sum != cage.sum)) {
                     for (idx in cage.cells) {
                         if (values[idx] != 0) {
-                            conflicts.add(idx)
+                            conflicted[idx] = true
                         }
                     }
                 }
             }
         }
 
-        return conflicts
+        val result = HashSet<Int>()
+        for (i in 0 until 81) {
+            if (conflicted[i]) result.add(i)
+        }
+        return result
     }
 
     /** Convenience overload accepting `List<Int>` values and a [Puzzle]. */

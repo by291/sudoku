@@ -4,7 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,15 +25,19 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.ninegrid.sudoku.core.model.BoardGeometry
@@ -121,6 +125,12 @@ fun SudokuBoard(
     }
 
     val valuesArray = remember(values) { IntArray(81) { values.getOrElse(it) { 0 } } }
+    val candidateHighlightMap = remember(overlay) {
+        overlay?.highlightCandidates
+            ?.associateBy { (it.cell shl 4) or it.digit }
+            .orEmpty()
+    }
+    val density = LocalDensity.current
     val boardShape = RoundedCornerShape(if (readOnly) 6.dp else 8.dp)
     val outerBorderWidth = if (readOnly) 1.5.dp else 2.2.dp
 
@@ -189,7 +199,7 @@ fun SudokuBoard(
             }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
@@ -199,18 +209,47 @@ fun SudokuBoard(
             .semantics { contentDescription = a11yDescription }
             .then(touchModifier),
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val boardPx = size.minDimension
-            val cellPx = boardPx / 9f
+        val boardPx = with(density) { minOf(maxWidth, maxHeight).toPx() }
+        val cellPx = boardPx / 9f
+
+        // Pre-measure every digit (1..9) and distinct Killer cage sum once per size/theme so
+        // tapping cells or entering digits executes ZERO text shaping / TextStyle allocations.
+        val glyphAtlas = remember(
+            boardPx.toInt(),
+            density.density,
+            density.fontScale,
+            colors,
+            readOnly,
+            variant,
+            cages,
+        ) {
+            buildBoardGlyphAtlas(
+                cellPx = cellPx,
+                density = density.density,
+                fontScale = density.fontScale,
+                colors = colors,
+                textMeasurer = textMeasurer,
+                readOnly = readOnly,
+                killerSums = if (variant == VariantKind.Killer) cages.map { it.sum }.distinct() else emptyList(),
+            )
+        }
+
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {},
+        ) {
+            val drawBoardPx = size.minDimension
+            val drawCellPx = drawBoardPx / 9f
 
             // Layer 1: Handmade board paper background.
-            drawRect(color = colors.bgBoard, size = Size(boardPx, boardPx))
+            drawRect(color = colors.bgBoard, size = Size(drawBoardPx, drawBoardPx))
 
             // Layer 2: Variant base geometry (Jigsaw 9-hue pastel regions & Diagonal bands).
             drawVariantBackdrop(
                 variant = variant,
                 regions = regions,
-                cellPx = cellPx,
+                cellPx = drawCellPx,
                 colors = colors,
             )
 
@@ -224,7 +263,7 @@ fun SudokuBoard(
                 conflicts = conflicts,
                 wrongHintCells = wrongHintCells,
                 overlay = overlay,
-                cellPx = cellPx,
+                cellPx = drawCellPx,
                 colors = colors,
                 readOnly = readOnly,
             )
@@ -233,8 +272,8 @@ fun SudokuBoard(
             drawGridLines(
                 variant = variant,
                 jigsawEdges = jigsawEdges,
-                boardPx = boardPx,
-                cellPx = cellPx,
+                boardPx = drawBoardPx,
+                cellPx = drawCellPx,
                 colors = colors,
                 readOnly = readOnly,
             )
@@ -244,9 +283,9 @@ fun SudokuBoard(
                 drawKillerCages(
                     killerBordersByCage = killerBordersByCage,
                     valuesArray = valuesArray,
-                    cellPx = cellPx,
+                    cellPx = drawCellPx,
                     colors = colors,
-                    textMeasurer = textMeasurer,
+                    glyphAtlas = glyphAtlas,
                     readOnly = readOnly,
                 )
             }
@@ -259,10 +298,10 @@ fun SudokuBoard(
                     notes = notes,
                     conflicts = conflicts,
                     wrongHintCells = wrongHintCells,
-                    overlay = overlay,
-                    cellPx = cellPx,
+                    candidateHighlights = candidateHighlightMap,
+                    cellPx = drawCellPx,
                     colors = colors,
-                    textMeasurer = textMeasurer,
+                    glyphAtlas = glyphAtlas,
                     readOnly = readOnly,
                 )
 
@@ -270,13 +309,116 @@ fun SudokuBoard(
                 if (overlay != null && overlay.links.isNotEmpty()) {
                     drawChainLinks(
                         links = overlay.links,
-                        cellPx = cellPx,
+                        cellPx = drawCellPx,
                         colors = colors,
+                        dashEffect = glyphAtlas.chainDashEffect,
                     )
                 }
             }
         }
     }
+}
+
+/**
+ * Immutable pre-measured glyph cache for [SudokuBoard].
+ *
+ * Eliminates per-frame `TextMeasurer.measure` & `TextStyle` churn on interactive digit entry,
+ * especially when 3×3 pencil notes or Killer cage labels are displayed.
+ */
+private class BoardGlyphAtlas(
+    val givenDigits: Array<TextLayoutResult>,
+    val userDigits: Array<TextLayoutResult>,
+    val errorDigits: Array<TextLayoutResult>,
+    val noteDigits: Array<TextLayoutResult>,
+    val noteHighlightDigits: Map<CandidateTone, Array<TextLayoutResult>>,
+    val killerNormalSums: Map<Int, TextLayoutResult>,
+    val killerErrorSums: Map<Int, TextLayoutResult>,
+    val killerDashEffect: PathEffect,
+    val chainDashEffect: PathEffect,
+)
+
+private fun buildBoardGlyphAtlas(
+    cellPx: Float,
+    density: Float,
+    fontScale: Float,
+    colors: PaperInkColors,
+    textMeasurer: TextMeasurer,
+    readOnly: Boolean,
+    killerSums: List<Int>,
+): BoardGlyphAtlas {
+    val safeFontScale = fontScale.coerceAtLeast(0.5f)
+    val spScale = (density * safeFontScale).coerceAtLeast(0.5f)
+    val digitFontSp = ((cellPx / spScale) * 0.56f).coerceIn(8f, 26f).sp
+    val noteFontSp = ((cellPx / spScale) * 0.23f).coerceIn(6f, 11f).sp
+    val sumFontSp = ((cellPx / spScale) * 0.22f).coerceIn(6.5f, 10.5f).sp
+
+    fun measureDigits(color: Color, fontSize: TextUnit, weight: FontWeight): Array<TextLayoutResult> {
+        val style = TextStyle(
+            color = color,
+            fontSize = fontSize,
+            fontWeight = weight,
+            fontFamily = FontFamily.SansSerif,
+            fontFeatureSettings = "tnum",
+        )
+        return Array(9) { idx ->
+            textMeasurer.measure((idx + 1).toString(), style = style)
+        }
+    }
+
+    val givenDigits = measureDigits(colors.inkPrimary, digitFontSp, FontWeight.Bold)
+    val userDigits = measureDigits(colors.inkUser, digitFontSp, FontWeight.Medium)
+    val errorDigits = measureDigits(colors.accentCrimson, digitFontSp, FontWeight.Medium)
+
+    val noteDigits = if (readOnly) {
+        givenDigits
+    } else {
+        measureDigits(colors.inkNote, noteFontSp, FontWeight.Medium)
+    }
+
+    val noteHighlightDigits = if (readOnly) {
+        emptyMap()
+    } else {
+        mapOf(
+            CandidateTone.Eliminate to measureDigits(colors.accentCrimson, noteFontSp, FontWeight.Bold),
+            CandidateTone.Answer to measureDigits(colors.accentJade, noteFontSp, FontWeight.Bold),
+            CandidateTone.Target to measureDigits(colors.accentJade, noteFontSp, FontWeight.Bold),
+            CandidateTone.Strong to measureDigits(colors.accentGold, noteFontSp, FontWeight.Bold),
+            CandidateTone.Focus to measureDigits(colors.accentPrimary, noteFontSp, FontWeight.Bold),
+        )
+    }
+
+    val killerNormalSums = HashMap<Int, TextLayoutResult>(killerSums.size)
+    val killerErrorSums = HashMap<Int, TextLayoutResult>(killerSums.size)
+    if (killerSums.isNotEmpty() && cellPx >= 18f) {
+        val normalStyle = TextStyle(
+            color = colors.killerSumInk,
+            fontSize = sumFontSp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.SansSerif,
+            fontFeatureSettings = "tnum",
+        )
+        val errorStyle = normalStyle.copy(color = colors.accentCrimson)
+        for (sum in killerSums) {
+            val label = sum.toString()
+            killerNormalSums[sum] = textMeasurer.measure(label, style = normalStyle)
+            killerErrorSums[sum] = textMeasurer.measure(label, style = errorStyle)
+        }
+    }
+
+    val dashLen = (cellPx * 0.11f).coerceAtLeast(2.5f)
+    val gapLen = (cellPx * 0.08f).coerceAtLeast(2f)
+
+    return BoardGlyphAtlas(
+        givenDigits = givenDigits,
+        userDigits = userDigits,
+        errorDigits = errorDigits,
+        noteDigits = noteDigits,
+        noteHighlightDigits = noteHighlightDigits,
+        killerNormalSums = killerNormalSums,
+        killerErrorSums = killerErrorSums,
+        killerDashEffect = PathEffect.dashPathEffect(floatArrayOf(dashLen, gapLen)),
+        chainDashEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)),
+    )
 }
 
 private val EmptyBoard: List<Int> = List(81) { 0 }
@@ -435,17 +577,12 @@ private fun DrawScope.drawKillerCages(
     valuesArray: IntArray,
     cellPx: Float,
     colors: PaperInkColors,
-    textMeasurer: TextMeasurer,
+    glyphAtlas: BoardGlyphAtlas,
     readOnly: Boolean,
 ) {
     val inset = (cellPx * 0.1f).coerceAtLeast(2f)
-    val dashLen = (cellPx * 0.11f).coerceAtLeast(2.5f)
-    val gapLen = (cellPx * 0.08f).coerceAtLeast(2f)
-    val dashEffect = PathEffect.dashPathEffect(floatArrayOf(dashLen, gapLen))
+    val dashEffect = glyphAtlas.killerDashEffect
     val strokeWidth = if (readOnly) 0.9.dp.toPx() else 1.2.dp.toPx()
-
-    val safeFontScale = fontScale.coerceAtLeast(0.5f)
-    val sumFontSp = ((cellPx / (density * safeFontScale)) * 0.22f).coerceIn(6.5f, 10.5f).sp
 
     for ((cage, borders) in killerBordersByCage) {
         val violated = !readOnly && BoardGeometryLayout.isKillerCageViolated(cage, valuesArray)
@@ -480,30 +617,26 @@ private fun DrawScope.drawKillerCages(
 
         // Anchor sum badge at top-left cell of cage (skip text on tiny previews < 18px/cell).
         val anchor = cage.cells.minOrNull() ?: continue
-        if (cellPx >= 18f) {
-            val ar = anchor / 9
-            val ac = anchor % 9
-            val labelStyle = TextStyle(
-                color = if (violated) colors.accentCrimson else colors.killerSumInk,
-                fontSize = sumFontSp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.SansSerif,
-                fontFeatureSettings = "tnum",
-            )
-            val measured = textMeasurer.measure(cage.sum.toString(), style = labelStyle)
-            val padX = cellPx * 0.08f
-            val padY = cellPx * 0.04f
-            val badgeX = ac * cellPx + padX
-            val badgeY = ar * cellPx + padY
+        val measured = if (violated) {
+            glyphAtlas.killerErrorSums[cage.sum]
+        } else {
+            glyphAtlas.killerNormalSums[cage.sum]
+        } ?: continue
 
-            drawRoundRect(
-                color = colors.killerSumBg.copy(alpha = 0.92f),
-                topLeft = Offset(badgeX - 1.5f, badgeY - 1f),
-                size = Size(measured.size.width + 3f, measured.size.height + 2f),
-                cornerRadius = CornerRadius(3f, 3f),
-            )
-            drawText(measured, topLeft = Offset(badgeX, badgeY))
-        }
+        val ar = anchor / 9
+        val ac = anchor % 9
+        val padX = cellPx * 0.08f
+        val padY = cellPx * 0.04f
+        val badgeX = ac * cellPx + padX
+        val badgeY = ar * cellPx + padY
+
+        drawRoundRect(
+            color = colors.killerSumBg.copy(alpha = 0.92f),
+            topLeft = Offset(badgeX - 1.5f, badgeY - 1f),
+            size = Size(measured.size.width + 3f, measured.size.height + 2f),
+            cornerRadius = CornerRadius(3f, 3f),
+        )
+        drawText(measured, topLeft = Offset(badgeX, badgeY))
     }
 }
 
@@ -513,19 +646,14 @@ private fun DrawScope.drawDigitsAndNotes(
     notes: List<Int>,
     conflicts: Set<Int>,
     wrongHintCells: Set<Int>,
-    overlay: BoardOverlaySpec?,
+    candidateHighlights: Map<Int, dev.ninegrid.sudoku.core.model.CandidateHighlight>,
     cellPx: Float,
     colors: PaperInkColors,
-    textMeasurer: TextMeasurer,
+    glyphAtlas: BoardGlyphAtlas,
     readOnly: Boolean,
 ) {
-    val safeFontScale = fontScale.coerceAtLeast(0.5f)
-    val digitFontSp = ((cellPx / (density * safeFontScale)) * 0.56f).coerceIn(8f, 26f).sp
-    val noteFontSp = ((cellPx / (density * safeFontScale)) * 0.23f).coerceIn(6f, 11f).sp
-
-    val candidateHighlights = overlay?.highlightCandidates
-        ?.associateBy { (it.cell shl 4) or it.digit }
-        .orEmpty()
+    val subCell = cellPx / 3f
+    val slashStrokePx = 1.4.dp.toPx()
 
     for (cell in 0 until 81) {
         val r = cell / 9
@@ -537,19 +665,11 @@ private fun DrawScope.drawDigitsAndNotes(
         if (value in 1..9) {
             val isGiven = givens.getOrElse(cell) { 0 } != 0
             val isError = !readOnly && (cell in conflicts || cell in wrongHintCells)
-            val textColor = when {
-                isError -> colors.accentCrimson
-                isGiven -> colors.inkPrimary
-                else -> colors.inkUser
+            val measured = when {
+                isError -> glyphAtlas.errorDigits[value - 1]
+                isGiven -> glyphAtlas.givenDigits[value - 1]
+                else -> glyphAtlas.userDigits[value - 1]
             }
-            val style = TextStyle(
-                color = textColor,
-                fontSize = digitFontSp,
-                fontWeight = if (isGiven) FontWeight.Bold else FontWeight.Medium,
-                fontFamily = FontFamily.SansSerif,
-                fontFeatureSettings = "tnum",
-            )
-            val measured = textMeasurer.measure(value.toString(), style = style)
             val x = cellLeft + (cellPx - measured.size.width) / 2f
             val y = cellTop + (cellPx - measured.size.height) / 2f
             drawText(measured, topLeft = Offset(x, y))
@@ -557,7 +677,6 @@ private fun DrawScope.drawDigitsAndNotes(
             val mask = notes.getOrElse(cell) { 0 }
             if (mask == 0) continue
 
-            val subCell = cellPx / 3f
             for (d in 1..9) {
                 if ((mask and (1 shl (d - 1))) == 0) continue
 
@@ -567,13 +686,6 @@ private fun DrawScope.drawDigitsAndNotes(
                 val cy = cellTop + (subRow + 0.5f) * subCell
 
                 val highlight = candidateHighlights[(cell shl 4) or d]
-                val noteColor = when (highlight?.tone) {
-                    CandidateTone.Eliminate -> colors.accentCrimson
-                    CandidateTone.Answer, CandidateTone.Target -> colors.accentJade
-                    CandidateTone.Strong -> colors.accentGold
-                    CandidateTone.Focus -> colors.accentPrimary
-                    null -> colors.inkNote
-                }
 
                 // Draw crisp pill highlight behind focused/eliminated candidates
                 if (highlight != null) {
@@ -590,14 +702,10 @@ private fun DrawScope.drawDigitsAndNotes(
                     )
                 }
 
-                val style = TextStyle(
-                    color = noteColor,
-                    fontSize = noteFontSp,
-                    fontWeight = if (highlight != null) FontWeight.Bold else FontWeight.Medium,
-                    fontFamily = FontFamily.SansSerif,
-                    fontFeatureSettings = "tnum",
-                )
-                val measured = textMeasurer.measure(d.toString(), style = style)
+                val measured = highlight
+                    ?.let { glyphAtlas.noteHighlightDigits[it.tone]?.get(d - 1) }
+                    ?: glyphAtlas.noteDigits[d - 1]
+
                 drawText(
                     textLayoutResult = measured,
                     topLeft = Offset(cx - measured.size.width / 2f, cy - measured.size.height / 2f),
@@ -610,7 +718,7 @@ private fun DrawScope.drawDigitsAndNotes(
                         color = colors.accentCrimson,
                         start = Offset(cx - rSlash, cy + rSlash * 0.7f),
                         end = Offset(cx + rSlash, cy - rSlash * 0.7f),
-                        strokeWidth = 1.4.dp.toPx(),
+                        strokeWidth = slashStrokePx,
                         cap = StrokeCap.Round,
                     )
                 }
@@ -623,8 +731,8 @@ private fun DrawScope.drawChainLinks(
     links: List<ChainLink>,
     cellPx: Float,
     colors: PaperInkColors,
+    dashEffect: PathEffect,
 ) {
-    val dashEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
     val strokeW = 1.8.dp.toPx()
 
     for ((index, link) in links.withIndex()) {

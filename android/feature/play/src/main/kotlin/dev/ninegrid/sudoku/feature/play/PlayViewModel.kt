@@ -86,6 +86,7 @@ class PlayViewModel @Inject constructor(
     private var recordedWinKey: String? = null
 
     private var timerJob: Job? = null
+    private var saveDebounceJob: Job? = null
     private var prefetchJob: Job? = null
     private var bookmarkObserverJob: Job? = null
     private var lastLaunchIntent: PlayLaunchIntent? = null
@@ -480,23 +481,24 @@ class PlayViewModel @Inject constructor(
         when {
             after.status == GameStatus.Won && before.status != GameStatus.Won -> {
                 stopClockLoop()
+                saveDebounceJob?.cancel()
                 emitHaptic(PlayUiEvent.HapticCue.Confirm)
                 settleVictory(after)
             }
 
             after.mistakes > before.mistakes -> {
                 emitHaptic(PlayUiEvent.HapticCue.Reject)
-                flushSessionNow()
+                scheduleSessionSave()
             }
 
             after.notes != before.notes && after.values == before.values -> {
                 emitHaptic(PlayUiEvent.HapticCue.Tick)
-                flushSessionNow()
+                scheduleSessionSave()
             }
 
             else -> {
                 emitHaptic(PlayUiEvent.HapticCue.Click)
-                flushSessionNow()
+                scheduleSessionSave()
             }
         }
     }
@@ -521,26 +523,44 @@ class PlayViewModel @Inject constructor(
         }
     }
 
+    /** Coalesces rapid digit/note edits before hitting JSON encoding and Room WAL fsync. */
+    private fun scheduleSessionSave() {
+        saveDebounceJob?.cancel()
+        saveDebounceJob = persistenceScope.launch {
+            delay(350L)
+            persistCurrentSession()
+        }
+    }
+
     private fun flushSessionNow() {
+        saveDebounceJob?.cancel()
+        saveDebounceJob = null
+        val cur = _uiState.value.game
+        if (cur.puzzle == null || cur.status != GameStatus.Playing) return
+
+        // Flush on application scope so Back / Predictive Back teardown never cancels Room persistence.
+        persistenceScope.launch {
+            persistCurrentSession()
+        }
+    }
+
+    private suspend fun persistCurrentSession() {
         val cur = _uiState.value.game
         val puzzle = cur.puzzle ?: return
         if (cur.status != GameStatus.Playing) return
 
-        // Flush on application scope so Back / Predictive Back teardown never cancels Room persistence.
-        persistenceScope.launch {
-            sessionRepository.saveSession(
-                SavedSession(
-                    puzzle = puzzle,
-                    values = cur.values,
-                    notes = cur.notes,
-                    elapsedSeconds = cur.elapsedSeconds,
-                    mistakes = cur.mistakes,
-                    hintsUsed = cur.hintsUsed,
-                    isDaily = cur.isDaily,
-                    savedAt = System.currentTimeMillis(),
-                ),
-            )
-        }
+        sessionRepository.saveSession(
+            SavedSession(
+                puzzle = puzzle,
+                values = cur.values,
+                notes = cur.notes,
+                elapsedSeconds = cur.elapsedSeconds,
+                mistakes = cur.mistakes,
+                hintsUsed = cur.hintsUsed,
+                isDaily = cur.isDaily,
+                savedAt = System.currentTimeMillis(),
+            ),
+        )
     }
 
     private fun startClockLoop() {
