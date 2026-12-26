@@ -257,7 +257,6 @@ export function usePlaySession({
           puzzle: saved.puzzle,
           values: saved.values,
           notes: saved.notes,
-          elapsedSeconds: saved.elapsedSeconds,
           mistakes: saved.mistakes,
           hintsUsed: saved.hintsUsed,
           isDaily: Boolean(opts?.isDaily),

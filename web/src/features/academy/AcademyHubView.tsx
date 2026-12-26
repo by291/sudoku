@@ -2,7 +2,7 @@
  * Techniques Academy Curriculum Hub (`#/academy`).
  *
  * Uses `SubpageLayout`, `@ark-ui/react/tabs` for accessible tier filtering, and Zustand
- * (`useAppStore`) for reactive mastery progress across all 14 solver-verified techniques.
+ * (`useRecordsStore`) for reactive mastery progress across all 23 solver-verified techniques.
  */
 
 import { useState } from 'react';

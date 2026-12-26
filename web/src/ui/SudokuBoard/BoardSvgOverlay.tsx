@@ -160,7 +160,12 @@ export function BoardSvgOverlay({ variant, regions, cages, links }: BoardSvgOver
       {variant === 'Killer' && cages && cages.length > 0 && (
         <g>
           {cages.map((cage, idx) => {
-            const topLeftCell = Math.min(...cage.cells);
+            if (cage.cells.length === 0) {
+              return null;
+            }
+
+            // `CageSchema` guarantees sorted cell indices so `cells[0]` anchors the top-left badge.
+            const topLeftCell = cage.cells[0];
             const r = Math.floor(topLeftCell / 9);
             const c = topLeftCell % 9;
             const badgeX = c * 100 + 4;

@@ -119,7 +119,6 @@ describe('Play reducer and daily seed calculation', () => {
       puzzle: makeSamplePuzzle(),
       values: almostSolved,
       notes: Array.from({ length: 81 }, () => 0),
-      elapsedSeconds: 95,
       mistakes: 0,
       hintsUsed: 0,
       isDaily: false,
@@ -128,9 +127,6 @@ describe('Play reducer and daily seed calculation', () => {
     state = gameReducer(state, { type: 'SELECT_CELL', cell: 2 });
     state = gameReducer(state, { type: 'INPUT_DIGIT', digit: 4 });
     expect(state.status).toBe('won');
-
-    state = gameReducer(state, { type: 'TICK' });
-    expect(state.elapsedSeconds).toBe(95);
   });
 
   it('computes deterministic daily seeds across date, variant, and difficulty', () => {

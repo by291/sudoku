@@ -1,6 +1,9 @@
 /**
  * Pure reducer managing Play Mode board values, pencil notes, bounded undo/redo history,
- * stateless logical hints, timer ticks, and victory detection.
+ * stateless logical hints, pause state, and victory detection.
+ *
+ * Elapsed seconds are managed exclusively outside this reducer in the isolated clock channel
+ * so 1-second timer ticks never trigger board/control re-renders.
  */
 
 import { computeCandidateMasks, getPeerCells } from '@/lib/conflicts';
@@ -21,7 +24,6 @@ export interface GameState {
   notesMode: boolean;
   history: BoardSnapshot[];
   future: BoardSnapshot[];
-  elapsedSeconds: number;
   paused: boolean;
   status: 'idle' | 'playing' | 'won';
   mistakes: number;
@@ -37,7 +39,6 @@ export type GameAction =
       puzzle: Puzzle;
       values: number[];
       notes: number[];
-      elapsedSeconds: number;
       mistakes: number;
       hintsUsed: number;
       isDaily: boolean;
@@ -52,7 +53,6 @@ export type GameAction =
   | { type: 'SET_HINT'; detail: HintKind }
   | { type: 'REVEAL_HINT' }
   | { type: 'CLEAR_HINT' }
-  | { type: 'TICK' }
   | { type: 'SET_PAUSED'; paused: boolean };
 
 /** Creates a clean initial Play state before the first puzzle finishes loading. */
@@ -65,7 +65,6 @@ export function createInitialGameState(): GameState {
     notesMode: false,
     history: [],
     future: [],
-    elapsedSeconds: 0,
     paused: false,
     status: 'idle',
     mistakes: 0,
@@ -140,7 +139,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         values: [...action.values],
         notes: [...action.notes],
         selectedCell: firstEmpty >= 0 ? firstEmpty : 0,
-        elapsedSeconds: action.elapsedSeconds,
         mistakes: action.mistakes,
         hintsUsed: action.hintsUsed,
         status: isSolved(action.puzzle, action.values) ? 'won' : 'playing',
@@ -355,13 +353,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'CLEAR_HINT':
       return { ...state, activeHint: null };
-
-    case 'TICK':
-      if (state.status !== 'playing' || state.paused) {
-        return state;
-      }
-
-      return { ...state, elapsedSeconds: state.elapsedSeconds + 1 };
 
     case 'SET_PAUSED':
       return { ...state, paused: action.paused };

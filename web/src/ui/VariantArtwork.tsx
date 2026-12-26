@@ -1,6 +1,6 @@
 /**
  * Bespoke miniature SVG board illustrations visually explaining each of the 5 Sudoku variants
- * at a single glance on the Home Lobby gallery cards.
+ * at a single glance across Play rules popovers, Match Archive cards, and Personal Records rows.
  */
 
 import type { VariantKind } from '@/lib/types';
