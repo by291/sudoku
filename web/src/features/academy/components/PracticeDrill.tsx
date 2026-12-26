@@ -4,12 +4,15 @@
  * Supports both classic and multi-variant boards (`Diagonal`, `Killer`, `Jigsaw`, `AntiKnight`).
  */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CheckCircle2, RotateCcw } from 'lucide-react';
+import type { Cage } from '@/lib/types';
 import { Badge } from '@/ui/Badge';
 import { SudokuBoard, type BoardOverlaySpec } from '@/ui/SudokuBoard';
 import { computeLessonCandidateMasks, parseBoardString, type TechniqueLesson } from '../data/types';
 import styles from '../AcademyView.module.css';
+
+const EMPTY_CAGES: readonly Cage[] = [];
 
 interface PracticeDrillProps {
   lesson: TechniqueLesson;
@@ -29,14 +32,18 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
 
   const variant = lesson.variant ?? 'Classic';
   const regions = drill.regions ?? null;
-  const cages = drill.cages ?? [];
+  const cages = drill.cages ?? EMPTY_CAGES;
 
-  const baseBoard = parseBoardString(drill.board);
-  const baseNotes = computeLessonCandidateMasks(
-    { variant, regions, cages },
-    baseBoard,
-    drill.candidateOverrides,
-  );
+  // Keep static drill board & candidate mask parsing isolated from cell selection and solve state.
+  const { baseBoard, baseNotes } = useMemo(() => {
+    const parsed = parseBoardString(drill.board);
+    const masks = computeLessonCandidateMasks(
+      { variant, regions, cages },
+      parsed,
+      drill.candidateOverrides,
+    );
+    return { baseBoard: parsed, baseNotes: masks };
+  }, [variant, regions, cages, drill.board, drill.candidateOverrides]);
 
   const displayValues = [...baseBoard];
   if (solved && drill.mode === 'place') {

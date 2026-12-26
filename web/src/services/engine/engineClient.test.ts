@@ -33,6 +33,7 @@ class MockChannel implements EngineChannel {
   }> = [];
 
   api: EngineWorkerApi = {
+    warmup: async () => {},
     generate: (variant, difficulty, seed) =>
       new Promise<Puzzle>((resolve) => {
         this.calls.push({ variant, difficulty, seed, resolve });

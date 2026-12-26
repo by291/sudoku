@@ -5,12 +5,15 @@
  * `computeLessonCandidateMasks`) and uses `@ark-ui/react/collapsible` for reference notes.
  */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Collapsible } from '@ark-ui/react/collapsible';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import type { Cage } from '@/lib/types';
 import { SudokuBoard, type BoardOverlaySpec } from '@/ui/SudokuBoard';
 import { computeLessonCandidateMasks, parseBoardString, type TechniqueLesson } from '../data/types';
 import styles from '../AcademyView.module.css';
+
+const EMPTY_CAGES: readonly Cage[] = [];
 
 interface LessonPlayerProps {
   lesson: TechniqueLesson;
@@ -21,14 +24,18 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
 
   const variant = lesson.variant ?? 'Classic';
   const regions = lesson.demoRegions ?? null;
-  const cages = lesson.demoCages ?? [];
+  const cages = lesson.demoCages ?? EMPTY_CAGES;
 
-  const baseBoard = parseBoardString(lesson.demoBoard);
-  const baseNotes = computeLessonCandidateMasks(
-    { variant, regions, cages },
-    baseBoard,
-    lesson.demoCandidateOverrides,
-  );
+  // Keep static board/candidate parsing isolated from stepIdx changes.
+  const { baseBoard, baseNotes } = useMemo(() => {
+    const parsed = parseBoardString(lesson.demoBoard);
+    const masks = computeLessonCandidateMasks(
+      { variant, regions, cages },
+      parsed,
+      lesson.demoCandidateOverrides,
+    );
+    return { baseBoard: parsed, baseNotes: masks };
+  }, [variant, regions, cages, lesson.demoBoard, lesson.demoCandidateOverrides]);
 
   const step = lesson.steps[stepIdx] ?? lesson.steps[0];
 

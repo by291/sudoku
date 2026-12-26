@@ -2,9 +2,10 @@
  * Non-blocking RPC client over the dedicated Comlink + `wasm-bindgen` Web Worker.
  *
  * Guarantees responsive UI:
- * 1. All WASM compute runs off the main thread via Comlink proxy calls;
- * 2. Rapid variant/difficulty switches immediately terminate any obsolete in-flight Worker
- *    and respawn a fresh instance so heavy Expert generations never queue up;
+ * 1. Compiles `sudoku_wasm_bg.wasm` once via `WebAssembly.compileStreaming` and shares the
+ *    compiled `WebAssembly.Module` across Worker respawns so cancellations cost <1ms;
+ * 2. Rapid variant/difficulty switches or user Hint requests immediately preempt obsolete
+ *    background prefetch work so heavy Expert generations never head-of-line block foreground actions;
  * 3. Idle prefetching pre-computes upcoming puzzles into a bounded 8-slot in-memory cache.
  */
 
@@ -34,6 +35,39 @@ function cacheKey(variant: VariantKind, difficulty: Difficulty): string {
   return `${variant}:${difficulty}`;
 }
 
+let compiledModulePromise: Promise<WebAssembly.Module | undefined> | null = null;
+
+/** Compiles the WASM binary once per tab lifetime; returns `undefined` if unsupported in env. */
+function getCompiledWasmModule(): Promise<WebAssembly.Module | undefined> {
+  if (
+    typeof WebAssembly === 'undefined' ||
+    typeof fetch !== 'function' ||
+    typeof Worker === 'undefined'
+  ) {
+    return Promise.resolve(undefined);
+  }
+
+  if (!compiledModulePromise) {
+    const wasmUrl = new URL('./pkg/sudoku_wasm_bg.wasm', import.meta.url);
+    compiledModulePromise = (async () => {
+      try {
+        const response = fetch(wasmUrl);
+        if (typeof WebAssembly.compileStreaming === 'function') {
+          return await WebAssembly.compileStreaming(response);
+        }
+        const bytes = await (await response).arrayBuffer();
+        return await WebAssembly.compile(bytes);
+      } catch {
+        // Fallback to standard Worker-side `initWasm()` if streaming compile fails in dev/test.
+        compiledModulePromise = null;
+        return undefined;
+      }
+    })();
+  }
+
+  return compiledModulePromise;
+}
+
 function createDefaultChannel(): EngineChannel {
   const worker = new Worker(new URL('./engine.worker.ts', import.meta.url), {
     type: 'module',
@@ -42,8 +76,18 @@ function createDefaultChannel(): EngineChannel {
 
   return {
     api: {
-      generate: (variant, difficulty, seed) => api.generate(variant, difficulty, seed),
-      hint: (puzzle, currentBoard) => api.hint(puzzle, currentBoard),
+      warmup: async () => {
+        const mod = await getCompiledWasmModule();
+        return api.warmup(mod);
+      },
+      generate: async (variant, difficulty, seed) => {
+        const mod = await getCompiledWasmModule();
+        return api.generate(variant, difficulty, seed, mod);
+      },
+      hint: async (puzzle, currentBoard) => {
+        const mod = await getCompiledWasmModule();
+        return api.hint(puzzle, currentBoard, mod);
+      },
     },
     terminate: () => {
       api[Comlink.releaseProxy]();
@@ -72,6 +116,18 @@ export class EngineClient {
     }
 
     return this.channel;
+  }
+
+  /** Pre-warms the compiled WASM module and background Worker before entering PlayView. */
+  warmup(): void {
+    if (this.disposed) {
+      return;
+    }
+
+    const ch = this.ensureChannel();
+    if (typeof ch.api.warmup === 'function') {
+      void ch.api.warmup().catch(() => {});
+    }
   }
 
   /** Terminates the active Worker channel and rejects all in-flight calls with `reason`. */
@@ -164,8 +220,12 @@ export class EngineClient {
     }
   }
 
-  /** Requests a stateless logical hint from the Rust solver. */
+  /** Requests a stateless logical hint, preempting any background prefetch so hints stay instant. */
   async getHint(puzzle: Puzzle, currentBoard: number[]): Promise<Hint> {
+    if (this.prefetchInFlight.size > 0 && !this.activeGeneration) {
+      this.resetChannel(new Error('Prefetch preempted by foreground hint'));
+    }
+
     return this.trackCall((api) => api.hint(puzzle, currentBoard));
   }
 
