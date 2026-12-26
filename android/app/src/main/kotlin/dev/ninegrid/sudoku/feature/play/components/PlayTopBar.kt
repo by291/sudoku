@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,31 +24,29 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.ninegrid.sudoku.core.model.DailySeed
 import dev.ninegrid.sudoku.core.model.Difficulty
 import dev.ninegrid.sudoku.core.model.VariantKind
 import dev.ninegrid.sudoku.core.model.VariantMetaCatalog
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
-import dev.ninegrid.sudoku.core.ui.theme.MonoTabularStyle
-import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Compact edge-to-edge top bar for Zen Play: back arrow, clickable variant/difficulty pill
- * opening the Game Info sheet, tabular monospace clock + pause button, and reactive bookmark star.
+ * opening the Game Info sheet, isolated [clockContent] + pause toggle, and reactive bookmark star.
  */
 @Composable
 fun PlayTopBar(
     variant: VariantKind,
     difficulty: Difficulty,
     isDaily: Boolean,
-    elapsedSecondsFlow: StateFlow<Int>,
+    clockContent: @Composable () -> Unit,
     paused: Boolean,
     isBookmarked: Boolean,
     canInteract: Boolean,
@@ -85,10 +84,18 @@ fun PlayTopBar(
         Row(
             modifier =
                 Modifier
+                    .heightIn(min = 40.dp)
                     .clip(pillShape)
                     .background(colors.bgSurface)
                     .border(1.dp, colors.borderSubtle, pillShape)
-                    .clickable(enabled = canInteract, onClick = onOpenInfoSheet)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "$titleText，查看对局详情与规则"
+                    }
+                    .clickable(
+                        enabled = canInteract,
+                        role = Role.Button,
+                        onClick = onOpenInfoSheet
+                    )
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -101,7 +108,7 @@ fun PlayTopBar(
             )
             Icon(
                 imageVector = Icons.Rounded.Info,
-                contentDescription = "对局详情与规则",
+                contentDescription = null,
                 tint = colors.inkMuted,
                 modifier = Modifier.size(15.dp)
             )
@@ -112,17 +119,24 @@ fun PlayTopBar(
         Row(
             modifier =
                 Modifier
+                    .heightIn(min = 40.dp)
                     .clip(pillShape)
                     .background(colors.bgSurfaceAlt)
-                    .clickable(enabled = canInteract, onClick = onTogglePause)
-                    .padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                    .semantics(mergeDescendants = true) {}
+                    .clickable(
+                        enabled = canInteract,
+                        role = Role.Button,
+                        onClickLabel = if (paused) "继续计时" else "暂停计时",
+                        onClick = onTogglePause
+                    )
+                    .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PlayClockText(elapsedSecondsFlow = elapsedSecondsFlow)
-            Spacer(modifier = Modifier.width(3.dp))
+            clockContent()
+            Spacer(modifier = Modifier.width(4.dp))
             Icon(
                 imageVector = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                contentDescription = if (paused) "继续计时" else "暂停计时",
+                contentDescription = if (paused) "已暂停" else "计时中",
                 tint = colors.inkSecondary,
                 modifier = Modifier.size(16.dp)
             )
@@ -136,16 +150,4 @@ fun PlayTopBar(
             )
         }
     }
-}
-
-/** Leaf clock composable so 1-second ticks recompose strictly this single Text node. */
-@Composable
-private fun PlayClockText(elapsedSecondsFlow: StateFlow<Int>) {
-    val seconds by elapsedSecondsFlow.collectAsStateWithLifecycle()
-    val colors = LocalPaperInkColors.current
-    Text(
-        text = DailySeed.formatClock(seconds),
-        style = MonoTabularStyle,
-        color = colors.inkPrimary
-    )
 }

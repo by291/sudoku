@@ -1,5 +1,9 @@
 package dev.ninegrid.sudoku.feature.play
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,10 +18,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
@@ -35,18 +40,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ninegrid.sudoku.core.model.BoardOverlaySpec
+import dev.ninegrid.sudoku.core.model.DailySeed
 import dev.ninegrid.sudoku.core.model.HintFormatter
 import dev.ninegrid.sudoku.core.model.HintKind
 import dev.ninegrid.sudoku.core.model.PlayLaunchIntent
@@ -55,6 +62,7 @@ import dev.ninegrid.sudoku.core.ui.board.SudokuBoard
 import dev.ninegrid.sudoku.core.ui.components.SeedShareHelper
 import dev.ninegrid.sudoku.core.ui.haptics.LocalNineGridHaptics
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
+import dev.ninegrid.sudoku.core.ui.theme.MonoTabularStyle
 import dev.ninegrid.sudoku.feature.play.components.GameInfoBottomSheet
 import dev.ninegrid.sudoku.feature.play.components.HintBar
 import dev.ninegrid.sudoku.feature.play.components.PlayActionRow
@@ -62,13 +70,14 @@ import dev.ninegrid.sudoku.feature.play.components.PlayNumpad
 import dev.ninegrid.sudoku.feature.play.components.PlayTopBar
 import dev.ninegrid.sudoku.feature.play.components.VictoryBottomSheet
 import dev.ninegrid.sudoku.feature.play.model.GameStatus
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Full-screen immersive Zen Play destination.
  *
- * Automatically pauses the timer and flushes progress to Room when the app moves to background
- * or when navigating back to the Home Hub, while adapting cleanly between portrait phone layout
- * and landscape/tablet side-by-side split layout (`maxWidth >= 600.dp`).
+ * Distinguishes true backgrounding from device rotation (`isChangingConfigurations`), isolates
+ * non-blocking haptic cues from Snackbar collection, and adapts square board dimensions cleanly
+ * across compact portrait phones, short landscape phones, and tablets.
  */
 @Composable
 fun PlayScreen(
@@ -83,13 +92,11 @@ fun PlayScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = LocalPaperInkColors.current
     val haptics = LocalNineGridHaptics.current
+    val latestHaptics by rememberUpdatedState(haptics)
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var showInfoSheet by remember { mutableStateOf(false) }
-
-    val latestHaptics by rememberUpdatedState(haptics)
+    var showInfoSheet by rememberSaveable { mutableStateOf(false) }
 
     // Collect non-blocking haptic cues independently so Snackbar duration never delays haptics.
     LaunchedEffect(viewModel) {
@@ -109,18 +116,23 @@ fun PlayScreen(
         }
     }
 
-    // Auto-pause clock on app backgrounding; stop clock & flush cleanly without flashing pause on exit.
-    DisposableEffect(lifecycleOwner) {
-        val observer =
-            LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
-                    viewModel.onAppBackgrounded()
-                }
-            }
-        lifecycleOwner.lifecycle.addObserver(observer)
+    // Track true foreground/background transitions while ignoring configuration changes (rotation).
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onAppForegrounded()
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        if (context.findActivity()?.isChangingConfigurations != true) {
+            viewModel.onAppBackgrounded()
+        }
+    }
+
+    // Flush once on Predictive Back / exit teardown, skipping configuration-change recreations.
+    DisposableEffect(viewModel) {
         onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            viewModel.onExitPlay()
+            if (context.findActivity()?.isChangingConfigurations != true) {
+                viewModel.onExitPlay()
+            }
         }
     }
 
@@ -135,6 +147,14 @@ fun PlayScreen(
         remember(uiState.game.activeHint) {
             (uiState.game.activeHint as? HintKind.MistakeFound)?.wrongCells?.toSet().orEmpty()
         }
+
+    val copySeedWithFeedback: (Long) -> Unit = { seed ->
+        SeedShareHelper.copySeed(context, seed)
+        // Android 13+ already shows a system clipboard sheet; show a snackbar on API 26–32 only.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            viewModel.onSeedCopied(seed)
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -151,7 +171,9 @@ fun PlayScreen(
                 variant = displayedVariant,
                 difficulty = displayedDifficulty,
                 isDaily = uiState.game.isDaily,
-                elapsedSecondsFlow = viewModel.elapsedSeconds,
+                clockContent = {
+                    PlayClockText(elapsedSecondsFlow = viewModel.elapsedSeconds)
+                },
                 paused = uiState.game.paused,
                 isBookmarked = uiState.isBookmarked,
                 canInteract = !uiState.loading && puzzle != null,
@@ -210,6 +232,10 @@ fun PlayScreen(
                         val isWide = maxWidth >= 600.dp
 
                         if (isWide) {
+                            // Bound square board strictly inside both viewport height and half-width
+                            // so short landscape phones (~800×360dp) never clip the bottom rows.
+                            val boardSide = minOf(maxHeight, maxWidth * 0.52f, 480.dp)
+
                             Row(
                                 modifier = Modifier.fillMaxSize(),
                                 horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -227,10 +253,7 @@ fun PlayScreen(
                                     paused = uiState.game.paused,
                                     onSelectCell = viewModel::onSelectCell,
                                     onTogglePause = viewModel::onTogglePause,
-                                    modifier =
-                                        Modifier
-                                            .weight(1f)
-                                            .widthIn(max = 480.dp)
+                                    modifier = Modifier.size(boardSide)
                                 )
                                 PlayControlsSection(
                                     values = uiState.game.values,
@@ -257,11 +280,15 @@ fun PlayScreen(
                                         Modifier
                                             .weight(1f)
                                             .fillMaxHeight()
+                                            .verticalScroll(rememberScrollState())
                                             .padding(vertical = 8.dp)
                                 )
                             }
                         } else {
-                            // Keep board and controls grouped as one cohesive unit with balanced breathing room
+                            // Reserve vertical headroom for HintBar + ActionRow + Numpad so compact
+                            // portrait viewports and high font scales never clip the bottom controls.
+                            val boardSide = minOf(maxWidth, 460.dp, (maxHeight - 200.dp).coerceAtLeast(220.dp))
+
                             Column(
                                 modifier = Modifier.fillMaxSize(),
                                 horizontalAlignment = Alignment.CenterHorizontally
@@ -280,13 +307,10 @@ fun PlayScreen(
                                     paused = uiState.game.paused,
                                     onSelectCell = viewModel::onSelectCell,
                                     onTogglePause = viewModel::onTogglePause,
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .widthIn(max = 460.dp)
+                                    modifier = Modifier.size(boardSide)
                                 )
 
-                                Spacer(modifier = Modifier.height(22.dp))
+                                Spacer(modifier = Modifier.height(18.dp))
 
                                 PlayControlsSection(
                                     values = uiState.game.values,
@@ -312,6 +336,7 @@ fun PlayScreen(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
+                                            .widthIn(max = 460.dp)
                                             .padding(bottom = 8.dp)
                                 )
 
@@ -331,7 +356,7 @@ fun PlayScreen(
             mistakes = uiState.game.mistakes,
             hintsUsed = uiState.game.hintsUsed,
             onCopySeed = {
-                SeedShareHelper.copySeed(context, puzzle.seed)
+                copySeedWithFeedback(puzzle.seed)
                 showInfoSheet = false
             },
             onShareSeed = {
@@ -352,7 +377,7 @@ fun PlayScreen(
             hintsUsed = uiState.game.hintsUsed,
             isBookmarked = uiState.isBookmarked,
             onToggleBookmark = viewModel::onToggleBookmark,
-            onCopySeed = { SeedShareHelper.copySeed(context, puzzle.seed) },
+            onCopySeed = { copySeedWithFeedback(puzzle.seed) },
             onShareSeed = { SeedShareHelper.shareSeed(context, puzzle.variant, puzzle.difficulty, puzzle.seed) },
             onPlayAnother = viewModel::onConfirmNewGame,
             onBackHome = {
@@ -362,6 +387,18 @@ fun PlayScreen(
             onDismiss = viewModel::onDismissVictorySheet
         )
     }
+}
+
+/** Leaf clock composable so 1-second ticks recompose strictly this single Text node. */
+@Composable
+private fun PlayClockText(elapsedSecondsFlow: StateFlow<Int>) {
+    val seconds by elapsedSecondsFlow.collectAsStateWithLifecycle()
+    val colors = LocalPaperInkColors.current
+    Text(
+        text = DailySeed.formatClock(seconds),
+        style = MonoTabularStyle,
+        color = colors.inkPrimary
+    )
 }
 
 /**
@@ -395,9 +432,9 @@ private fun PlayBoardSection(
             cages = puzzle.cages,
             selectedCell = selectedCell,
             highlightedDigit = lockedDigit,
-            conflicts = conflicts,
-            wrongHintCells = wrongHintCells,
-            overlay = hintOverlay,
+            conflicts = if (paused) emptySet() else conflicts,
+            wrongHintCells = if (paused) emptySet() else wrongHintCells,
+            overlay = if (paused) null else hintOverlay,
             obscureDigits = paused,
             onSelectCell = onSelectCell
         )
@@ -410,7 +447,7 @@ private fun PlayBoardSection(
                         .clip(RoundedCornerShape(8.dp))
                         .background(colors.bgSurface.copy(alpha = 0.92f))
                         .border(1.dp, colors.borderSubtle, RoundedCornerShape(8.dp))
-                        .clickable(onClick = onTogglePause),
+                        .clickable(role = Role.Button, onClick = onTogglePause),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -419,7 +456,7 @@ private fun PlayBoardSection(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = "继续对局",
+                        contentDescription = null,
                         tint = colors.accentPrimary,
                         modifier = Modifier.size(44.dp)
                     )
@@ -497,4 +534,11 @@ private fun PlayControlsSection(
             onDigitLongPress = onLongPressDigit
         )
     }
+}
+
+/** Unwraps Compose `LocalContext` wrappers safely to locate the hosting [Activity]. */
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

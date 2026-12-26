@@ -120,14 +120,13 @@ fun HintBar(
             }
 
             IconButton(
-                onClick = onDismiss,
-                modifier = Modifier.size(32.dp)
+                onClick = onDismiss
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "关闭提示",
                     tint = colors.inkMuted,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }

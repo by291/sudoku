@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -134,11 +139,19 @@ private fun ActionChipButton(
     Column(
         modifier =
             modifier
+                .heightIn(min = 48.dp)
                 .alpha(if (enabled) 1f else 0.42f)
                 .clip(shape)
                 .background(bg)
                 .border(1.dp, border, shape)
-                .clickable(enabled = enabled && !loading, onClick = onClick)
+                .semantics(mergeDescendants = true) {
+                    if (active) selected = true
+                }
+                .clickable(
+                    enabled = enabled && !loading,
+                    role = Role.Button,
+                    onClick = onClick
+                )
                 .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -152,7 +165,7 @@ private fun ActionChipButton(
         } else {
             Icon(
                 imageVector = icon,
-                contentDescription = label,
+                contentDescription = null,
                 tint = fg,
                 modifier = Modifier.size(18.dp)
             )
@@ -273,28 +286,44 @@ private fun NumpadDigitKey(
             else -> colors.borderSubtle
         }
 
+    val keyDescription =
+        buildString {
+            append("数字 ")
+            append(digit)
+            append(if (isCompleted) "，已全部填完" else "，剩余 $remaining 个")
+            if (isLocked) append("，已锁定连填")
+        }
+
     Box(
         modifier =
             modifier
-                .height(54.dp)
+                .heightIn(min = 54.dp)
                 .clip(shape)
                 .background(bg)
                 .border(width = if (isLocked) 1.5.dp else 1.dp, color = border, shape = shape)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = keyDescription
+                    if (isLocked) selected = true
+                }
                 .combinedClickable(
                     enabled = enabled,
+                    role = Role.Button,
+                    onClickLabel = if (isLocked) "解除锁定数字 $digit" else "填入数字 $digit",
+                    onLongClickLabel = if (digitLockEnabled) "锁定数字 $digit 连填" else null,
                     onClick = { onDigitTap(digit) },
                     onLongClick = {
                         if (digitLockEnabled) {
                             onDigitLongPress(digit)
                         }
                     }
-                ),
+                )
+                .padding(vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         if (isLocked) {
             Icon(
                 imageVector = Icons.Rounded.Lock,
-                contentDescription = "已锁定连填",
+                contentDescription = null,
                 tint = fg.copy(alpha = 0.85f),
                 modifier =
                     Modifier
