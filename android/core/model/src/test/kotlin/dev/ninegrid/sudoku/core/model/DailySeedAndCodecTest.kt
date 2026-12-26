@@ -141,15 +141,19 @@ class DailySeedAndCodecTest {
     @Test
     fun `sealed PlayLaunchIntent round-trips cleanly through kotlinx serialization`() {
         val json = Json { encodeDefaults = true }
-        val intents = listOf(
-            PlayLaunchIntent.Daily,
-            PlayLaunchIntent.ResumeVariant(VariantKind.Killer, Difficulty.Hard),
-            PlayLaunchIntent.NewGame(VariantKind.Jigsaw, Difficulty.Expert),
-            PlayLaunchIntent.Seeded(VariantKind.Diagonal, Difficulty.Medium, 448_607_352_125_436L)
+        val expectedTypes = mapOf(
+            PlayLaunchIntent.Daily to "\"type\":\"daily\"",
+            PlayLaunchIntent.ResumeVariant(VariantKind.Killer, Difficulty.Hard) to "\"type\":\"resume_variant\"",
+            PlayLaunchIntent.NewGame(VariantKind.Jigsaw, Difficulty.Expert) to "\"type\":\"new_game\"",
+            PlayLaunchIntent.Seeded(VariantKind.Diagonal, Difficulty.Medium, 448_607_352_125_436L) to "\"type\":\"seeded\""
         )
 
-        for (intent in intents) {
+        for ((intent, expectedDiscriminator) in expectedTypes) {
             val encoded = json.encodeToString(PlayLaunchIntent.serializer(), intent)
+            org.junit.Assert.assertTrue(
+                "Expected stable @SerialName $expectedDiscriminator in $encoded",
+                encoded.contains(expectedDiscriminator)
+            )
             val decoded = json.decodeFromString(PlayLaunchIntent.serializer(), encoded)
             assertEquals(intent, decoded)
         }

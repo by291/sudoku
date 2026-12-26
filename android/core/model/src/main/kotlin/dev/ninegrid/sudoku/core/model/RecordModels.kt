@@ -1,5 +1,6 @@
 package dev.ninegrid.sudoku.core.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** Outcome recorded for an archived game session. */
@@ -144,6 +145,7 @@ data class UserPreferences(
 sealed interface PlayLaunchIntent {
     /** Resume today's unfinished Daily Challenge if present, otherwise generate today's Daily Challenge. */
     @Serializable
+    @SerialName("daily")
     data object Daily : PlayLaunchIntent
 
     /**
@@ -151,6 +153,7 @@ sealed interface PlayLaunchIntent {
      * random puzzle of [fallbackDifficulty] if the saved slot is empty.
      */
     @Serializable
+    @SerialName("resume_variant")
     data class ResumeVariant(
         val variant: VariantKind,
         val fallbackDifficulty: Difficulty = Difficulty.Easy
@@ -158,6 +161,7 @@ sealed interface PlayLaunchIntent {
 
     /** Start a brand-new random puzzle for `(variant, difficulty)`, archiving any prior normal save. */
     @Serializable
+    @SerialName("new_game")
     data class NewGame(
         val variant: VariantKind,
         val difficulty: Difficulty
@@ -165,6 +169,7 @@ sealed interface PlayLaunchIntent {
 
     /** Start a deterministic puzzle for `(variant, difficulty, seed)` (bookmarks, history, or custom seed). */
     @Serializable
+    @SerialName("seeded")
     data class Seeded(
         val variant: VariantKind,
         val difficulty: Difficulty,

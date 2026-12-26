@@ -57,4 +57,24 @@ class NineGridNavGuardTest {
         val decoded = json.decodeFromString(PlayRoute.serializer(), encoded)
         assertEquals(route, decoded)
     }
+
+    @Test
+    fun `replaceTopGuarded replaces only when expectedTop is current top and differs from replacement`() {
+        val current = LessonDetailRoute("x-wing")
+        val next = LessonDetailRoute("xy-wing")
+        val backStack = mutableListOf<NavKey>(HomeRoute, AcademyRoute, current)
+
+        // Same route replacement is a no-op.
+        assertFalse(backStack.replaceTopGuarded(expectedTop = current, replacement = current))
+        assertEquals(listOf(HomeRoute, AcademyRoute, current), backStack)
+
+        // Valid replacement swaps top in place.
+        assertTrue(backStack.replaceTopGuarded(expectedTop = current, replacement = next))
+        assertEquals(listOf(HomeRoute, AcademyRoute, next), backStack)
+
+        // Stale tap after Back already popped the lesson must NOT overwrite AcademyRoute.
+        backStack.removeLast()
+        assertFalse(backStack.replaceTopGuarded(expectedTop = next, replacement = LessonDetailRoute("swordfish")))
+        assertEquals(listOf(HomeRoute, AcademyRoute), backStack)
+    }
 }

@@ -258,6 +258,122 @@ class PlayViewModelTest {
     }
 
     @Test
+    fun `abandoning Day N daily after midnight stamps Day N in abandoned match history`() = runTest(mainDispatcher) {
+        val clock = MutableClock(Instant.parse("2026-12-26T23:55:00Z"))
+        val fixtures = InMemoryDataFixtures(clock = clock, defaultDispatcher = mainDispatcher)
+        val harness = createHarness(
+            scope = backgroundScope,
+            initialIntent = PlayLaunchIntent.Daily,
+            fixtures = fixtures
+        )
+        try {
+            runCurrent()
+
+            harness.viewModel.onToggleNotesMode()
+            harness.viewModel.onInputDigit(5)
+            runCurrent()
+
+            // Cross midnight to Day N+1 before abandoning.
+            clock.advanceBy(Duration.ofMinutes(10))
+            harness.viewModel.onConfirmNewGame()
+            runCurrent()
+
+            val abandoned = fixtures.recordsRepo.observeHistory().first().single()
+            assertEquals(MatchOutcome.Abandoned, abandoned.outcome)
+            assertTrue(abandoned.isDaily)
+            assertEquals("2026-12-26", abandoned.date)
+        } finally {
+            harness.viewModel.onExitPlay()
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `confirmNewGame cancels pending debounced save so abandoned puzzle is not resurrected or double-archived`() = runTest(mainDispatcher) {
+        val fixtures = InMemoryDataFixtures(defaultDispatcher = mainDispatcher)
+        var seq = 0L
+        val multiSeedEngine = object : FakeSudokuEngine(oneMovePuzzle()) {
+            override suspend fun generatePuzzle(
+                variant: VariantKind,
+                difficulty: Difficulty,
+                seed: Long?
+            ): EngineResult<Puzzle> {
+                seq += 1
+                return super.generatePuzzle(variant, difficulty, seed ?: (5000L + seq))
+            }
+        }
+        val harness = createHarness(
+            scope = backgroundScope,
+            initialIntent = PlayLaunchIntent.NewGame(VariantKind.Classic, Difficulty.Easy),
+            fixtures = fixtures,
+            engineOverride = multiSeedEngine
+        )
+        try {
+            runCurrent()
+            val firstSeed = harness.viewModel.uiState.value.game.puzzle!!.seed
+
+            // Schedule a 350ms debounced save, then immediately confirm New Game before 350ms elapses.
+            harness.viewModel.onToggleNotesMode()
+            harness.viewModel.onInputDigit(5)
+            harness.viewModel.onConfirmNewGame()
+            advanceTimeBy(1_000L)
+            runCurrent()
+
+            val secondSeed = harness.viewModel.uiState.value.game.puzzle!!.seed
+            assertTrue(secondSeed != firstSeed)
+            assertEquals(1, fixtures.recordsRepo.observeHistory().first().size)
+            assertEquals(secondSeed, fixtures.sessionRepo.getVariantSession(VariantKind.Classic)?.puzzle?.seed)
+        } finally {
+            harness.viewModel.onExitPlay()
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun `process death while viewing VictoryBottomSheet restores settled Won state without duplicating win`() = runTest(mainDispatcher) {
+        val clock = MutableClock(Instant.parse("2026-12-26T12:00:00Z"))
+        val fixtures = InMemoryDataFixtures(clock = clock, defaultDispatcher = mainDispatcher)
+        val savedStateHandle = SavedStateHandle()
+
+        val vm1 = createHarness(
+            scope = backgroundScope,
+            initialIntent = PlayLaunchIntent.Daily,
+            fixtures = fixtures,
+            savedStateHandle = savedStateHandle
+        ).viewModel
+        var vm2: PlayViewModel? = null
+        try {
+            runCurrent()
+
+            // Solve the Daily puzzle -> VictoryBottomSheet opens and settles 1 win.
+            vm1.onInputDigit(5)
+            runCurrent()
+            assertEquals(GameStatus.Won, vm1.uiState.value.game.status)
+            assertTrue(vm1.uiState.value.showVictorySheet)
+            assertEquals(1, fixtures.recordsRepo.observeHistory().first().size)
+
+            // Simulate process death while VictoryBottomSheet is still visible.
+            vm2 = createHarness(
+                scope = backgroundScope,
+                initialIntent = PlayLaunchIntent.Daily,
+                fixtures = fixtures,
+                savedStateHandle = savedStateHandle
+            ).viewModel
+            runCurrent()
+
+            assertEquals(GameStatus.Won, vm2.uiState.value.game.status)
+            assertTrue(vm2.uiState.value.showVictorySheet)
+            // Must NOT record a second win or leave a resurrected active daily session.
+            assertEquals(1, fixtures.recordsRepo.observeHistory().first().size)
+            assertEquals(null, fixtures.sessionRepo.getDailySession())
+        } finally {
+            vm1.onExitPlay()
+            vm2?.onExitPlay()
+            runCurrent()
+        }
+    }
+
+    @Test
     fun `failed launch stops previous clock loop`() = runTest(mainDispatcher) {
         val failingEngine = object : SudokuEngine {
             var failNext = false

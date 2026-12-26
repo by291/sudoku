@@ -132,6 +132,19 @@ internal fun MutableList<NavKey>.pushGuarded(route: NavKey): Boolean {
 }
 
 /**
+ * Replaces the top back-stack entry only if [expectedTop] is still on top and differs from
+ * [replacement], preventing a late tap during Predictive Back pop from overwriting the parent route.
+ */
+internal fun MutableList<NavKey>.replaceTopGuarded(
+    expectedTop: NavKey,
+    replacement: NavKey
+): Boolean {
+    if (lastOrNull() != expectedTop || expectedTop == replacement) return false
+    this[lastIndex] = replacement
+    return true
+}
+
+/**
  * Top-level game-style Hub-and-Spoke Navigation 3 graph (strictly no bottom navigation bar).
  *
  * Uses [rememberViewModelStoreNavEntryDecorator] so every pushed Play or Lesson entry gets an
@@ -280,9 +293,10 @@ fun NineGridNavHost(
                         lessonId = route.lessonId,
                         onNavigateBack = popBack,
                         onOpenNextLesson = { nextId ->
-                            if (backStack.isNotEmpty()) {
-                                backStack[backStack.lastIndex] = LessonDetailRoute(nextId)
-                            }
+                            backStack.replaceTopGuarded(
+                                expectedTop = route,
+                                replacement = LessonDetailRoute(nextId)
+                            )
                         }
                     )
                 }

@@ -100,6 +100,10 @@ constructor(
         const val KEY_ACTIVE_VARIANT = "active_variant"
         const val KEY_ACTIVE_DIFFICULTY = "active_difficulty"
         const val KEY_ACTIVE_SEED = "active_seed"
+        const val KEY_ACTIVE_WON = "active_won"
+        const val KEY_ACTIVE_ELAPSED = "active_elapsed"
+        const val KEY_ACTIVE_MISTAKES = "active_mistakes"
+        const val KEY_ACTIVE_HINTS = "active_hints"
     }
 
     private val _uiState = MutableStateFlow(PlayUiState())
@@ -118,6 +122,8 @@ constructor(
     private var requestSeq = 0L
     private var hintSeq = 0L
     private var recordedWinKey: String? = null
+
+    @Volatile
     private var activeDailyDate: String? = null
 
     private var timerJob: Job? = null
@@ -163,10 +169,14 @@ constructor(
         val difficulty = Difficulty.entries.firstOrNull { it.name == rawDifficulty } ?: return false
         val isDaily = savedStateHandle.get<Boolean>(KEY_ACTIVE_IS_DAILY) ?: false
         val savedDailyDate = savedStateHandle.get<String>(KEY_ACTIVE_DAILY_DATE)
+        val wasWon = savedStateHandle.get<Boolean>(KEY_ACTIVE_WON) ?: false
+        val wonElapsed = savedStateHandle.get<Int>(KEY_ACTIVE_ELAPSED) ?: 0
+        val wonMistakes = savedStateHandle.get<Int>(KEY_ACTIVE_MISTAKES) ?: 0
+        val wonHints = savedStateHandle.get<Int>(KEY_ACTIVE_HINTS) ?: 0
 
         val seq = ++requestSeq
         hintSeq += 1
-        recordedWinKey = null
+        recordedWinKey = if (wasWon) "${variant.name}:${difficulty.name}:$seed" else null
         lastLaunchIntent =
             if (isDaily) {
                 PlayLaunchIntent.Daily
@@ -186,6 +196,44 @@ constructor(
         }
 
         viewModelScope.launch {
+            // If process died while VictoryBottomSheet was open, restore the settled Won state
+            // without writing an active session or duplicating victory records.
+            if (wasWon) {
+                when (val result = engine.generatePuzzle(variant, difficulty, seed)) {
+                    is EngineResult.Success -> {
+                        if (requestSeq != seq) return@launch
+                        val puzzle = result.value
+                        val settled =
+                            GameReducer.reduce(
+                                GameState.initial(),
+                                GameAction.RestoreSession(
+                                    puzzle = puzzle,
+                                    values = puzzle.solution,
+                                    notes = List(81) { 0 },
+                                    elapsedSeconds = wonElapsed,
+                                    mistakes = wonMistakes,
+                                    hintsUsed = wonHints,
+                                    isDaily = isDaily
+                                )
+                            )
+                        applyLoadedGame(settled, dailyDate = if (isDaily) savedDailyDate else null)
+                    }
+
+                    is EngineResult.Error -> {
+                        if (requestSeq != seq) return@launch
+                        _uiState.update {
+                            it.copy(
+                                loading = false,
+                                errorMessage = "题目恢复失败：${result.message}"
+                            )
+                        }
+                    }
+
+                    EngineResult.Cancelled -> Unit
+                }
+                return@launch
+            }
+
             val saved =
                 if (isDaily) {
                     sessionRepository.getDailySession(expectedSeed = seed)
@@ -222,6 +270,8 @@ constructor(
         recordedWinKey = null
         activeDailyDate = null
         clearRecoveryState()
+        saveDebounceJob?.cancel()
+        saveDebounceJob = null
         stopClockLoop()
         prefetchJob?.cancel()
         engine.cancelPendingGeneration()
@@ -566,6 +616,16 @@ constructor(
         val game = _uiState.value.game
         val variant = game.puzzle?.variant ?: _uiState.value.requestedVariant
         val difficulty = game.puzzle?.difficulty ?: _uiState.value.requestedDifficulty
+        val abandonedDate =
+            if (game.isDaily) {
+                activeDailyDate ?: DailySeed.todayDateString(clock)
+            } else {
+                DailySeed.todayDateString(clock)
+            }
+
+        // Cancel any pending debounced write before archiving so the abandoned board is not re-inserted.
+        saveDebounceJob?.cancel()
+        saveDebounceJob = null
 
         viewModelScope.launch {
             if (game.puzzle != null && game.status == GameStatus.Playing) {
@@ -579,7 +639,9 @@ constructor(
                     givens = game.puzzle.givens,
                     values = game.values,
                     notes = game.notes,
-                    isDaily = game.isDaily
+                    isDaily = game.isDaily,
+                    dateStr = abandonedDate,
+                    nowMillis = clock.millis()
                 )
                 if (!game.isDaily) {
                     sessionRepository.clearVariantSession(game.puzzle.variant)
@@ -640,12 +702,18 @@ constructor(
     ) {
         activeDailyDate = if (game.isDaily) dailyDate else null
         val puzzle = game.puzzle
-        if (puzzle != null && game.status == GameStatus.Playing) {
+        if (puzzle != null && (game.status == GameStatus.Playing || game.status == GameStatus.Won)) {
             savedStateHandle[KEY_ACTIVE_IS_DAILY] = game.isDaily
             savedStateHandle[KEY_ACTIVE_DAILY_DATE] = activeDailyDate
             savedStateHandle[KEY_ACTIVE_VARIANT] = puzzle.variant.name
             savedStateHandle[KEY_ACTIVE_DIFFICULTY] = puzzle.difficulty.name
             savedStateHandle[KEY_ACTIVE_SEED] = puzzle.seed
+            savedStateHandle[KEY_ACTIVE_WON] = (game.status == GameStatus.Won)
+            if (game.status == GameStatus.Won) {
+                savedStateHandle[KEY_ACTIVE_ELAPSED] = game.elapsedSeconds
+                savedStateHandle[KEY_ACTIVE_MISTAKES] = game.mistakes
+                savedStateHandle[KEY_ACTIVE_HINTS] = game.hintsUsed
+            }
         } else {
             clearRecoveryState()
         }
@@ -672,6 +740,10 @@ constructor(
         savedStateHandle.remove<String>(KEY_ACTIVE_VARIANT)
         savedStateHandle.remove<String>(KEY_ACTIVE_DIFFICULTY)
         savedStateHandle.remove<Long>(KEY_ACTIVE_SEED)
+        savedStateHandle.remove<Boolean>(KEY_ACTIVE_WON)
+        savedStateHandle.remove<Int>(KEY_ACTIVE_ELAPSED)
+        savedStateHandle.remove<Int>(KEY_ACTIVE_MISTAKES)
+        savedStateHandle.remove<Int>(KEY_ACTIVE_HINTS)
     }
 
     private fun dispatchBoardEdit(action: GameAction) {
@@ -728,7 +800,13 @@ constructor(
         val winKey = "${puzzle.variant.name}:${puzzle.difficulty.name}:${puzzle.seed}"
         if (recordedWinKey == winKey) return
         recordedWinKey = winKey
-        clearRecoveryState()
+
+        // Keep settled Won metadata in SavedStateHandle so process death on VictoryBottomSheet
+        // restores the victory view instead of restarting a fresh game or replaying Daily.
+        savedStateHandle[KEY_ACTIVE_WON] = true
+        savedStateHandle[KEY_ACTIVE_ELAPSED] = wonState.elapsedSeconds
+        savedStateHandle[KEY_ACTIVE_MISTAKES] = wonState.mistakes
+        savedStateHandle[KEY_ACTIVE_HINTS] = wonState.hintsUsed
 
         val settlementDate =
             if (wonState.isDaily) {
@@ -756,43 +834,42 @@ constructor(
 
     /** Coalesces rapid digit/note edits before hitting JSON encoding and Room WAL fsync. */
     private fun scheduleSessionSave() {
+        val snapshot = captureSessionSnapshot() ?: return
         saveDebounceJob?.cancel()
         saveDebounceJob =
             persistenceScope.launch {
                 delay(350L)
-                persistCurrentSession()
+                sessionRepository.saveSession(snapshot)
             }
     }
 
     private fun flushSessionNow() {
         saveDebounceJob?.cancel()
         saveDebounceJob = null
-        val cur = _uiState.value.game
-        if (cur.puzzle == null || cur.status != GameStatus.Playing) return
+        val snapshot = captureSessionSnapshot() ?: return
 
-        // Flush on application scope so Back / Predictive Back teardown never cancels Room persistence.
+        // Flush an immutable snapshot captured synchronously on the caller thread so teardown or
+        // subsequent launches cannot race with `activeDailyDate` or `_uiState`.
         persistenceScope.launch {
-            persistCurrentSession()
+            sessionRepository.saveSession(snapshot)
         }
     }
 
-    private suspend fun persistCurrentSession() {
+    private fun captureSessionSnapshot(): SavedSession? {
         val cur = _uiState.value.game
-        val puzzle = cur.puzzle ?: return
-        if (cur.status != GameStatus.Playing) return
+        val puzzle = cur.puzzle ?: return null
+        if (cur.status != GameStatus.Playing) return null
 
-        sessionRepository.saveSession(
-            SavedSession(
-                puzzle = puzzle,
-                values = cur.values,
-                notes = cur.notes,
-                elapsedSeconds = _elapsedSeconds.value,
-                mistakes = cur.mistakes,
-                hintsUsed = cur.hintsUsed,
-                isDaily = cur.isDaily,
-                dailyDate = if (cur.isDaily) activeDailyDate else null,
-                savedAt = clock.millis()
-            )
+        return SavedSession(
+            puzzle = puzzle,
+            values = cur.values,
+            notes = cur.notes,
+            elapsedSeconds = _elapsedSeconds.value,
+            mistakes = cur.mistakes,
+            hintsUsed = cur.hintsUsed,
+            isDaily = cur.isDaily,
+            dailyDate = if (cur.isDaily) activeDailyDate else null,
+            savedAt = clock.millis()
         )
     }
 
