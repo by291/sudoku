@@ -2,17 +2,19 @@ package dev.ninegrid.sudoku.core.ui.board
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -27,6 +29,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import dev.ninegrid.sudoku.core.model.BoardGeometry
 import dev.ninegrid.sudoku.core.model.BoardOverlaySpec
 import dev.ninegrid.sudoku.core.model.Cage
+import dev.ninegrid.sudoku.core.model.CandidateHighlight
 import dev.ninegrid.sudoku.core.model.CandidateTone
 import dev.ninegrid.sudoku.core.model.CellHighlightTone
 import dev.ninegrid.sudoku.core.model.ChainLink
@@ -58,8 +62,13 @@ import kotlin.math.sin
 
 /**
  * Single-pass Jetpack Compose `Canvas` 9×9 Sudoku board supporting all 5 NineGrid variants,
- * interactive Play/Drill editing, logical hint & Academy chain overlays, scrub-touch selection,
+ * immediate pointer-down selection & drag scrubbing, logical hint & Academy chain overlays,
  * and lightweight `readOnly` gallery previews.
+ *
+ * Performance design:
+ * - Plain `Box` + `onSizeChanged` (zero `BoxWithConstraints` `SubcomposeLayout` churn);
+ * - Pre-measured `BoardGlyphAtlas` with lazy candidate-highlight shaping (zero `TextMeasurer` in `onDraw`);
+ * - Precomputed 81-entry peer table, batched Killer cage `Path`s, and cached chain-link `Path`s.
  */
 @Composable
 fun SudokuBoard(
@@ -80,22 +89,38 @@ fun SudokuBoard(
     onSelectCell: (Int) -> Unit = {},
 ) {
     val colors = LocalPaperInkColors.current
-    val textMeasurer = rememberTextMeasurer(cacheSize = 64)
+    // Cache size 0 because BoardGlyphAtlas owns every pre-measured TextLayoutResult directly.
+    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     val latestOnSelectCell by rememberUpdatedState(onSelectCell)
+    val density = LocalDensity.current
 
-    val selectedPeers = remember(variant, selectedCell, regions, cages, readOnly) {
-        if (readOnly || selectedCell == null) {
-            emptySet()
-        } else {
-            BoardGeometry.getPeerCells(variant, selectedCell, regions, cages)
+    var boardSizePx by remember { mutableIntStateOf(0) }
+
+    // Precompute the 81-entry exclusion peer table once per puzzle geometry.
+    val peerTable = remember(variant, regions, cages, readOnly) {
+        if (readOnly) null else BoardGeometry.buildPeerTable(variant, regions, cages)
+    }
+
+    // Flat 81-element lookup flags for active peer & knight-peer highlights (zero Set churn).
+    val selectedPeerFlags = remember(peerTable, selectedCell, readOnly) {
+        BooleanArray(81).also { flags ->
+            if (!readOnly && peerTable != null && selectedCell != null && selectedCell in 0..80) {
+                for (peer in peerTable[selectedCell]) {
+                    flags[peer] = true
+                }
+            }
         }
     }
 
-    val knightPeers = remember(variant, selectedCell, readOnly) {
-        if (readOnly || variant != VariantKind.AntiKnight || selectedCell == null) {
-            emptySet()
+    val knightPeerFlags = remember(variant, selectedCell, readOnly) {
+        if (readOnly || variant != VariantKind.AntiKnight || selectedCell == null || selectedCell !in 0..80) {
+            null
         } else {
-            BoardGeometry.getKnightPeers(selectedCell)
+            BooleanArray(81).also { flags ->
+                for (kp in BoardGeometry.KNIGHT_PEER_TABLE[selectedCell]) {
+                    flags[kp] = true
+                }
+            }
         }
     }
 
@@ -116,21 +141,40 @@ fun SudokuBoard(
         }
     }
 
-    val killerBordersByCage = remember(variant, cages) {
+    val killerCageData = remember(variant, cages) {
         if (variant == VariantKind.Killer) {
-            cages.map { cage -> cage to BoardGeometryLayout.killerCageBorders(cage) }
+            cages.map { cage ->
+                CachedKillerCage(
+                    cage = cage,
+                    anchorCell = cage.cells.minOrNull() ?: -1,
+                    borders = BoardGeometryLayout.killerCageBorders(cage),
+                )
+            }
         } else {
             emptyList()
         }
     }
 
     val valuesArray = remember(values) { IntArray(81) { values.getOrElse(it) { 0 } } }
+
+    // Evaluate Killer cage violations once per `values` edit rather than inside `onDraw`.
+    val killerViolatedFlags = remember(killerCageData, valuesArray, readOnly) {
+        if (readOnly || killerCageData.isEmpty()) {
+            null
+        } else {
+            BooleanArray(killerCageData.size) { idx ->
+                BoardGeometryLayout.isKillerCageViolated(killerCageData[idx].cage, valuesArray)
+            }
+        }
+    }
+
     val candidateHighlightMap = remember(overlay) {
         overlay?.highlightCandidates
             ?.associateBy { (it.cell shl 4) or it.digit }
             .orEmpty()
     }
-    val density = LocalDensity.current
+    val hasCandidateHighlights = candidateHighlightMap.isNotEmpty()
+
     val boardShape = RoundedCornerShape(if (readOnly) 6.dp else 8.dp)
     val outerBorderWidth = if (readOnly) 1.5.dp else 2.2.dp
 
@@ -152,77 +196,59 @@ fun SudokuBoard(
         }
     }
 
+    // Single unified gesture handler: selects immediately on pointer-down (zero UP delay) and
+    // smoothly tracks drag-scrubbing across cells without invoking double gesture arenas.
     val touchModifier = if (readOnly) {
         Modifier
     } else {
-        Modifier
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    val cell = BoardGeometryLayout.pixelToCell(
-                        x = offset.x,
-                        y = offset.y,
+        Modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                var lastCell = BoardGeometryLayout.pixelToCell(
+                    x = down.position.x,
+                    y = down.position.y,
+                    boardSizePx = size.width.toFloat(),
+                )
+                if (lastCell != null) {
+                    latestOnSelectCell(lastCell)
+                }
+
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) break
+
+                    val currentCell = BoardGeometryLayout.pixelToCell(
+                        x = change.position.x,
+                        y = change.position.y,
                         boardSizePx = size.width.toFloat(),
                     )
-                    if (cell != null) {
-                        latestOnSelectCell(cell)
+                    if (currentCell != null && currentCell != lastCell) {
+                        lastCell = currentCell
+                        latestOnSelectCell(currentCell)
                     }
                 }
             }
-            .pointerInput(Unit) {
-                var lastDraggedCell = -1
-                detectDragGestures(
-                    onDragStart = { offset ->
-                        val cell = BoardGeometryLayout.pixelToCell(
-                            x = offset.x,
-                            y = offset.y,
-                            boardSizePx = size.width.toFloat(),
-                        )
-                        if (cell != null) {
-                            lastDraggedCell = cell
-                            latestOnSelectCell(cell)
-                        }
-                    },
-                    onDragEnd = { lastDraggedCell = -1 },
-                    onDragCancel = { lastDraggedCell = -1 },
-                    onDrag = { change, _ ->
-                        val cell = BoardGeometryLayout.pixelToCell(
-                            x = change.position.x,
-                            y = change.position.y,
-                            boardSizePx = size.width.toFloat(),
-                        )
-                        if (cell != null && cell != lastDraggedCell) {
-                            lastDraggedCell = cell
-                            latestOnSelectCell(cell)
-                        }
-                    },
-                )
-            }
+        }
     }
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .shadow(elevation = if (readOnly) 2.dp else 6.dp, shape = boardShape, clip = false)
-            .clip(boardShape)
-            .border(width = outerBorderWidth, color = colors.gridThick, shape = boardShape)
-            .semantics { contentDescription = a11yDescription }
-            .then(touchModifier),
-    ) {
-        val boardPx = with(density) { minOf(maxWidth, maxHeight).toPx() }
-        val cellPx = boardPx / 9f
+    val cellPx = if (boardSizePx > 0) boardSizePx / 9f else 0f
 
-        // Pre-measure every digit (1..9) and distinct Killer cage sum once per size/theme so
-        // tapping cells or entering digits executes ZERO text shaping / TextStyle allocations.
-        val glyphAtlas = remember(
-            boardPx.toInt(),
-            density.density,
-            density.fontScale,
-            colors,
-            readOnly,
-            variant,
-            cages,
-        ) {
+    // Pre-measure digits (1..9) and distinct Killer sums once per size/theme; highlight tones are
+    // measured lazily only when an active hint/Academy overlay requests them.
+    val glyphAtlas = remember(
+        boardSizePx,
+        density.density,
+        density.fontScale,
+        colors,
+        readOnly,
+        variant,
+        cages,
+        hasCandidateHighlights,
+    ) {
+        if (cellPx <= 0f) {
+            null
+        } else {
             buildBoardGlyphAtlas(
                 cellPx = cellPx,
                 density = density.density,
@@ -231,9 +257,47 @@ fun SudokuBoard(
                 textMeasurer = textMeasurer,
                 readOnly = readOnly,
                 killerSums = if (variant == VariantKind.Killer) cages.map { it.sum }.distinct() else emptyList(),
+                includeCandidateHighlights = hasCandidateHighlights,
             )
         }
+    }
 
+    // Pre-build batched Killer cage Paths per cage once per geometry/size (zero drawLine loops).
+    val killerCagePaths = remember(killerCageData, boardSizePx) {
+        if (cellPx <= 0f || killerCageData.isEmpty()) {
+            emptyList()
+        } else {
+            val inset = (cellPx * 0.1f).coerceAtLeast(2f)
+            killerCageData.map { item -> buildKillerCagePath(item.borders, cellPx, inset) }
+        }
+    }
+
+    // Pre-build vector chain-link Paths once per overlay/size (zero native Path allocation in onDraw).
+    val cachedChainLinks = remember(overlay?.links, boardSizePx) {
+        val links = overlay?.links
+        if (cellPx <= 0f || links.isNullOrEmpty()) {
+            emptyList()
+        } else {
+            buildCachedChainLinks(links, cellPx)
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .onSizeChanged { measured ->
+                val minSide = minOf(measured.width, measured.height)
+                if (minSide > 0 && minSide != boardSizePx) {
+                    boardSizePx = minSide
+                }
+            }
+            .shadow(elevation = if (readOnly) 2.dp else 6.dp, shape = boardShape, clip = false)
+            .clip(boardShape)
+            .border(width = outerBorderWidth, color = colors.gridThick, shape = boardShape)
+            .semantics { contentDescription = a11yDescription }
+            .then(touchModifier),
+    ) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
@@ -241,6 +305,7 @@ fun SudokuBoard(
         ) {
             val drawBoardPx = size.minDimension
             val drawCellPx = drawBoardPx / 9f
+            val atlas = glyphAtlas ?: return@Canvas
 
             // Layer 1: Handmade board paper background.
             drawRect(color = colors.bgBoard, size = Size(drawBoardPx, drawBoardPx))
@@ -257,8 +322,8 @@ fun SudokuBoard(
             drawCellHighlights(
                 values = values,
                 selectedCell = selectedCell,
-                selectedPeers = selectedPeers,
-                knightPeers = knightPeers,
+                selectedPeerFlags = selectedPeerFlags,
+                knightPeerFlags = knightPeerFlags,
                 activeSameDigit = activeSameDigit,
                 conflicts = conflicts,
                 wrongHintCells = wrongHintCells,
@@ -268,7 +333,7 @@ fun SudokuBoard(
                 readOnly = readOnly,
             )
 
-            // Layer 4: Thin cell grid + thick 3×3 or Jigsaw region borders (outer frame drawn via Modifier.border).
+            // Layer 4: Thin cell grid + thick 3×3 or Jigsaw region borders (outer frame via Modifier.border).
             drawGridLines(
                 variant = variant,
                 jigsawEdges = jigsawEdges,
@@ -278,14 +343,15 @@ fun SudokuBoard(
                 readOnly = readOnly,
             )
 
-            // Layer 5: Killer Sudoku dashed inset cages & top-left sum badges.
-            if (variant == VariantKind.Killer && killerBordersByCage.isNotEmpty()) {
+            // Layer 5: Killer Sudoku cached dashed inset cages & top-left sum badges.
+            if (variant == VariantKind.Killer && killerCageData.isNotEmpty() && killerCagePaths.size == killerCageData.size) {
                 drawKillerCages(
-                    killerBordersByCage = killerBordersByCage,
-                    valuesArray = valuesArray,
+                    killerCageData = killerCageData,
+                    killerCagePaths = killerCagePaths,
+                    violatedFlags = killerViolatedFlags,
                     cellPx = drawCellPx,
                     colors = colors,
-                    glyphAtlas = glyphAtlas,
+                    glyphAtlas = atlas,
                     readOnly = readOnly,
                 )
             }
@@ -301,17 +367,16 @@ fun SudokuBoard(
                     candidateHighlights = candidateHighlightMap,
                     cellPx = drawCellPx,
                     colors = colors,
-                    glyphAtlas = glyphAtlas,
+                    glyphAtlas = atlas,
                     readOnly = readOnly,
                 )
 
-                // Layer 7: Vector inference chain links (strong solid / weak dashed arrows).
-                if (overlay != null && overlay.links.isNotEmpty()) {
-                    drawChainLinks(
-                        links = overlay.links,
-                        cellPx = drawCellPx,
+                // Layer 7: Cached vector inference chain links (strong solid / weak dashed arrows).
+                if (cachedChainLinks.isNotEmpty()) {
+                    drawCachedChainLinks(
+                        links = cachedChainLinks,
                         colors = colors,
-                        dashEffect = glyphAtlas.chainDashEffect,
+                        glyphAtlas = atlas,
                     )
                 }
             }
@@ -319,11 +384,27 @@ fun SudokuBoard(
     }
 }
 
+private val EmptyBoard: List<Int> = List(81) { 0 }
+
+private class CachedKillerCage(
+    val cage: Cage,
+    val anchorCell: Int,
+    val borders: Map<Int, BoardGeometryLayout.CellPerimeter>,
+)
+
+private class CachedChainLink(
+    val isStrong: Boolean,
+    val path: Path,
+    val end: Offset,
+    val leftWing: Offset,
+    val rightWing: Offset,
+)
+
 /**
- * Immutable pre-measured glyph cache for [SudokuBoard].
+ * Immutable pre-measured glyph and stroke cache for [SudokuBoard].
  *
- * Eliminates per-frame `TextMeasurer.measure` & `TextStyle` churn on interactive digit entry,
- * especially when 3×3 pencil notes or Killer cage labels are displayed.
+ * Eliminates per-frame `TextMeasurer.measure`, `TextStyle`, and `Stroke` allocations during
+ * interactive cell selection and digit entry.
  */
 private class BoardGlyphAtlas(
     val givenDigits: Array<TextLayoutResult>,
@@ -333,8 +414,9 @@ private class BoardGlyphAtlas(
     val noteHighlightDigits: Map<CandidateTone, Array<TextLayoutResult>>,
     val killerNormalSums: Map<Int, TextLayoutResult>,
     val killerErrorSums: Map<Int, TextLayoutResult>,
-    val killerDashEffect: PathEffect,
-    val chainDashEffect: PathEffect,
+    val killerStroke: Stroke,
+    val chainStrongStroke: Stroke,
+    val chainWeakStroke: Stroke,
 )
 
 private fun buildBoardGlyphAtlas(
@@ -345,6 +427,7 @@ private fun buildBoardGlyphAtlas(
     textMeasurer: TextMeasurer,
     readOnly: Boolean,
     killerSums: List<Int>,
+    includeCandidateHighlights: Boolean,
 ): BoardGlyphAtlas {
     val safeFontScale = fontScale.coerceAtLeast(0.5f)
     val spScale = (density * safeFontScale).coerceAtLeast(0.5f)
@@ -375,7 +458,8 @@ private fun buildBoardGlyphAtlas(
         measureDigits(colors.inkNote, noteFontSp, FontWeight.Medium)
     }
 
-    val noteHighlightDigits = if (readOnly) {
+    // Measure 45 candidate-highlight glyphs lazily only when an overlay actually uses them.
+    val noteHighlightDigits = if (readOnly || !includeCandidateHighlights) {
         emptyMap()
     } else {
         mapOf(
@@ -407,6 +491,8 @@ private fun buildBoardGlyphAtlas(
 
     val dashLen = (cellPx * 0.11f).coerceAtLeast(2.5f)
     val gapLen = (cellPx * 0.08f).coerceAtLeast(2f)
+    val killerStrokePx = (if (readOnly) 0.9f else 1.2f) * density
+    val chainStrokePx = 1.8f * density
 
     return BoardGlyphAtlas(
         givenDigits = givenDigits,
@@ -416,12 +502,101 @@ private fun buildBoardGlyphAtlas(
         noteHighlightDigits = noteHighlightDigits,
         killerNormalSums = killerNormalSums,
         killerErrorSums = killerErrorSums,
-        killerDashEffect = PathEffect.dashPathEffect(floatArrayOf(dashLen, gapLen)),
-        chainDashEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)),
+        killerStroke = Stroke(
+            width = killerStrokePx,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dashLen, gapLen)),
+        ),
+        chainStrongStroke = Stroke(width = chainStrokePx, cap = StrokeCap.Round),
+        chainWeakStroke = Stroke(
+            width = chainStrokePx,
+            cap = StrokeCap.Round,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)),
+        ),
     )
 }
 
-private val EmptyBoard: List<Int> = List(81) { 0 }
+private fun buildKillerCagePath(
+    borders: Map<Int, BoardGeometryLayout.CellPerimeter>,
+    cellPx: Float,
+    inset: Float,
+): Path = Path().apply {
+    for ((cell, sides) in borders) {
+        val r = cell / 9
+        val c = cell % 9
+        val left = c * cellPx
+        val top = r * cellPx
+        val right = left + cellPx
+        val bottom = top + cellPx
+
+        val inL = if (sides.left) left + inset else left
+        val inR = if (sides.right) right - inset else right
+        val inT = if (sides.top) top + inset else top
+        val inB = if (sides.bottom) bottom - inset else bottom
+
+        if (sides.top) {
+            moveTo(inL, inT)
+            lineTo(inR, inT)
+        }
+        if (sides.bottom) {
+            moveTo(inL, inB)
+            lineTo(inR, inB)
+        }
+        if (sides.left) {
+            moveTo(inL, inT)
+            lineTo(inL, inB)
+        }
+        if (sides.right) {
+            moveTo(inR, inT)
+            lineTo(inR, inB)
+        }
+    }
+}
+
+private fun buildCachedChainLinks(
+    links: List<ChainLink>,
+    cellPx: Float,
+): List<CachedChainLink> = buildList(links.size) {
+    for ((index, link) in links.withIndex()) {
+        val start = anchorPoint(link.fromCell, link.fromDigit, cellPx)
+        val end = anchorPoint(link.toCell, link.toDigit, cellPx)
+        val dx = end.x - start.x
+        val dy = end.y - start.y
+        val dist = hypot(dx, dy)
+        if (dist < 4f) continue
+
+        val curveSign = if (index % 2 == 0) 1f else -1f
+        val bend = (dist * 0.12f).coerceIn(6f, cellPx * 0.45f) * curveSign
+        val midX = (start.x + end.x) / 2f - (dy / dist) * bend
+        val midY = (start.y + end.y) / 2f + (dx / dist) * bend
+
+        val path = Path().apply {
+            moveTo(start.x, start.y)
+            quadraticTo(midX, midY, end.x, end.y)
+        }
+
+        val angle = atan2(end.y - midY, end.x - midX)
+        val headLen = (cellPx * 0.18f).coerceIn(6f, 11f)
+        val wing = 0.48f
+        val leftWing = Offset(
+            x = end.x - headLen * cos(angle - wing),
+            y = end.y - headLen * sin(angle - wing),
+        )
+        val rightWing = Offset(
+            x = end.x - headLen * cos(angle + wing),
+            y = end.y - headLen * sin(angle + wing),
+        )
+
+        add(
+            CachedChainLink(
+                isStrong = link.style == ChainLinkStyle.Strong,
+                path = path,
+                end = end,
+                leftWing = leftWing,
+                rightWing = rightWing,
+            ),
+        )
+    }
+}
 
 private fun DrawScope.drawVariantBackdrop(
     variant: VariantKind,
@@ -468,8 +643,8 @@ private fun DrawScope.drawVariantBackdrop(
 private fun DrawScope.drawCellHighlights(
     values: List<Int>,
     selectedCell: Int?,
-    selectedPeers: Set<Int>,
-    knightPeers: Set<Int>,
+    selectedPeerFlags: BooleanArray,
+    knightPeerFlags: BooleanArray?,
     activeSameDigit: Int?,
     conflicts: Set<Int>,
     wrongHintCells: Set<Int>,
@@ -488,9 +663,9 @@ private fun DrawScope.drawCellHighlights(
 
         // Base peer / knight / same-digit wash
         if (!readOnly) {
-            if (cell in knightPeers) {
+            if (knightPeerFlags != null && knightPeerFlags[cell]) {
                 drawRect(colors.cellKnightPeer, topLeft, cellSize)
-            } else if (cell in selectedPeers) {
+            } else if (selectedPeerFlags[cell]) {
                 drawRect(colors.cellPeer, topLeft, cellSize)
             }
 
@@ -573,60 +748,39 @@ private fun DrawScope.drawGridLines(
 }
 
 private fun DrawScope.drawKillerCages(
-    killerBordersByCage: List<Pair<Cage, Map<Int, BoardGeometryLayout.CellPerimeter>>>,
-    valuesArray: IntArray,
+    killerCageData: List<CachedKillerCage>,
+    killerCagePaths: List<Path>,
+    violatedFlags: BooleanArray?,
     cellPx: Float,
     colors: PaperInkColors,
     glyphAtlas: BoardGlyphAtlas,
     readOnly: Boolean,
 ) {
-    val inset = (cellPx * 0.1f).coerceAtLeast(2f)
-    val dashEffect = glyphAtlas.killerDashEffect
-    val strokeWidth = if (readOnly) 0.9.dp.toPx() else 1.2.dp.toPx()
+    val padX = cellPx * 0.08f
+    val padY = cellPx * 0.04f
 
-    for ((cage, borders) in killerBordersByCage) {
-        val violated = !readOnly && BoardGeometryLayout.isKillerCageViolated(cage, valuesArray)
+    for (idx in killerCageData.indices) {
+        val item = killerCageData[idx]
+        val violated = !readOnly && (violatedFlags?.get(idx) == true)
         val strokeColor = if (violated) colors.accentCrimson else colors.killerStroke
 
-        for ((cell, sides) in borders) {
-            val r = cell / 9
-            val c = cell % 9
-            val left = c * cellPx
-            val top = r * cellPx
-            val right = left + cellPx
-            val bottom = top + cellPx
+        drawPath(
+            path = killerCagePaths[idx],
+            color = strokeColor,
+            style = glyphAtlas.killerStroke,
+        )
 
-            val inL = if (sides.left) left + inset else left
-            val inR = if (sides.right) right - inset else right
-            val inT = if (sides.top) top + inset else top
-            val inB = if (sides.bottom) bottom - inset else bottom
+        val anchor = item.anchorCell
+        if (anchor < 0) continue
 
-            if (sides.top) {
-                drawLine(strokeColor, Offset(inL, inT), Offset(inR, inT), strokeWidth, pathEffect = dashEffect)
-            }
-            if (sides.bottom) {
-                drawLine(strokeColor, Offset(inL, inB), Offset(inR, inB), strokeWidth, pathEffect = dashEffect)
-            }
-            if (sides.left) {
-                drawLine(strokeColor, Offset(inL, inT), Offset(inL, inB), strokeWidth, pathEffect = dashEffect)
-            }
-            if (sides.right) {
-                drawLine(strokeColor, Offset(inR, inT), Offset(inR, inB), strokeWidth, pathEffect = dashEffect)
-            }
-        }
-
-        // Anchor sum badge at top-left cell of cage (skip text on tiny previews < 18px/cell).
-        val anchor = cage.cells.minOrNull() ?: continue
         val measured = if (violated) {
-            glyphAtlas.killerErrorSums[cage.sum]
+            glyphAtlas.killerErrorSums[item.cage.sum]
         } else {
-            glyphAtlas.killerNormalSums[cage.sum]
+            glyphAtlas.killerNormalSums[item.cage.sum]
         } ?: continue
 
         val ar = anchor / 9
         val ac = anchor % 9
-        val padX = cellPx * 0.08f
-        val padY = cellPx * 0.04f
         val badgeX = ac * cellPx + padX
         val badgeY = ar * cellPx + padY
 
@@ -646,7 +800,7 @@ private fun DrawScope.drawDigitsAndNotes(
     notes: List<Int>,
     conflicts: Set<Int>,
     wrongHintCells: Set<Int>,
-    candidateHighlights: Map<Int, dev.ninegrid.sudoku.core.model.CandidateHighlight>,
+    candidateHighlights: Map<Int, CandidateHighlight>,
     cellPx: Float,
     colors: PaperInkColors,
     glyphAtlas: BoardGlyphAtlas,
@@ -687,7 +841,6 @@ private fun DrawScope.drawDigitsAndNotes(
 
                 val highlight = candidateHighlights[(cell shl 4) or d]
 
-                // Draw crisp pill highlight behind focused/eliminated candidates
                 if (highlight != null) {
                     val pillBg = when (highlight.tone) {
                         CandidateTone.Eliminate -> colors.accentCrimsonSoft
@@ -711,7 +864,6 @@ private fun DrawScope.drawDigitsAndNotes(
                     topLeft = Offset(cx - measured.size.width / 2f, cy - measured.size.height / 2f),
                 )
 
-                // Strike-through line for eliminated candidates
                 if (highlight?.tone == CandidateTone.Eliminate) {
                     val rSlash = subCell * 0.34f
                     drawLine(
@@ -727,60 +879,25 @@ private fun DrawScope.drawDigitsAndNotes(
     }
 }
 
-private fun DrawScope.drawChainLinks(
-    links: List<ChainLink>,
-    cellPx: Float,
+private fun DrawScope.drawCachedChainLinks(
+    links: List<CachedChainLink>,
     colors: PaperInkColors,
-    dashEffect: PathEffect,
+    glyphAtlas: BoardGlyphAtlas,
 ) {
-    val strokeW = 1.8.dp.toPx()
+    val strokeW = glyphAtlas.chainStrongStroke.width
 
-    for ((index, link) in links.withIndex()) {
-        val start = anchorPoint(link.fromCell, link.fromDigit, cellPx)
-        val end = anchorPoint(link.toCell, link.toDigit, cellPx)
-        val dx = end.x - start.x
-        val dy = end.y - start.y
-        val dist = hypot(dx, dy)
-        if (dist < 4f) continue
-
-        val isStrong = link.style == ChainLinkStyle.Strong
-        val color = if (isStrong) colors.accentPrimary else colors.accentViolet
-
-        // Slight perpendicular quadratic curve prevents overlapping links along the same row/col.
-        val curveSign = if (index % 2 == 0) 1f else -1f
-        val bend = (dist * 0.12f).coerceIn(6f, cellPx * 0.45f) * curveSign
-        val midX = (start.x + end.x) / 2f - (dy / dist) * bend
-        val midY = (start.y + end.y) / 2f + (dx / dist) * bend
-
-        val path = Path().apply {
-            moveTo(start.x, start.y)
-            quadraticTo(midX, midY, end.x, end.y)
-        }
+    for (link in links) {
+        val color = if (link.isStrong) colors.accentPrimary else colors.accentViolet
+        val stroke = if (link.isStrong) glyphAtlas.chainStrongStroke else glyphAtlas.chainWeakStroke
 
         drawPath(
-            path = path,
+            path = link.path,
             color = color.copy(alpha = 0.85f),
-            style = Stroke(
-                width = strokeW,
-                cap = StrokeCap.Round,
-                pathEffect = if (isStrong) null else dashEffect,
-            ),
+            style = stroke,
         )
 
-        // Arrowhead aligned with the quadratic tangent at `end`
-        val angle = atan2(end.y - midY, end.x - midX)
-        val headLen = (cellPx * 0.18f).coerceIn(6f, 11f)
-        val wing = 0.48f
-        val leftWing = Offset(
-            x = end.x - headLen * cos(angle - wing),
-            y = end.y - headLen * sin(angle - wing),
-        )
-        val rightWing = Offset(
-            x = end.x - headLen * cos(angle + wing),
-            y = end.y - headLen * sin(angle + wing),
-        )
-        drawLine(color, end, leftWing, strokeWidth = strokeW, cap = StrokeCap.Round)
-        drawLine(color, end, rightWing, strokeWidth = strokeW, cap = StrokeCap.Round)
+        drawLine(color, link.end, link.leftWing, strokeWidth = strokeW, cap = StrokeCap.Round)
+        drawLine(color, link.end, link.rightWing, strokeWidth = strokeW, cap = StrokeCap.Round)
     }
 }
 

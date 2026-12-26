@@ -143,7 +143,12 @@ class SessionRepository @Inject constructor(
         return session
     }
 
-    /** Persists or replaces an active session in its designated daily or per-variant slot. */
+    /**
+     * Persists or replaces an active session in its designated daily or per-variant slot.
+     *
+     * Caches the immutable `puzzleJson` per slot so repeated saves only encode `values` and `notes`.
+     * Callers run on `ApplicationScope` (`Dispatchers.IO`), avoiding extra thread hops here.
+     */
     suspend fun saveSession(session: SavedSession) {
         val slotKey = if (session.isDaily) {
             SavedSession.DAILY_SLOT_KEY
@@ -151,28 +156,26 @@ class SessionRepository @Inject constructor(
             SavedSession.variantSlotKey(session.puzzle.variant)
         }
 
-        val entity = withContext(Dispatchers.Default) {
-            val cached = encodedPuzzleCache[slotKey]
-            val puzzleJson = if (cached != null && cached.first === session.puzzle) {
-                cached.second
-            } else {
-                val encoded = json.encodeToString(session.puzzle)
-                encodedPuzzleCache[slotKey] = session.puzzle to encoded
-                encoded
-            }
-
-            ActiveSessionEntity(
-                slotKey = slotKey,
-                puzzleJson = puzzleJson,
-                valuesJson = json.encodeToString(session.values),
-                notesJson = json.encodeToString(session.notes),
-                elapsedSeconds = session.elapsedSeconds.coerceAtLeast(0),
-                mistakes = session.mistakes.coerceAtLeast(0),
-                hintsUsed = session.hintsUsed.coerceAtLeast(0),
-                isDaily = session.isDaily,
-                savedAt = session.savedAt,
-            )
+        val cached = encodedPuzzleCache[slotKey]
+        val puzzleJson = if (cached != null && cached.first === session.puzzle) {
+            cached.second
+        } else {
+            val encoded = json.encodeToString(session.puzzle)
+            encodedPuzzleCache[slotKey] = session.puzzle to encoded
+            encoded
         }
+
+        val entity = ActiveSessionEntity(
+            slotKey = slotKey,
+            puzzleJson = puzzleJson,
+            valuesJson = json.encodeToString(session.values),
+            notesJson = json.encodeToString(session.notes),
+            elapsedSeconds = session.elapsedSeconds.coerceAtLeast(0),
+            mistakes = session.mistakes.coerceAtLeast(0),
+            hintsUsed = session.hintsUsed.coerceAtLeast(0),
+            isDaily = session.isDaily,
+            savedAt = session.savedAt,
+        )
 
         sessionDao.upsert(entity)
     }

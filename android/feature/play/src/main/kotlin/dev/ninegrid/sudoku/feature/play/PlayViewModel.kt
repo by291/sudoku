@@ -77,6 +77,13 @@ class PlayViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(PlayUiState())
     val uiState: StateFlow<PlayUiState> = _uiState.asStateFlow()
 
+    /**
+     * Isolated 1-second timer stream collected only by the tiny clock text in [PlayTopBar],
+     * avoiding per-second recomposition of `PlayScreen`, `Scaffold`, and `BoxWithConstraints`.
+     */
+    private val _elapsedSeconds = MutableStateFlow(0)
+    val elapsedSeconds: StateFlow<Int> = _elapsedSeconds.asStateFlow()
+
     private val _events = MutableSharedFlow<PlayUiEvent>(extraBufferCapacity = 16)
     val events: SharedFlow<PlayUiEvent> = _events.asSharedFlow()
 
@@ -129,6 +136,7 @@ class PlayViewModel @Inject constructor(
         stopClockLoop()
         prefetchJob?.cancel()
         engine.cancelPendingGeneration()
+        engine.cancelPrefetch()
 
         _uiState.update {
             it.copy(
@@ -165,7 +173,9 @@ class PlayViewModel @Inject constructor(
                         ),
                     )
                     applyLoadedGame(restored)
-                    schedulePrefetch(saved.puzzle.variant, saved.puzzle.difficulty)
+                    if (!saved.isDaily) {
+                        schedulePrefetch(saved.puzzle.variant, saved.puzzle.difficulty)
+                    }
                     return@launch
                 }
             }
@@ -267,7 +277,15 @@ class PlayViewModel @Inject constructor(
         if (current.status != GameStatus.Playing) return
 
         val nextPaused = !current.paused
-        _uiState.update { it.copy(game = GameReducer.reduce(it.game, GameAction.SetPaused(nextPaused))) }
+        val liveSeconds = _elapsedSeconds.value
+        _uiState.update {
+            it.copy(
+                game = GameReducer.reduce(
+                    it.game.copy(elapsedSeconds = liveSeconds),
+                    GameAction.SetPaused(nextPaused),
+                ),
+            )
+        }
         emitHaptic(PlayUiEvent.HapticCue.Tick)
 
         if (nextPaused) {
@@ -284,8 +302,10 @@ class PlayViewModel @Inject constructor(
         val current = _uiState.value.game
         if (current.puzzle == null || current.status != GameStatus.Playing) return
 
-        if (!current.paused) {
-            _uiState.update { it.copy(game = GameReducer.reduce(it.game, GameAction.SetPaused(true))) }
+        val liveSeconds = _elapsedSeconds.value
+        _uiState.update {
+            val synced = it.game.copy(elapsedSeconds = liveSeconds)
+            it.copy(game = if (synced.paused) synced else GameReducer.reduce(synced, GameAction.SetPaused(true)))
         }
         flushSessionNow()
     }
@@ -299,6 +319,10 @@ class PlayViewModel @Inject constructor(
         val current = _uiState.value.game
         if (current.puzzle == null || current.status != GameStatus.Playing) return
 
+        val liveSeconds = _elapsedSeconds.value
+        if (current.elapsedSeconds != liveSeconds) {
+            _uiState.update { it.copy(game = it.game.copy(elapsedSeconds = liveSeconds)) }
+        }
         flushSessionNow()
     }
 
@@ -387,7 +411,7 @@ class PlayViewModel @Inject constructor(
                     variant = game.puzzle.variant,
                     difficulty = game.puzzle.difficulty,
                     seed = game.puzzle.seed,
-                    seconds = game.elapsedSeconds,
+                    seconds = _elapsedSeconds.value,
                     mistakes = game.mistakes,
                     hintsUsed = game.hintsUsed,
                     givens = game.puzzle.givens,
@@ -428,7 +452,9 @@ class PlayViewModel @Inject constructor(
                 )
                 applyLoadedGame(loaded)
                 flushSessionNow()
-                schedulePrefetch(variant, difficulty)
+                if (!isDaily && seed == null) {
+                    schedulePrefetch(variant, difficulty)
+                }
             }
 
             is EngineResult.Error -> {
@@ -447,6 +473,7 @@ class PlayViewModel @Inject constructor(
 
     private fun applyLoadedGame(game: GameState) {
         val prefs = _uiState.value.preferences
+        _elapsedSeconds.value = game.elapsedSeconds
         _uiState.update {
             it.copy(
                 game = game,
@@ -469,21 +496,27 @@ class PlayViewModel @Inject constructor(
         val prefs = _uiState.value.preferences
         val conflicts = computeConflicts(after, prefs.conflictHighlightEnabled)
 
+        val finalState = if (after.status == GameStatus.Won && before.status != GameStatus.Won) {
+            after.copy(elapsedSeconds = _elapsedSeconds.value)
+        } else {
+            after
+        }
+
         _uiState.update {
             it.copy(
-                game = after,
+                game = finalState,
                 conflicts = conflicts,
-                showVictorySheet = if (after.status == GameStatus.Won) true else it.showVictorySheet,
+                showVictorySheet = if (finalState.status == GameStatus.Won) true else it.showVictorySheet,
             )
         }
 
         // Layered haptic cues matching game outcome semantics.
         when {
-            after.status == GameStatus.Won && before.status != GameStatus.Won -> {
+            finalState.status == GameStatus.Won && before.status != GameStatus.Won -> {
                 stopClockLoop()
                 saveDebounceJob?.cancel()
                 emitHaptic(PlayUiEvent.HapticCue.Confirm)
-                settleVictory(after)
+                settleVictory(finalState)
             }
 
             after.mistakes > before.mistakes -> {
@@ -554,7 +587,7 @@ class PlayViewModel @Inject constructor(
                 puzzle = puzzle,
                 values = cur.values,
                 notes = cur.notes,
-                elapsedSeconds = cur.elapsedSeconds,
+                elapsedSeconds = _elapsedSeconds.value,
                 mistakes = cur.mistakes,
                 hintsUsed = cur.hintsUsed,
                 isDaily = cur.isDaily,
@@ -577,7 +610,7 @@ class PlayViewModel @Inject constructor(
                 if (cur.loading || cur.game.status != GameStatus.Playing || cur.game.paused) {
                     break
                 }
-                _uiState.update { it.copy(game = GameReducer.reduce(it.game, GameAction.Tick)) }
+                _elapsedSeconds.value += 1
             }
         }
     }
@@ -587,10 +620,11 @@ class PlayViewModel @Inject constructor(
         timerJob = null
     }
 
+    /** Schedules background pre-generation well after the 300ms Play enter transition completes. */
     private fun schedulePrefetch(variant: VariantKind, difficulty: Difficulty) {
         prefetchJob?.cancel()
         prefetchJob = viewModelScope.launch {
-            delay(120L)
+            delay(1_500L)
             engine.prefetch(variant, difficulty)
         }
     }

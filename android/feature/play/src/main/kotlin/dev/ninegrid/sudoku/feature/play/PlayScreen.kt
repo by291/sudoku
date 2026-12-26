@@ -141,7 +141,7 @@ fun PlayScreen(
                 variant = displayedVariant,
                 difficulty = displayedDifficulty,
                 isDaily = uiState.game.isDaily,
-                elapsedSeconds = uiState.game.elapsedSeconds,
+                elapsedSecondsFlow = viewModel.elapsedSeconds,
                 paused = uiState.game.paused,
                 isBookmarked = uiState.isBookmarked,
                 canInteract = !uiState.loading && puzzle != null,

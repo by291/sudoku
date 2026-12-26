@@ -30,21 +30,128 @@ object BoardGeometry {
         return (row / 3) * 3 + (col / 3)
     }
 
-    /** Returns all cells reachable via a single chess knight jump from [cell]. */
-    fun getKnightPeers(cell: Int): Set<Int> {
+    /** Precomputed chess knight-move neighbor indices for all 81 cells. */
+    val KNIGHT_PEER_TABLE: Array<IntArray> = Array(81) { cell ->
         val row = cell / 9
         val col = cell % 9
-        val out = LinkedHashSet<Int>(8)
+        val tmp = IntArray(8)
+        var count = 0
 
         for (offset in KNIGHT_OFFSETS) {
             val nr = row + offset[0]
             val nc = col + offset[1]
             if (nr in 0..8 && nc in 0..8) {
-                out.add(nr * 9 + nc)
+                tmp[count++] = nr * 9 + nc
             }
         }
 
+        tmp.copyOf(count)
+    }
+
+    /** Returns all cells reachable via a single chess knight jump from [cell]. */
+    fun getKnightPeers(cell: Int): Set<Int> {
+        val arr = KNIGHT_PEER_TABLE.getOrNull(cell) ?: return emptySet()
+        val out = LinkedHashSet<Int>(arr.size)
+        for (p in arr) out.add(p)
         return out
+    }
+
+    /**
+     * Precomputes an 81-entry flat peer lookup table (`Array<IntArray>`) for `(variant, regions, cages)`
+     * so interactive board selection and drag scrubbing never allocate per-tap `LinkedHashSet`s.
+     */
+    fun buildPeerTable(
+        variant: VariantKind,
+        regions: List<Int>? = null,
+        cages: List<Cage> = emptyList(),
+    ): Array<IntArray> {
+        val jigsawBuckets: Array<IntArray>? = if (variant == VariantKind.Jigsaw && regions != null && regions.size == 81) {
+            val counts = IntArray(9)
+            for (i in 0 until 81) {
+                val r = regions[i].coerceIn(0, 8)
+                counts[r]++
+            }
+            val buckets = Array(9) { IntArray(counts[it]) }
+            val cursors = IntArray(9)
+            for (i in 0 until 81) {
+                val r = regions[i].coerceIn(0, 8)
+                buckets[r][cursors[r]++] = i
+            }
+            buckets
+        } else {
+            null
+        }
+
+        val killerByCell: Array<List<Int>?>? = if (variant == VariantKind.Killer && cages.isNotEmpty()) {
+            arrayOfNulls<List<Int>>(81).also { table ->
+                for (cage in cages) {
+                    for (idx in cage.cells) {
+                        if (idx in 0..80) table[idx] = cage.cells
+                    }
+                }
+            }
+        } else {
+            null
+        }
+
+        val seen = BooleanArray(81)
+        val buffer = IntArray(40)
+
+        return Array(81) { cell ->
+            seen.fill(false)
+            seen[cell] = true
+            var count = 0
+
+            fun addPeer(p: Int) {
+                if (p in 0..80 && !seen[p]) {
+                    seen[p] = true
+                    buffer[count++] = p
+                }
+            }
+
+            val row = cell / 9
+            val col = cell % 9
+
+            for (i in 0 until 9) {
+                addPeer(row * 9 + i)
+                addPeer(i * 9 + col)
+            }
+
+            if (jigsawBuckets != null && regions != null) {
+                val bucket = jigsawBuckets[regions[cell].coerceIn(0, 8)]
+                for (member in bucket) addPeer(member)
+            } else {
+                val boxRow = (row / 3) * 3
+                val boxCol = (col / 3) * 3
+                for (dr in 0 until 3) {
+                    for (dc in 0 until 3) {
+                        addPeer((boxRow + dr) * 9 + (boxCol + dc))
+                    }
+                }
+            }
+
+            if (variant == VariantKind.Diagonal) {
+                if (row == col) {
+                    for (i in 0 until 9) addPeer(i * 9 + i)
+                }
+                if (row + col == 8) {
+                    for (i in 0 until 9) addPeer(i * 9 + (8 - i))
+                }
+            }
+
+            if (variant == VariantKind.AntiKnight) {
+                for (kp in KNIGHT_PEER_TABLE[cell]) addPeer(kp)
+            }
+
+            if (killerByCell != null) {
+                val cageCells = killerByCell[cell]
+                if (cageCells != null) {
+                    for (other in cageCells) addPeer(other)
+                }
+            }
+
+            buffer.copyOf(count)
+        }
     }
 
     /**

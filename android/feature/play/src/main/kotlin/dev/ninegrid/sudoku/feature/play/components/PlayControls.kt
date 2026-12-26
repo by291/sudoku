@@ -16,10 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AutoFixHigh
-import androidx.compose.material.icons.rounded.Backspace
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
@@ -80,7 +80,7 @@ fun PlayActionRow(
             modifier = Modifier.weight(1f),
         )
         ActionChipButton(
-            icon = Icons.Rounded.Backspace,
+            icon = Icons.AutoMirrored.Rounded.Backspace,
             label = "擦除",
             enabled = enabled,
             active = false,
@@ -201,70 +201,17 @@ fun PlayNumpad(
         ) {
             for (digit in 1..9) {
                 val remaining = (9 - counts[digit]).coerceAtLeast(0)
-                val isCompleted = remaining == 0
-                val isLocked = lockedDigit == digit
-                val shape = RoundedCornerShape(12.dp)
-
-                val bg = when {
-                    isLocked -> colors.accentPrimary
-                    isCompleted -> colors.bgSurfaceAlt.copy(alpha = 0.65f)
-                    else -> colors.bgSurface
-                }
-                val fg = when {
-                    isLocked -> MaterialTheme.colorScheme.onPrimary
-                    isCompleted -> colors.inkMuted
-                    notesMode -> colors.inkSecondary
-                    else -> colors.inkUser
-                }
-                val border = when {
-                    isLocked -> colors.accentPrimary
-                    else -> colors.borderSubtle
-                }
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(54.dp)
-                        .clip(shape)
-                        .background(bg)
-                        .border(width = if (isLocked) 1.5.dp else 1.dp, color = border, shape = shape)
-                        .combinedClickable(
-                            enabled = enabled,
-                            onClick = { onDigitTap(digit) },
-                            onLongClick = {
-                                if (digitLockEnabled) {
-                                    onDigitLongPress(digit)
-                                }
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (isLocked) {
-                        Icon(
-                            imageVector = Icons.Rounded.Lock,
-                            contentDescription = "已锁定连填",
-                            tint = fg.copy(alpha = 0.85f),
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(3.dp)
-                                .size(10.dp),
-                        )
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = digit.toString(),
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = fg,
-                        )
-                        Text(
-                            text = if (isCompleted) "✓" else remaining.toString(),
-                            fontSize = 10.sp,
-                            color = if (isLocked) fg.copy(alpha = 0.85f) else colors.inkMuted,
-                        )
-                    }
-                }
+                NumpadDigitKey(
+                    digit = digit,
+                    remaining = remaining,
+                    isLocked = lockedDigit == digit,
+                    notesMode = notesMode,
+                    digitLockEnabled = digitLockEnabled,
+                    enabled = enabled,
+                    onDigitTap = onDigitTap,
+                    onDigitLongPress = onDigitLongPress,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
 
@@ -279,6 +226,87 @@ fun PlayNumpad(
                 style = MaterialTheme.typography.labelSmall,
                 color = if (lockedDigit != null) colors.accentPrimary else colors.inkMuted,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+        }
+    }
+}
+
+/**
+ * Isolated single digit key so entering a digit skips recomposing the 8 unchanged keys.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun NumpadDigitKey(
+    digit: Int,
+    remaining: Int,
+    isLocked: Boolean,
+    notesMode: Boolean,
+    digitLockEnabled: Boolean,
+    enabled: Boolean,
+    onDigitTap: (Int) -> Unit,
+    onDigitLongPress: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalPaperInkColors.current
+    val isCompleted = remaining == 0
+    val shape = RoundedCornerShape(12.dp)
+
+    val bg = when {
+        isLocked -> colors.accentPrimary
+        isCompleted -> colors.bgSurfaceAlt.copy(alpha = 0.65f)
+        else -> colors.bgSurface
+    }
+    val fg = when {
+        isLocked -> MaterialTheme.colorScheme.onPrimary
+        isCompleted -> colors.inkMuted
+        notesMode -> colors.inkSecondary
+        else -> colors.inkUser
+    }
+    val border = when {
+        isLocked -> colors.accentPrimary
+        else -> colors.borderSubtle
+    }
+
+    Box(
+        modifier = modifier
+            .height(54.dp)
+            .clip(shape)
+            .background(bg)
+            .border(width = if (isLocked) 1.5.dp else 1.dp, color = border, shape = shape)
+            .combinedClickable(
+                enabled = enabled,
+                onClick = { onDigitTap(digit) },
+                onLongClick = {
+                    if (digitLockEnabled) {
+                        onDigitLongPress(digit)
+                    }
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isLocked) {
+            Icon(
+                imageVector = Icons.Rounded.Lock,
+                contentDescription = "已锁定连填",
+                tint = fg.copy(alpha = 0.85f),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(3.dp)
+                    .size(10.dp),
+            )
+        }
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = digit.toString(),
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold,
+                color = fg,
+            )
+            Text(
+                text = if (isCompleted) "✓" else remaining.toString(),
+                fontSize = 10.sp,
+                color = if (isLocked) fg.copy(alpha = 0.85f) else colors.inkMuted,
             )
         }
     }

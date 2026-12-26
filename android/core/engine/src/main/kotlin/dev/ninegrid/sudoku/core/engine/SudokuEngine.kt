@@ -51,4 +51,7 @@ interface SudokuEngine {
      * as [EngineResult.Cancelled] once the synchronous Rust call returns.
      */
     fun cancelPendingGeneration()
+
+    /** Cancels any background prefetch job so foreground generation gets full CPU priority. */
+    fun cancelPrefetch() = Unit
 }

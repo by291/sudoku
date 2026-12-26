@@ -23,17 +23,20 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ninegrid.sudoku.core.model.DailySeed
 import dev.ninegrid.sudoku.core.model.Difficulty
 import dev.ninegrid.sudoku.core.model.VariantKind
 import dev.ninegrid.sudoku.core.model.VariantMetaCatalog
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 import dev.ninegrid.sudoku.core.ui.theme.MonoTabularStyle
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Compact edge-to-edge top bar for Zen Play: back arrow, clickable variant/difficulty pill
@@ -44,7 +47,7 @@ fun PlayTopBar(
     variant: VariantKind,
     difficulty: Difficulty,
     isDaily: Boolean,
-    elapsedSeconds: Int,
+    elapsedSecondsFlow: StateFlow<Int>,
     paused: Boolean,
     isBookmarked: Boolean,
     canInteract: Boolean,
@@ -111,11 +114,7 @@ fun PlayTopBar(
                 .padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = DailySeed.formatClock(elapsedSeconds),
-                style = MonoTabularStyle,
-                color = colors.inkPrimary,
-            )
+            PlayClockText(elapsedSecondsFlow = elapsedSecondsFlow)
             Spacer(modifier = Modifier.width(3.dp))
             Icon(
                 imageVector = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
@@ -133,4 +132,16 @@ fun PlayTopBar(
             )
         }
     }
+}
+
+/** Leaf clock composable so 1-second ticks recompose strictly this single Text node. */
+@Composable
+private fun PlayClockText(elapsedSecondsFlow: StateFlow<Int>) {
+    val seconds by elapsedSecondsFlow.collectAsStateWithLifecycle()
+    val colors = LocalPaperInkColors.current
+    Text(
+        text = DailySeed.formatClock(seconds),
+        style = MonoTabularStyle,
+        color = colors.inkPrimary,
+    )
 }

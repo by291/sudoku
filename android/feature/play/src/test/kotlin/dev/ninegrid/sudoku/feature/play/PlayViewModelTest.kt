@@ -106,10 +106,10 @@ class PlayViewModelTest {
 
         val initialUpserts = harness.sessionDao.upsertCount
 
-        // Advance 5 seconds of active play -> elapsedSeconds increments, zero DB writes on ticks.
+        // Advance 5 seconds of active play -> isolated elapsedSeconds increments, zero DB writes on ticks.
         advanceTimeBy(5_100L)
         runCurrent()
-        assertEquals(5, harness.viewModel.uiState.value.game.elapsedSeconds)
+        assertEquals(5, harness.viewModel.elapsedSeconds.value)
         assertEquals(initialUpserts, harness.sessionDao.upsertCount)
 
         // Backgrounding auto-pauses and flushes exact elapsedSeconds = 5 to Room.
@@ -212,7 +212,7 @@ class PlayViewModelTest {
         runCurrent()
         advanceTimeBy(3_100L)
         runCurrent()
-        assertEquals(3, harness.viewModel.uiState.value.game.elapsedSeconds)
+        assertEquals(3, harness.viewModel.elapsedSeconds.value)
 
         failingEngine.failNext = true
         harness.viewModel.launch(PlayLaunchIntent(VariantKind.Killer, Difficulty.Expert, seed = 2L))
@@ -221,7 +221,7 @@ class PlayViewModelTest {
         runCurrent()
 
         // Elapsed seconds must stay frozen because prior timer loop was cancelled at launch start.
-        assertEquals(3, harness.viewModel.uiState.value.game.elapsedSeconds)
+        assertEquals(3, harness.viewModel.elapsedSeconds.value)
     }
 
     @Test
@@ -232,7 +232,7 @@ class PlayViewModelTest {
 
         advanceTimeBy(4_100L)
         runCurrent()
-        assertEquals(4, harness.viewModel.uiState.value.game.elapsedSeconds)
+        assertEquals(4, harness.viewModel.elapsedSeconds.value)
 
         val savesBeforeExit = harness.sessionDao.upsertCount
         harness.viewModel.onExitPlay()
@@ -244,7 +244,7 @@ class PlayViewModelTest {
 
         advanceTimeBy(5_000L)
         runCurrent()
-        assertEquals(4, harness.viewModel.uiState.value.game.elapsedSeconds)
+        assertEquals(4, harness.viewModel.elapsedSeconds.value)
     }
 
     private fun createHarness(

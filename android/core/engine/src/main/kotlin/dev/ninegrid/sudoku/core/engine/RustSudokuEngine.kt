@@ -142,6 +142,12 @@ class RustSudokuEngine(
         generationSeq.incrementAndGet()
     }
 
+    override fun cancelPrefetch() {
+        prefetchSeq.incrementAndGet()
+        prefetchJob?.cancel()
+        prefetchJob = null
+    }
+
     private suspend fun consumePrefetched(variant: VariantKind, difficulty: Difficulty): Puzzle? {
         val key = PrefetchKey(variant, difficulty)
         return prefetchMutex.withLock {
