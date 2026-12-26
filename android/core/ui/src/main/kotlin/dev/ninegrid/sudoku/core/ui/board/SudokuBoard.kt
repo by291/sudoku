@@ -571,7 +571,8 @@ private fun DrawScope.drawDigitsAndNotes(
                 val highlight = candidateHighlights[(cell shl 4) or d]
                 val noteColor = when (highlight?.tone) {
                     CandidateTone.Eliminate -> colors.accentCrimson
-                    CandidateTone.Target -> colors.accentJade
+                    CandidateTone.Answer, CandidateTone.Target -> colors.accentJade
+                    CandidateTone.Strong -> colors.accentGold
                     CandidateTone.Focus -> colors.accentPrimary
                     null -> colors.inkNote
                 }
@@ -580,7 +581,8 @@ private fun DrawScope.drawDigitsAndNotes(
                 if (highlight != null) {
                     val pillBg = when (highlight.tone) {
                         CandidateTone.Eliminate -> colors.accentCrimsonSoft
-                        CandidateTone.Target -> colors.accentJadeSoft
+                        CandidateTone.Answer, CandidateTone.Target -> colors.accentJadeSoft
+                        CandidateTone.Strong -> colors.accentGoldSoft
                         CandidateTone.Focus -> colors.accentPrimarySoft
                     }
                     drawCircle(

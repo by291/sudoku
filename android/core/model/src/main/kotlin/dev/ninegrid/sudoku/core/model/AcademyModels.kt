@@ -48,8 +48,14 @@ enum class CandidateTone {
     @SerialName("focus")
     Focus,
 
+    @SerialName("strong")
+    Strong,
+
     @SerialName("eliminate")
     Eliminate,
+
+    @SerialName("answer")
+    Answer,
 
     @SerialName("target")
     Target,
