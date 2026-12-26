@@ -13,7 +13,11 @@ class NineGridAndroidApplicationConventionPlugin : Plugin<Project> {
         pluginManager.apply("com.android.application")
 
         extensions.configure<ApplicationExtension> {
-            compileSdk = 35
+            compileSdk {
+                version = release(37) {
+                    minorApiLevel = 1
+                }
+            }
 
             defaultConfig {
                 minSdk = 26

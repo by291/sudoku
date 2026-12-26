@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Handcrafted Paper & Ink 3x3 NineGrid emblem -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M28,28h52v52h-52z"
+        android:strokeWidth="4"
+        android:strokeColor="#2C3138" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M45.3,28v52M62.7,28v52M28,45.3h52M28,62.7h52"
+        android:strokeWidth="2.4"
+        android:strokeColor="#2254A3" />
+    <path
+        android:fillColor="#A67416"
+        android:pathData="M48,48h12v12h-12z" />
+</vector>

@@ -13,7 +13,11 @@ class NineGridAndroidLibraryConventionPlugin : Plugin<Project> {
         pluginManager.apply("com.android.library")
 
         extensions.configure<LibraryExtension> {
-            compileSdk = 35
+            compileSdk {
+                version = release(37) {
+                    minorApiLevel = 1
+                }
+            }
 
             defaultConfig {
                 minSdk = 26
