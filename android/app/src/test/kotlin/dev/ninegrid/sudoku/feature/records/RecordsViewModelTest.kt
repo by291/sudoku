@@ -5,6 +5,7 @@ import dev.ninegrid.sudoku.core.data.db.LessonProgressEntity
 import dev.ninegrid.sudoku.core.data.db.StatBucketEntity
 import dev.ninegrid.sudoku.core.model.Difficulty
 import dev.ninegrid.sudoku.core.model.VariantKind
+import dev.ninegrid.sudoku.core.model.VariantMetaCatalog
 import dev.ninegrid.sudoku.core.testing.InMemoryDataFixtures
 import dev.ninegrid.sudoku.core.testing.MutableClock
 import java.time.Duration
@@ -18,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -80,5 +82,24 @@ class RecordsViewModelTest {
         val day2 = vm.uiState.first { it.todayDate == "2026-12-27" }
         assertEquals("2026-12-27", day2.last28Days.last())
         assertEquals(0, day2.dailyCompletedInWindow)
+    }
+
+    @Test
+    fun `exposes computed totalConquestSlots and preserves null bestSeconds without fabricating 00_00`() = runTest(mainDispatcher) {
+        val fixtures = InMemoryDataFixtures()
+        fixtures.statDao.upsert(
+            StatBucketEntity("Classic:Hard", VariantKind.Classic, Difficulty.Hard, completedCount = 1, bestSeconds = null)
+        )
+
+        val vm = RecordsViewModel(fixtures.recordsRepo, fixtures.academyRepo, fixtures.dateMonitor)
+        val state = vm.uiState.first { it.conqueredSlots == 1 }
+
+        assertEquals(
+            VariantMetaCatalog.variants.size * VariantMetaCatalog.difficulties.size,
+            state.totalConquestSlots
+        )
+        assertEquals(1, state.conqueredSlots)
+        assertNull(state.fastestSeconds)
+        assertNull(state.fastestVariant)
     }
 }

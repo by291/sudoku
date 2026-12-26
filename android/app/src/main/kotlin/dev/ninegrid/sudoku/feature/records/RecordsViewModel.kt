@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 /** Reactive Personal Records dashboard state mirroring Web `RecordsView.tsx`. */
 data class RecordsUiState(
     val conqueredSlots: Int = 0,
+    val totalConquestSlots: Int = VariantMetaCatalog.variants.size * VariantMetaCatalog.difficulties.size,
     val masteredLessons: Int = 0,
     val totalSolved: Int = 0,
     val fastestSeconds: Int? = null,
