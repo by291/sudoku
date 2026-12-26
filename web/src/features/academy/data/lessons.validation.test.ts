@@ -15,7 +15,7 @@ import { initSync, solvePuzzle } from '@/services/engine/pkg/sudoku_wasm';
 import { ACADEMY_LESSON_COUNT } from '@/lib/constants';
 import type { SolveResult } from '@/lib/types';
 import { ACADEMY_LESSONS } from './index';
-import { computeStandardCandidateMasks, parseBoardString } from './types';
+import { computeLessonCandidateMasks, parseBoardString } from './types';
 
 describe('Techniques Academy mathematical validation (real wasm-bindgen Rust solver)', () => {
   it('validates all 14 lessons, 4 tier counts, and all 28 demo/drill boards against sudoku_wasm_bg.wasm', () => {
@@ -45,17 +45,26 @@ describe('Techniques Academy mathematical validation (real wasm-bindgen Rust sol
       expect(lesson.mnemonic.trim().length).toBeGreaterThan(0);
 
       // 1. Validate demo board uniqueness and every playback step's placements/eliminations.
+      const variant = lesson.variant ?? 'Classic';
+      const demoRegions = lesson.demoRegions ? [...lesson.demoRegions] : null;
+      const demoCages = lesson.demoCages
+        ? lesson.demoCages.map((c) => ({ cells: [...c.cells], sum: c.sum }))
+        : [];
       const demoBoard = parseBoardString(lesson.demoBoard);
       const demoSolve = solvePuzzle({
-        variant: 'Classic',
+        variant,
         board: demoBoard,
-        regions: null,
-        cages: [],
+        regions: demoRegions,
+        cages: demoCages,
       }) as SolveResult;
 
       expect(demoSolve.solutionCount, `Lesson ${lesson.id} demo board must be unique`).toBe(1);
       const demoSol = demoSolve.solution!;
-      const demoCands = computeStandardCandidateMasks(demoBoard, lesson.demoCandidateOverrides);
+      const demoCands = computeLessonCandidateMasks(
+        { variant, regions: demoRegions, cages: demoCages },
+        demoBoard,
+        lesson.demoCandidateOverrides,
+      );
 
       for (const [stepIdx, step] of lesson.steps.entries()) {
         if (step.placement) {
@@ -79,17 +88,25 @@ describe('Techniques Academy mathematical validation (real wasm-bindgen Rust sol
       }
 
       // 2. Validate interactive practice drill board uniqueness and answer targets.
+      const drillRegions = lesson.drill.regions ? [...lesson.drill.regions] : null;
+      const drillCages = lesson.drill.cages
+        ? lesson.drill.cages.map((c) => ({ cells: [...c.cells], sum: c.sum }))
+        : [];
       const drillBoard = parseBoardString(lesson.drill.board);
       const drillSolve = solvePuzzle({
-        variant: 'Classic',
+        variant,
         board: drillBoard,
-        regions: null,
-        cages: [],
+        regions: drillRegions,
+        cages: drillCages,
       }) as SolveResult;
 
       expect(drillSolve.solutionCount, `Lesson ${lesson.id} drill board must be unique`).toBe(1);
       const drillSol = drillSolve.solution!;
-      const drillCands = computeStandardCandidateMasks(drillBoard, lesson.drill.candidateOverrides);
+      const drillCands = computeLessonCandidateMasks(
+        { variant, regions: drillRegions, cages: drillCages },
+        drillBoard,
+        lesson.drill.candidateOverrides,
+      );
       expect(lesson.drill.targets.length).toBeGreaterThan(0);
 
       for (const target of lesson.drill.targets) {

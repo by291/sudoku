@@ -1,18 +1,15 @@
 /**
  * Interactive step-by-step lesson walkthrough player (`LessonPlayer`).
  *
- * Uses `@ark-ui/react/collapsible` for the reference notes drawer inside the step column.
+ * Supports all 5 Sudoku variants (passing variant geometry directly into `SudokuBoard` and
+ * `computeLessonCandidateMasks`) and uses `@ark-ui/react/collapsible` for reference notes.
  */
 
 import { useState } from 'react';
 import { Collapsible } from '@ark-ui/react/collapsible';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { SudokuBoard, type BoardOverlaySpec } from '@/ui/SudokuBoard';
-import {
-  computeStandardCandidateMasks,
-  parseBoardString,
-  type TechniqueLesson,
-} from '../data/types';
+import { computeLessonCandidateMasks, parseBoardString, type TechniqueLesson } from '../data/types';
 import styles from '../AcademyView.module.css';
 
 interface LessonPlayerProps {
@@ -22,8 +19,16 @@ interface LessonPlayerProps {
 export function LessonPlayer({ lesson }: LessonPlayerProps) {
   const [stepIdx, setStepIdx] = useState(0);
 
+  const variant = lesson.variant ?? 'Classic';
+  const regions = lesson.demoRegions ?? null;
+  const cages = lesson.demoCages ?? [];
+
   const baseBoard = parseBoardString(lesson.demoBoard);
-  const baseNotes = computeStandardCandidateMasks(baseBoard, lesson.demoCandidateOverrides);
+  const baseNotes = computeLessonCandidateMasks(
+    { variant, regions, cages },
+    baseBoard,
+    lesson.demoCandidateOverrides,
+  );
 
   const step = lesson.steps[stepIdx] ?? lesson.steps[0];
 
@@ -38,7 +43,7 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
     links: step.links,
   };
 
-  const showAllCandidates = lesson.tier !== 'beginner';
+  const showAllCandidates = lesson.showAllCandidates ?? lesson.tier !== 'beginner';
   const displayNotes = (() => {
     if (showAllCandidates) {
       return baseNotes;
@@ -58,10 +63,12 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
   return (
     <div className={styles.workspace}>
       <SudokuBoard
-        variant="Classic"
+        variant={variant}
         givens={baseBoard}
         values={displayValues}
         notes={displayNotes}
+        regions={regions}
+        cages={cages}
         selectedCell={null}
         overlay={overlay}
       />

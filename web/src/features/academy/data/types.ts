@@ -1,13 +1,20 @@
 /**
- * Data types and standard candidate utilities for the standalone Techniques Academy feature.
+ * Data types and multi-variant candidate utilities for the Techniques Academy feature.
  */
 
 import { computeCandidateMasks } from '@/lib/conflicts';
+import type { Cage, VariantKind } from '@/lib/types';
 import type { CandidateHighlight, ChainLink } from '@/ui/SudokuBoard';
 
-export type LessonTier = 'beginner' | 'intermediate' | 'advanced' | 'master';
+export type LessonTier = 'beginner' | 'intermediate' | 'advanced' | 'master' | 'variant';
 
-export const LESSON_TIER_ORDER: LessonTier[] = ['beginner', 'intermediate', 'advanced', 'master'];
+export const LESSON_TIER_ORDER: LessonTier[] = [
+  'beginner',
+  'intermediate',
+  'advanced',
+  'master',
+  'variant',
+];
 
 export const LESSON_TIER_META: Record<
   LessonTier,
@@ -17,6 +24,7 @@ export const LESSON_TIER_META: Record<
   intermediate: { label: '进阶必备', shortLabel: '进阶', subtitle: '区块与数对' },
   advanced: { label: '高手进阶', shortLabel: '高手', subtitle: '鱼型、翼型与唯一矩形' },
   master: { label: '大师之路', shortLabel: '大师', subtitle: '单数字链与双值格链' },
+  variant: { label: '变体专项', shortLabel: '变体', subtitle: '四变体专属核心与高阶杀招' },
 };
 
 /** Single playback step inside an interactive lesson walkthrough. */
@@ -36,6 +44,10 @@ export interface LessonStep {
 export interface PracticeDrillSpec {
   /** 81-character board string (`0` or `.` for empty), verified unique via `sudoku_wasm.wasm`. */
   board: string;
+  /** Optional irregular region partition (`0..8`) for Jigsaw drills. */
+  regions?: readonly number[];
+  /** Optional arithmetic cages for Killer drills. */
+  cages?: readonly Cage[];
   /** Optional subset override for candidates when demonstrating pre-narrowed states. */
   candidateOverrides?: Record<number, number[]>;
   prompt: string;
@@ -52,20 +64,35 @@ export interface TechniqueLesson {
   id: string;
   order: number;
   tier: LessonTier;
+  /** Target Sudoku variant (defaults to `'Classic'` when omitted). */
+  variant?: VariantKind;
+  /** Controls whether the demo player renders full candidate pencil marks by default. */
+  showAllCandidates?: boolean;
   name: string;
   englishName: string;
   coreIdea: string;
   whenToUse: string;
   mnemonic: string;
   demoBoard: string;
+  /** Optional irregular region partition (`0..8`) for Jigsaw demo boards. */
+  demoRegions?: readonly number[];
+  /** Optional arithmetic cages for Killer demo boards. */
+  demoCages?: readonly Cage[];
   demoCandidateOverrides?: Record<number, number[]>;
   steps: LessonStep[];
   drill: PracticeDrillSpec;
 }
 
+export interface LessonBoardGeometry {
+  variant: VariantKind;
+  regions?: readonly number[] | null;
+  cages?: readonly Cage[];
+}
+
 /** Parses an 81-character Sudoku string into a numeric array (`0` for empty cells). */
 export function parseBoardString(raw: string): number[] {
   const digits: number[] = [];
+
   for (const ch of raw) {
     if (ch >= '1' && ch <= '9') {
       digits.push(Number(ch));
@@ -77,22 +104,30 @@ export function parseBoardString(raw: string): number[] {
   if (digits.length !== 81) {
     throw new Error(`Expected 81 cells, got ${digits.length}`);
   }
+
   return digits;
 }
 
-const CLASSIC_GEOMETRY = { variant: 'Classic' as const, regions: null, cages: [] };
-
-/** Computes standard peer-derived 9-bit candidate masks for a classic 9×9 Academy grid. */
-export function computeStandardCandidateMasks(
+/** Computes peer-derived 9-bit candidate masks under any variant geometry for Academy boards. */
+export function computeLessonCandidateMasks(
+  geometry: LessonBoardGeometry,
   board: readonly number[],
   overrides?: Readonly<Record<number, readonly number[]>>,
 ): number[] {
-  return computeCandidateMasks(CLASSIC_GEOMETRY, board, overrides);
+  return computeCandidateMasks(
+    {
+      variant: geometry.variant,
+      regions: geometry.regions ? [...geometry.regions] : null,
+      cages: geometry.cages ? geometry.cages.map((c) => ({ cells: [...c.cells], sum: c.sum })) : [],
+    },
+    board,
+    overrides,
+  );
 }
 
 /** Helper building a uniform cell-tone highlight map for a region, row, or column. */
 export function mapCellTone(
-  cells: number[],
+  cells: readonly number[],
   tone: 'primary' | 'secondary' | 'target' | 'focus',
 ): Record<number, 'primary' | 'secondary' | 'target' | 'focus'> {
   const out: Record<number, 'primary' | 'secondary' | 'target' | 'focus'> = {};

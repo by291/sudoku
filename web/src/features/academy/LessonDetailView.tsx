@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { Tabs } from '@ark-ui/react/tabs';
 import { BookOpen, ChevronLeft, ChevronRight, Target } from 'lucide-react';
+import { getVariantMeta } from '@/lib/variants';
 import { useAppStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
 import { SubpageLayout } from '@/ui/SubpageLayout';
@@ -48,6 +49,11 @@ export function LessonDetailView({
       headerLeft={
         <>
           <Badge size="md">{LESSON_TIER_META[activeLesson.tier].shortLabel}</Badge>
+          {activeLesson.variant && activeLesson.variant !== 'Classic' && (
+            <Badge size="md" tone="gold">
+              {getVariantMeta(activeLesson.variant).name}
+            </Badge>
+          )}
           <h1 className={styles.lessonHeading}>{activeLesson.name}</h1>
           <span className={styles.lessonEnglish}>{activeLesson.englishName}</span>
         </>

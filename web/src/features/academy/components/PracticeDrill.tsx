@@ -1,16 +1,14 @@
 /**
  * Interactive single-step practice drill (`PracticeDrill`) paired with each Academy lesson.
+ *
+ * Supports both classic and multi-variant boards (`Diagonal`, `Killer`, `Jigsaw`, `AntiKnight`).
  */
 
 import { useState } from 'react';
 import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { Badge } from '@/ui/Badge';
 import { SudokuBoard, type BoardOverlaySpec } from '@/ui/SudokuBoard';
-import {
-  computeStandardCandidateMasks,
-  parseBoardString,
-  type TechniqueLesson,
-} from '../data/types';
+import { computeLessonCandidateMasks, parseBoardString, type TechniqueLesson } from '../data/types';
 import styles from '../AcademyView.module.css';
 
 interface PracticeDrillProps {
@@ -29,8 +27,16 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
     null,
   );
 
+  const variant = lesson.variant ?? 'Classic';
+  const regions = drill.regions ?? null;
+  const cages = drill.cages ?? [];
+
   const baseBoard = parseBoardString(drill.board);
-  const baseNotes = computeStandardCandidateMasks(baseBoard, drill.candidateOverrides);
+  const baseNotes = computeLessonCandidateMasks(
+    { variant, regions, cages },
+    baseBoard,
+    drill.candidateOverrides,
+  );
 
   const displayValues = [...baseBoard];
   if (solved && drill.mode === 'place') {
@@ -82,10 +88,12 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
   return (
     <div className={styles.workspace}>
       <SudokuBoard
-        variant="Classic"
+        variant={variant}
         givens={baseBoard}
         values={displayValues}
         notes={baseNotes}
+        regions={regions}
+        cages={cages}
         selectedCell={selectedCell}
         overlay={overlay}
         interactiveCandidates

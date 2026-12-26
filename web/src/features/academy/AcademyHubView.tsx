@@ -8,7 +8,9 @@
 import { useState } from 'react';
 import { Tabs } from '@ark-ui/react/tabs';
 import { CheckCircle2 } from 'lucide-react';
+import { getVariantMeta } from '@/lib/variants';
 import { useAppStore } from '@/stores';
+import { Badge } from '@/ui/Badge';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { TechniqueMotifIcon } from './components/TechniqueMotifIcon';
 import { ACADEMY_LESSONS } from './data';
@@ -67,6 +69,9 @@ export function AcademyHubView({ onBackHome, onSelectLesson }: AcademyHubViewPro
     >
       {visibleTiers.map((tier) => {
         const lessons = ACADEMY_LESSONS.filter((l) => l.tier === tier);
+        if (lessons.length === 0) {
+          return null;
+        }
         return (
           <section key={tier} className={styles.tierSection}>
             <h2 className={styles.tierTitle}>{LESSON_TIER_META[tier].label}</h2>
@@ -88,6 +93,9 @@ export function AcademyHubView({ onBackHome, onSelectLesson }: AcademyHubViewPro
                         <span className={styles.orderBadge}>
                           {String(lesson.order).padStart(2, '0')}
                         </span>
+                        {lesson.variant && lesson.variant !== 'Classic' && (
+                          <Badge tone="gold">{getVariantMeta(lesson.variant).shortName}</Badge>
+                        )}
                         {isDone && (
                           <CheckCircle2 size={15} className={styles.doneIcon} aria-label="已掌握" />
                         )}
