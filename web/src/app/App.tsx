@@ -5,12 +5,12 @@
  * - `HomeView` is bundled eagerly so initial landing on `#/` renders immediately with zero suspense.
  * - Secondary screens (`Modes`, `Play`, `AcademyHub`, `LessonDetail`, `Archive`, `Records`) are
  *   lazy-loaded and warmed on menu hover/focus.
- * - `PlayView` mounts and unmounts as a normal route because live board state and `zundo`
- *   undo/redo history persist inside `usePlayStore`.
+ * - Every screen navigates directly via `useSmoothNavigate()` / `useLaunchPlay()` so `App`
+ *   remains a pure declarative route table with zero callback prop-drilling.
  */
 
 import { lazy, Suspense, useEffect } from 'react';
-import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router';
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { HomeView } from '@/features/home';
 import type { EnginePort } from '@/services/engine';
 import {
@@ -21,8 +21,6 @@ import {
   preloadModesView,
   preloadPlayView,
   preloadRecordsView,
-  useLaunchPlay,
-  useSmoothNavigate,
 } from './routes';
 
 const ModesView = lazy(() => preloadModesView().then((m) => ({ default: m.ModesView })));
@@ -40,24 +38,8 @@ export interface AppProps {
   engine?: EnginePort;
 }
 
-function LessonRouteWrapper() {
-  const { lessonId = '' } = useParams();
-  const navigateSmooth = useSmoothNavigate();
-
-  return (
-    <LessonDetailView
-      key={lessonId}
-      lessonId={lessonId}
-      onBackToHub={() => navigateSmooth(ROUTES.academy)}
-      onNavigateLesson={(id) => navigateSmooth(ROUTES.lesson(id))}
-    />
-  );
-}
-
 function AppShell({ engine }: AppProps) {
   const location = useLocation();
-  const navigateSmooth = useSmoothNavigate();
-  const launchPlay = useLaunchPlay();
 
   useEffect(() => {
     if (location.pathname) {
@@ -69,49 +51,13 @@ function AppShell({ engine }: AppProps) {
     <div className="app-shell">
       <Suspense fallback={null}>
         <Routes>
-          <Route path={ROUTES.home} element={<HomeView onLaunchPlay={launchPlay} />} />
-
-          <Route
-            path={ROUTES.modes}
-            element={
-              <ModesView onBackHome={() => navigateSmooth(ROUTES.home)} onLaunchPlay={launchPlay} />
-            }
-          />
-
+          <Route path={ROUTES.home} element={<HomeView />} />
+          <Route path={ROUTES.modes} element={<ModesView />} />
           <Route path={ROUTES.play} element={<PlayView engine={engine} />} />
-
-          <Route
-            path={ROUTES.academy}
-            element={
-              <AcademyHubView
-                onBackHome={() => navigateSmooth(ROUTES.home)}
-                onSelectLesson={(lessonId) => navigateSmooth(ROUTES.lesson(lessonId))}
-              />
-            }
-          />
-
-          <Route path="/academy/:lessonId" element={<LessonRouteWrapper />} />
-
-          <Route
-            path={ROUTES.archive}
-            element={
-              <ArchiveView
-                onBackHome={() => navigateSmooth(ROUTES.home)}
-                onLaunchPlay={launchPlay}
-              />
-            }
-          />
-
-          <Route
-            path={ROUTES.records}
-            element={
-              <RecordsView
-                onBackHome={() => navigateSmooth(ROUTES.home)}
-                onOpenAcademy={() => navigateSmooth(ROUTES.academy)}
-              />
-            }
-          />
-
+          <Route path={ROUTES.academy} element={<AcademyHubView />} />
+          <Route path="/academy/:lessonId" element={<LessonDetailView />} />
+          <Route path={ROUTES.archive} element={<ArchiveView />} />
+          <Route path={ROUTES.records} element={<RecordsView />} />
           <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
         </Routes>
       </Suspense>

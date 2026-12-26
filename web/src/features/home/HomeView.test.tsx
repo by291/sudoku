@@ -1,26 +1,30 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { parsePlaySearchParams, ROUTES } from '@/app/routes';
 import { computeDailySeed, getDailyFeaturedVariant } from '@/lib/dailySeed';
 import { todayDateString } from '@/lib/date';
 import { usePreferencesStore, useRecordsStore, useSessionStore } from '@/stores';
 import { HomeView } from './HomeView';
 
-function renderHomeWithRouter(onLaunchPlay = vi.fn()) {
-  return {
-    onLaunchPlay,
-    ...render(
-      <MemoryRouter initialEntries={['/']}>
-        <Routes>
-          <Route path="/" element={<HomeView onLaunchPlay={onLaunchPlay} />} />
-          <Route path="/modes" element={<div>MODES_ROUTE</div>} />
-          <Route path="/academy" element={<div>ACADEMY_ROUTE</div>} />
-          <Route path="/archive" element={<div>ARCHIVE_ROUTE</div>} />
-          <Route path="/records" element={<div>RECORDS_ROUTE</div>} />
-        </Routes>
-      </MemoryRouter>,
-    ),
-  };
+function PlayTargetProbe() {
+  const location = useLocation();
+  return <div data-testid="play-target">{location.search}</div>;
+}
+
+function renderHomeWithRouter() {
+  return render(
+    <MemoryRouter initialEntries={[ROUTES.home]}>
+      <Routes>
+        <Route path={ROUTES.home} element={<HomeView />} />
+        <Route path={ROUTES.modes} element={<div>MODES_ROUTE</div>} />
+        <Route path={ROUTES.play} element={<PlayTargetProbe />} />
+        <Route path={ROUTES.academy} element={<div>ACADEMY_ROUTE</div>} />
+        <Route path={ROUTES.archive} element={<div>ARCHIVE_ROUTE</div>} />
+        <Route path={ROUTES.records} element={<div>RECORDS_ROUTE</div>} />
+      </Routes>
+    </MemoryRouter>,
+  );
 }
 
 describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
@@ -36,25 +40,28 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
       .getState()
       .toggleBookmark({ variant: 'Classic', difficulty: 'Hard', seed: 777 });
 
-    const { onLaunchPlay, unmount } = renderHomeWithRouter();
+    const r1 = renderHomeWithRouter();
     expect(screen.getByRole('heading', { name: 'NineGrid' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /今日挑战/ }));
-    expect(onLaunchPlay).toHaveBeenCalledWith(expect.objectContaining({ isDaily: true }));
-
-    fireEvent.click(screen.getByRole('button', { name: /开始游戏/ }));
-    expect(screen.getByText('MODES_ROUTE')).toBeInTheDocument();
-    unmount();
+    const dailyIntent = parsePlaySearchParams(screen.getByTestId('play-target').textContent ?? '');
+    expect(dailyIntent).toMatchObject({ isDaily: true, resumeSaved: true });
+    r1.unmount();
 
     const r2 = renderHomeWithRouter();
-    fireEvent.click(screen.getByRole('button', { name: /对局档案.*1 收藏/ }));
-    expect(screen.getByText('ARCHIVE_ROUTE')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /开始游戏/ }));
+    expect(screen.getByText('MODES_ROUTE')).toBeInTheDocument();
     r2.unmount();
 
     const r3 = renderHomeWithRouter();
+    fireEvent.click(screen.getByRole('button', { name: /对局档案.*1 收藏/ }));
+    expect(screen.getByText('ARCHIVE_ROUTE')).toBeInTheDocument();
+    r3.unmount();
+
+    const r4 = renderHomeWithRouter();
     fireEvent.click(screen.getByRole('button', { name: /技巧学院/ }));
     expect(screen.getByText('ACADEMY_ROUTE')).toBeInTheDocument();
-    r3.unmount();
+    r4.unmount();
 
     renderHomeWithRouter();
     fireEvent.click(screen.getByRole('button', { name: /我的纪录/ }));
@@ -87,15 +94,16 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
       hintsUsed: 0,
     });
 
-    const { onLaunchPlay } = renderHomeWithRouter();
-
+    const r1 = renderHomeWithRouter();
     fireEvent.click(screen.getByRole('button', { name: /继续游戏/ }));
-    expect(onLaunchPlay).toHaveBeenCalledWith({
+    expect(parsePlaySearchParams(screen.getByTestId('play-target').textContent ?? '')).toEqual({
       variant: 'Killer',
       difficulty: 'Medium',
       resumeSaved: true,
     });
+    r1.unmount();
 
+    renderHomeWithRouter();
     fireEvent.click(screen.getByRole('button', { name: /新游戏/ }));
     expect(screen.getByText('MODES_ROUTE')).toBeInTheDocument();
   });
@@ -135,29 +143,28 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
       hintsUsed: 0,
     });
 
-    const { onLaunchPlay, unmount } = renderHomeWithRouter();
+    const expectedDailyIntent = {
+      variant: dailyFeature.variant.kind,
+      difficulty: dailyFeature.difficulty,
+      seed: dailySeed,
+      isDaily: true,
+      resumeSaved: true,
+    };
 
+    const r1 = renderHomeWithRouter();
     expect(screen.getByRole('button', { name: /继续游戏/ })).toHaveTextContent(/今日挑战/);
     fireEvent.click(screen.getByRole('button', { name: /继续游戏/ }));
-    expect(onLaunchPlay).toHaveBeenLastCalledWith({
-      variant: dailyFeature.variant.kind,
-      difficulty: dailyFeature.difficulty,
-      seed: dailySeed,
-      isDaily: true,
-      resumeSaved: true,
-    });
+    expect(parsePlaySearchParams(screen.getByTestId('play-target').textContent ?? '')).toEqual(
+      expectedDailyIntent,
+    );
+    r1.unmount();
 
-    const dailyRow = screen.getByRole('button', { name: /今日挑战.*进行中/ });
-    fireEvent.click(dailyRow);
-    expect(onLaunchPlay).toHaveBeenLastCalledWith({
-      variant: dailyFeature.variant.kind,
-      difficulty: dailyFeature.difficulty,
-      seed: dailySeed,
-      isDaily: true,
-      resumeSaved: true,
-    });
-
-    unmount();
+    const r2 = renderHomeWithRouter();
+    fireEvent.click(screen.getByRole('button', { name: /今日挑战.*进行中/ }));
+    expect(parsePlaySearchParams(screen.getByTestId('play-target').textContent ?? '')).toEqual(
+      expectedDailyIntent,
+    );
+    r2.unmount();
 
     useRecordsStore
       .getState()

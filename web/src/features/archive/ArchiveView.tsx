@@ -11,15 +11,10 @@ import { RadioGroup } from '@ark-ui/react/radio-group';
 import { Tabs } from '@ark-ui/react/tabs';
 import { clsx } from 'clsx';
 import { History, Pencil, Play, RotateCcw, Star, Trash2 } from 'lucide-react';
+import { ROUTES, useLaunchPlay, useSmoothNavigate } from '@/app/routes';
 import { formatShortDate } from '@/lib/date';
 import { formatClock } from '@/lib/format';
-import type {
-  BookmarkedPuzzle,
-  MatchRecord,
-  PlayLaunchIntent,
-  PuzzleRef,
-  VariantKind,
-} from '@/lib/types';
+import type { BookmarkedPuzzle, MatchRecord, PuzzleRef, VariantKind } from '@/lib/types';
 import { DIFFICULTY_META, VARIANT_LIST, getVariantMeta } from '@/lib/variants';
 import { isBookmarkedRef, useRecordsStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
@@ -34,8 +29,6 @@ type VariantFilter = 'all' | VariantKind;
 type StatusFilter = 'all' | 'won' | 'abandoned' | 'daily';
 
 interface ArchiveViewProps {
-  onBackHome: () => void;
-  onLaunchPlay: (intent: PlayLaunchIntent) => void;
   initialTab?: ArchiveTab;
 }
 
@@ -384,11 +377,9 @@ function HistoryTab({ history, bookmarks, onToggleBookmark, onStartSeed }: Histo
   );
 }
 
-export function ArchiveView({
-  onBackHome,
-  onLaunchPlay,
-  initialTab = 'bookmarks',
-}: ArchiveViewProps) {
+export function ArchiveView({ initialTab = 'bookmarks' }: ArchiveViewProps) {
+  const navigateSmooth = useSmoothNavigate();
+  const launchPlay = useLaunchPlay();
   const bookmarks = useRecordsStore((s) => s.bookmarks);
   const history = useRecordsStore((s) => s.history);
   const toggleBookmark = useRecordsStore((s) => s.toggleBookmark);
@@ -400,7 +391,7 @@ export function ArchiveView({
     difficulty: MatchRecord['difficulty'],
     seed: number,
   ) => {
-    onLaunchPlay({
+    launchPlay({
       variant,
       difficulty,
       seed,
@@ -409,7 +400,7 @@ export function ArchiveView({
   };
 
   return (
-    <SubpageLayout title="对局档案" onBack={onBackHome}>
+    <SubpageLayout title="对局档案" onBack={() => navigateSmooth(ROUTES.home)}>
       <Tabs.Root defaultValue={initialTab} lazyMount unmountOnExit className={styles.tabsRoot}>
         <Tabs.List className={styles.tabList} aria-label="对局档案分类">
           <Tabs.Trigger value="bookmarks" className={styles.tabTrigger}>

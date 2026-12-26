@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { Tabs } from '@ark-ui/react/tabs';
 import { CheckCircle2 } from 'lucide-react';
+import { ROUTES, useSmoothNavigate } from '@/app/routes';
 import { getVariantMeta } from '@/lib/variants';
 import { useRecordsStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
@@ -17,12 +18,8 @@ import { ACADEMY_LESSONS } from './data';
 import { LESSON_TIER_META, LESSON_TIER_ORDER, type LessonTier } from './data/types';
 import styles from './AcademyView.module.css';
 
-interface AcademyHubViewProps {
-  onBackHome: () => void;
-  onSelectLesson: (lessonId: string) => void;
-}
-
-export function AcademyHubView({ onBackHome, onSelectLesson }: AcademyHubViewProps) {
+export function AcademyHubView() {
+  const navigateSmooth = useSmoothNavigate();
   const [filterTier, setFilterTier] = useState<LessonTier | 'all'>('all');
   const completedLessons = useRecordsStore((s) => s.completedLessons);
   const completedSet = new Set(completedLessons);
@@ -34,7 +31,7 @@ export function AcademyHubView({ onBackHome, onSelectLesson }: AcademyHubViewPro
   return (
     <SubpageLayout
       title="技巧学院"
-      onBack={onBackHome}
+      onBack={() => navigateSmooth(ROUTES.home)}
       headerLeft={
         <div
           className={styles.progressInline}
@@ -84,7 +81,7 @@ export function AcademyHubView({ onBackHome, onSelectLesson }: AcademyHubViewPro
                     key={lesson.id}
                     type="button"
                     className={styles.lessonCard}
-                    onClick={() => onSelectLesson(lesson.id)}
+                    onClick={() => navigateSmooth(ROUTES.lesson(lesson.id))}
                   >
                     <TechniqueMotifIcon lessonId={lesson.id} />
 

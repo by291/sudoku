@@ -1,13 +1,16 @@
 /**
  * Focused single-lesson study page (`#/academy/:lessonId`).
  *
- * Uses `SubpageLayout`, `@ark-ui/react/tabs` for Demo / Practice switching, and Zustand
- * (`useRecordsStore`) for persisting mastered drills.
+ * Reads `:lessonId` directly from React Router (`useParams`), keys inner study state by
+ * `activeLesson.id` so prev/next navigation cleanly resets demo/drill tabs without wrapper
+ * components in `App.tsx`, and persists mastered drills via `useRecordsStore`.
  */
 
 import { useState } from 'react';
+import { useParams } from 'react-router';
 import { Tabs } from '@ark-ui/react/tabs';
 import { BookOpen, ChevronLeft, ChevronRight, Target } from 'lucide-react';
+import { ROUTES, useSmoothNavigate } from '@/app/routes';
 import { getVariantMeta } from '@/lib/variants';
 import { useRecordsStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
@@ -18,23 +21,15 @@ import { ACADEMY_LESSONS } from './data';
 import { LESSON_TIER_META } from './data/types';
 import styles from './AcademyView.module.css';
 
-interface LessonDetailViewProps {
-  lessonId: string;
-  onBackToHub: () => void;
-  onNavigateLesson: (lessonId: string) => void;
+interface LessonDetailContentProps {
+  lessonIdx: number;
 }
 
-export function LessonDetailView({
-  lessonId,
-  onBackToHub,
-  onNavigateLesson,
-}: LessonDetailViewProps) {
+function LessonDetailContent({ lessonIdx }: LessonDetailContentProps) {
+  const navigateSmooth = useSmoothNavigate();
   const [modeTab, setModeTab] = useState<'demo' | 'drill'>('demo');
   const completedLessons = useRecordsStore((s) => s.completedLessons);
   const markLessonCompleted = useRecordsStore((s) => s.markLessonCompleted);
-
-  const foundIdx = ACADEMY_LESSONS.findIndex((l) => l.id === lessonId);
-  const lessonIdx = foundIdx >= 0 ? foundIdx : 0;
 
   const activeLesson = ACADEMY_LESSONS[lessonIdx];
   const prevLesson = lessonIdx > 0 ? ACADEMY_LESSONS[lessonIdx - 1] : null;
@@ -44,12 +39,12 @@ export function LessonDetailView({
   return (
     <SubpageLayout
       backLabel="目录"
-      onBack={onBackToHub}
+      onBack={() => navigateSmooth(ROUTES.academy)}
       centered
       headerLeft={
         <>
           <Badge size="md">{LESSON_TIER_META[activeLesson.tier].shortLabel}</Badge>
-          {activeLesson.variant && activeLesson.variant !== 'Classic' && (
+          {activeLesson.variant !== 'Classic' && (
             <Badge size="md" tone="gold">
               {getVariantMeta(activeLesson.variant).name}
             </Badge>
@@ -95,7 +90,7 @@ export function LessonDetailView({
           <button
             type="button"
             className="secondary-btn"
-            onClick={() => onNavigateLesson(prevLesson.id)}
+            onClick={() => navigateSmooth(ROUTES.lesson(prevLesson.id))}
           >
             <ChevronLeft size={15} />
             {prevLesson.name}
@@ -108,7 +103,7 @@ export function LessonDetailView({
           <button
             type="button"
             className="primary-btn"
-            onClick={() => onNavigateLesson(nextLesson.id)}
+            onClick={() => navigateSmooth(ROUTES.lesson(nextLesson.id))}
           >
             {nextLesson.name}
             <ChevronRight size={15} />
@@ -117,4 +112,17 @@ export function LessonDetailView({
       </div>
     </SubpageLayout>
   );
+}
+
+export interface LessonDetailViewProps {
+  lessonId?: string;
+}
+
+export function LessonDetailView({ lessonId }: LessonDetailViewProps) {
+  const { lessonId: routeLessonId = '' } = useParams();
+  const targetId = lessonId ?? routeLessonId;
+  const foundIdx = ACADEMY_LESSONS.findIndex((l) => l.id === targetId);
+  const lessonIdx = foundIdx >= 0 ? foundIdx : 0;
+
+  return <LessonDetailContent key={ACADEMY_LESSONS[lessonIdx].id} lessonIdx={lessonIdx} />;
 }

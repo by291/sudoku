@@ -17,13 +17,13 @@ import {
   preloadModesView,
   preloadPlayView,
   preloadRecordsView,
+  useLaunchPlay,
   useSmoothNavigate,
 } from '@/app/routes';
 import { ACADEMY_LESSON_COUNT } from '@/features/academy/data/catalog';
 import { computeDailySeed, getDailyFeaturedVariant } from '@/lib/dailySeed';
 import { formatShortDate, todayDateString } from '@/lib/date';
 import { formatClock } from '@/lib/format';
-import type { PlayLaunchIntent } from '@/lib/types';
 import { DIFFICULTY_META, SAMPLE_CLASSIC_BOARD, getVariantMeta } from '@/lib/variants';
 import { sharedEngineClient } from '@/services/engine';
 import {
@@ -34,10 +34,6 @@ import {
 } from '@/stores';
 import { ThemeToggleButton } from '@/ui/ThemeToggleButton';
 import styles from './HomeView.module.css';
-
-interface HomeViewProps {
-  onLaunchPlay: (intent: PlayLaunchIntent) => void;
-}
 
 const HERO_USER_CELLS = new Set<number>([2, 11, 40, 56]);
 
@@ -107,8 +103,9 @@ function HeroBoard() {
   );
 }
 
-export function HomeView({ onLaunchPlay }: HomeViewProps) {
+export function HomeView() {
   const navigateSmooth = useSmoothNavigate();
+  const launchPlay = useLaunchPlay();
 
   const today = todayDateString();
   const dailyFeature = getDailyFeaturedVariant(today);
@@ -140,7 +137,7 @@ export function HomeView({ onLaunchPlay }: HomeViewProps) {
       return;
     }
 
-    onLaunchPlay({
+    launchPlay({
       variant: dailyFeature.variant.kind,
       difficulty: dailyFeature.difficulty,
       seed: todayDailySeed,
@@ -156,7 +153,7 @@ export function HomeView({ onLaunchPlay }: HomeViewProps) {
 
     const { session, isDaily } = primarySaved;
 
-    onLaunchPlay({
+    launchPlay({
       variant: session.puzzle.variant,
       difficulty: session.puzzle.difficulty,
       ...(isDaily ? { seed: session.puzzle.seed, isDaily: true } : {}),

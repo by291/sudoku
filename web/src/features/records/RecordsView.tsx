@@ -6,6 +6,7 @@
  */
 
 import { clsx } from 'clsx';
+import { ROUTES, useSmoothNavigate } from '@/app/routes';
 import { ACADEMY_LESSON_COUNT } from '@/features/academy/data/catalog';
 import { recentDateStrings, todayDateString } from '@/lib/date';
 import { formatClock } from '@/lib/format';
@@ -16,11 +17,6 @@ import { Badge } from '@/ui/Badge';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { VariantArtwork } from '@/ui/VariantArtwork';
 import styles from './RecordsView.module.css';
-
-interface RecordsViewProps {
-  onBackHome: () => void;
-  onOpenAcademy: () => void;
-}
 
 function ProgressRing({ ratio, color }: { ratio: number; color: string }) {
   const clamped = Math.max(0, Math.min(1, ratio));
@@ -53,7 +49,8 @@ function ProgressRing({ ratio, color }: { ratio: number; color: string }) {
   );
 }
 
-export function RecordsView({ onBackHome, onOpenAcademy }: RecordsViewProps) {
+export function RecordsView() {
+  const navigateSmooth = useSmoothNavigate();
   const masteredLessons = useRecordsStore((s) => s.completedLessons.length);
   const stats = useRecordsStore((s) => s.stats);
   const dailyCompletedDates = useRecordsStore((s) => s.dailyCompletedDates);
@@ -91,7 +88,7 @@ export function RecordsView({ onBackHome, onOpenAcademy }: RecordsViewProps) {
   const dailyInWindow = last28Days.filter((date) => dailyDateSet.has(date)).length;
 
   return (
-    <SubpageLayout title="我的纪录" onBack={onBackHome}>
+    <SubpageLayout title="我的纪录" onBack={() => navigateSmooth(ROUTES.home)}>
       <section className={styles.heroGrid} aria-label="成就概览">
         <div className={styles.kpiGrid}>
           <div className={clsx(styles.card, styles.ringCard)}>
@@ -108,7 +105,7 @@ export function RecordsView({ onBackHome, onOpenAcademy }: RecordsViewProps) {
           <button
             type="button"
             className={clsx(styles.card, styles.ringCard, styles.interactiveCard)}
-            onClick={onOpenAcademy}
+            onClick={() => navigateSmooth(ROUTES.academy)}
           >
             <ProgressRing
               ratio={masteredLessons / ACADEMY_LESSON_COUNT}

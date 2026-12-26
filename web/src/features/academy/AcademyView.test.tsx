@@ -1,9 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { MemoryRouter, Route, Routes, useParams } from 'react-router';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { ROUTES } from '@/app/routes';
 import { RECORDS_STORE_KEY, usePreferencesStore, useRecordsStore } from '@/stores';
 import { AcademyHubView } from './AcademyHubView';
 import { LessonDetailView } from './LessonDetailView';
 import { ACADEMY_LESSONS } from './data';
+
+function LessonIdProbe() {
+  const { lessonId } = useParams();
+  return <div data-testid="lesson-route">{lessonId}</div>;
+}
 
 describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered study)', () => {
   beforeEach(() => {
@@ -12,9 +19,16 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     useRecordsStore.getState().reset();
   });
 
-  it('renders all 23 lessons across 5 tiers in the Hub and triggers lesson navigation', async () => {
-    const onSelectLesson = vi.fn();
-    render(<AcademyHubView onBackHome={vi.fn()} onSelectLesson={onSelectLesson} />);
+  it('renders all 23 lessons across 5 tiers in the Hub and navigates directly to lesson routes', async () => {
+    render(
+      <MemoryRouter initialEntries={[ROUTES.academy]}>
+        <Routes>
+          <Route path={ROUTES.home} element={<div>HOME_ROUTE</div>} />
+          <Route path={ROUTES.academy} element={<AcademyHubView />} />
+          <Route path="/academy/:lessonId" element={<LessonIdProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
 
     // Flush Ark UI Tabs' initial Zag.js microtask state sync cleanly inside act.
     await act(async () => {});
@@ -29,28 +43,31 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     expect(motifs.length).toBe(ACADEMY_LESSONS.length);
 
     fireEvent.click(screen.getByRole('button', { name: /XY-Chain/ }));
-    expect(onSelectLesson).toHaveBeenCalledWith('xy-chain');
+    expect(screen.getByTestId('lesson-route')).toHaveTextContent('xy-chain');
   });
 
   it('renders variant-specific board overlays (Killer cages and Diagonal axes) in LessonDetailView', async () => {
-    const { rerender } = render(
-      <LessonDetailView
-        lessonId="killer-rule-of-45"
-        onBackToHub={vi.fn()}
-        onNavigateLesson={vi.fn()}
-      />,
+    const r1 = render(
+      <MemoryRouter initialEntries={[ROUTES.lesson('killer-rule-of-45')]}>
+        <Routes>
+          <Route path={ROUTES.academy} element={<div>ACADEMY_HUB</div>} />
+          <Route path="/academy/:lessonId" element={<LessonDetailView />} />
+        </Routes>
+      </MemoryRouter>,
     );
     await act(async () => {});
 
     expect(screen.getByText('杀手数独')).toBeInTheDocument();
     expect(screen.getByTestId('killer-cage-0')).toBeInTheDocument();
+    r1.unmount();
 
-    rerender(
-      <LessonDetailView
-        lessonId="diagonal-hidden-single"
-        onBackToHub={vi.fn()}
-        onNavigateLesson={vi.fn()}
-      />,
+    render(
+      <MemoryRouter initialEntries={[ROUTES.lesson('diagonal-hidden-single')]}>
+        <Routes>
+          <Route path={ROUTES.academy} element={<div>ACADEMY_HUB</div>} />
+          <Route path="/academy/:lessonId" element={<LessonDetailView />} />
+        </Routes>
+      </MemoryRouter>,
     );
     await act(async () => {});
 
@@ -59,15 +76,16 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
   });
 
   it('steps through lesson playback, evaluates practice drills, and supports prev/next navigation', async () => {
-    const onNavigateLesson = vi.fn();
     const pointingLesson = ACADEMY_LESSONS[3];
+    const claimingLesson = ACADEMY_LESSONS[4];
 
     render(
-      <LessonDetailView
-        lessonId={pointingLesson.id}
-        onBackToHub={vi.fn()}
-        onNavigateLesson={onNavigateLesson}
-      />,
+      <MemoryRouter initialEntries={[ROUTES.lesson(pointingLesson.id)]}>
+        <Routes>
+          <Route path={ROUTES.academy} element={<div>ACADEMY_HUB</div>} />
+          <Route path="/academy/:lessonId" element={<LessonDetailView />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText(pointingLesson.steps[0].explanation)).toBeInTheDocument();
@@ -87,7 +105,9 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     expect(useRecordsStore.getState().completedLessons).toContain(pointingLesson.id);
     expect(localStorage.getItem(RECORDS_STORE_KEY)).toContain(pointingLesson.id);
 
-    fireEvent.click(screen.getByRole('button', { name: ACADEMY_LESSONS[4].name }));
-    expect(onNavigateLesson).toHaveBeenCalledWith(ACADEMY_LESSONS[4].id);
+    // Clicking next lesson navigates directly to the next lesson route and resets to demo mode.
+    fireEvent.click(screen.getByRole('button', { name: claimingLesson.name }));
+    expect(await screen.findByRole('heading', { name: claimingLesson.name })).toBeInTheDocument();
+    expect(screen.getByText(claimingLesson.steps[0].explanation)).toBeInTheDocument();
   });
 });

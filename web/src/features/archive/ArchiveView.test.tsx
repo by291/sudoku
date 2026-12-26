@@ -2,10 +2,29 @@
  * Component tests for the Match Archive (`ArchiveView`) Bookmarks & History screen.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { parsePlaySearchParams, ROUTES } from '@/app/routes';
 import { usePreferencesStore, useRecordsStore } from '@/stores';
 import { ArchiveView } from './ArchiveView';
+
+function PlayTargetProbe() {
+  const location = useLocation();
+  return <div data-testid="play-target">{location.search}</div>;
+}
+
+function renderArchiveWithRouter(initialTab?: 'bookmarks' | 'history') {
+  return render(
+    <MemoryRouter initialEntries={[ROUTES.archive]}>
+      <Routes>
+        <Route path={ROUTES.home} element={<div>HOME_ROUTE</div>} />
+        <Route path={ROUTES.archive} element={<ArchiveView initialTab={initialTab} />} />
+        <Route path={ROUTES.play} element={<PlayTargetProbe />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
 
 describe('ArchiveView (bookmarks, inline notes, filters, and seed replay)', () => {
   beforeEach(() => {
@@ -14,7 +33,7 @@ describe('ArchiveView (bookmarks, inline notes, filters, and seed replay)', () =
     useRecordsStore.getState().reset();
   });
 
-  it('edits bookmark notes inline, launches bookmarked seeds, and removes bookmarks', async () => {
+  it('edits bookmark notes inline, removes bookmarks, and launches bookmarked seeds via Play route', async () => {
     const records = useRecordsStore.getState();
     records.recordCompletion('Classic', 'Hard', 225, {
       seed: 8888,
@@ -24,8 +43,7 @@ describe('ArchiveView (bookmarks, inline notes, filters, and seed replay)', () =
     });
     records.toggleBookmark({ variant: 'Classic', difficulty: 'Hard', seed: 8888 });
 
-    const onLaunchPlay = vi.fn();
-    render(<ArchiveView onBackHome={vi.fn()} onLaunchPlay={onLaunchPlay} />);
+    const r1 = renderArchiveWithRouter();
     await act(async () => {});
 
     expect(screen.getByRole('heading', { name: '对局档案' })).toBeInTheDocument();
@@ -41,16 +59,19 @@ describe('ArchiveView (bookmarks, inline notes, filters, and seed replay)', () =
     expect(screen.getByText('经典的剑鱼破局')).toBeInTheDocument();
     expect(useRecordsStore.getState().bookmarks[0]?.note).toBe('经典的剑鱼破局');
 
-    // Replay bookmarked seed.
+    // Replay bookmarked seed routes directly to `/play?...`.
     fireEvent.click(screen.getByRole('button', { name: /开始挑战/ }));
-    expect(onLaunchPlay).toHaveBeenCalledWith({
+    expect(parsePlaySearchParams(screen.getByTestId('play-target').textContent ?? '')).toEqual({
       variant: 'Classic',
       difficulty: 'Hard',
       seed: 8888,
       resumeSaved: false,
     });
+    r1.unmount();
 
-    // Remove bookmark and verify empty state renders.
+    // Re-open archive, remove bookmark, and verify empty state renders.
+    renderArchiveWithRouter();
+    await act(async () => {});
     fireEvent.click(screen.getByRole('button', { name: '取消收藏 #8888' }));
     expect(screen.getByText('还没有收藏的题目')).toBeInTheDocument();
   });
@@ -81,8 +102,7 @@ describe('ArchiveView (bookmarks, inline notes, filters, and seed replay)', () =
       dateStr: '2026-12-26',
     });
 
-    const onLaunchPlay = vi.fn();
-    render(<ArchiveView onBackHome={vi.fn()} onLaunchPlay={onLaunchPlay} initialTab="history" />);
+    renderArchiveWithRouter('history');
     await act(async () => {});
 
     expect(screen.getByText('#2026')).toBeInTheDocument();
@@ -102,7 +122,7 @@ describe('ArchiveView (bookmarks, inline notes, filters, and seed replay)', () =
     expect(useRecordsStore.getState().bookmarks[0]?.seed).toBe(9999);
 
     fireEvent.click(screen.getByRole('button', { name: /重玩/ }));
-    expect(onLaunchPlay).toHaveBeenCalledWith({
+    expect(parsePlaySearchParams(screen.getByTestId('play-target').textContent ?? '')).toEqual({
       variant: 'Classic',
       difficulty: 'Expert',
       seed: 9999,

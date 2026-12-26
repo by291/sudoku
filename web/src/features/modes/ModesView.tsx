@@ -9,20 +9,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { RadioGroup } from '@ark-ui/react/radio-group';
 import { ArrowRight, Hash, X } from 'lucide-react';
+import { ROUTES, useLaunchPlay, useSmoothNavigate } from '@/app/routes';
 import { formatClock } from '@/lib/format';
-import type { Difficulty, PlayLaunchIntent, VariantKind } from '@/lib/types';
+import type { Difficulty, VariantKind } from '@/lib/types';
 import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST, getVariantMeta } from '@/lib/variants';
 import { getStatBucket, useRecordsStore, useSessionStore } from '@/stores';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { VariantBoardPreview } from './components/VariantBoardPreview';
 import styles from './ModesView.module.css';
 
-interface ModesViewProps {
-  onBackHome: () => void;
-  onLaunchPlay: (intent: PlayLaunchIntent) => void;
-}
-
-export function ModesView({ onBackHome, onLaunchPlay }: ModesViewProps) {
+export function ModesView() {
+  const navigateSmooth = useSmoothNavigate();
+  const launchPlay = useLaunchPlay();
   const [selectedVariant, setSelectedVariant] = useState<VariantKind>('Classic');
   const [selectedDiff, setSelectedDiff] = useState<Difficulty>('Medium');
   const [seedEditing, setSeedEditing] = useState(false);
@@ -50,7 +48,7 @@ export function ModesView({ onBackHome, onLaunchPlay }: ModesViewProps) {
       : undefined;
 
   const handleStartSelected = () => {
-    onLaunchPlay({
+    launchPlay({
       variant: selectedVariant,
       difficulty: selectedDiff,
       ...(validSeed !== undefined ? { seed: validSeed } : {}),
@@ -63,7 +61,7 @@ export function ModesView({ onBackHome, onLaunchPlay }: ModesViewProps) {
       return;
     }
 
-    onLaunchPlay({
+    launchPlay({
       variant: selectedVariant,
       difficulty: savedForVariant.puzzle.difficulty,
       resumeSaved: true,
@@ -76,7 +74,7 @@ export function ModesView({ onBackHome, onLaunchPlay }: ModesViewProps) {
   };
 
   return (
-    <SubpageLayout title="新游戏" onBack={onBackHome} centered>
+    <SubpageLayout title="新游戏" onBack={() => navigateSmooth(ROUTES.home)} centered>
       <div className={styles.workspace}>
         <RadioGroup.Root
           className={styles.variantList}
