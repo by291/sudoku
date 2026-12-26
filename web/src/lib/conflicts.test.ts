@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Puzzle } from '@/lib/types';
-import { computeConflicts, getPeerCells } from './conflicts';
+import { computeCandidateMasks, computeConflicts, getPeerCells } from './conflicts';
 
 function emptyBoard(): number[] {
   return Array.from({ length: 81 }, () => 0);
@@ -107,5 +107,20 @@ describe('computeConflicts (all 5 variants)', () => {
     expect(conflicts.has(19)).toBe(true);
     expect(conflicts.has(30)).toBe(true);
     expect(conflicts.has(39)).toBe(true);
+  });
+
+  it('computes peer-derived candidate masks across variants and intersects overrides safely', () => {
+    const puzzle: Pick<Puzzle, 'variant' | 'regions' | 'cages'> = {
+      variant: 'AntiKnight',
+      regions: null,
+      cages: [],
+    };
+    const board = emptyBoard();
+    board[40] = 7;
+
+    // Cell 21 is a knight move away from center cell 40, so digit 7 must be excluded.
+    const masks = computeCandidateMasks(puzzle, board, { 21: [1, 7, 9] });
+    expect(masks[40]).toBe(0);
+    expect(masks[21]).toBe((1 << 0) | (1 << 8));
   });
 });

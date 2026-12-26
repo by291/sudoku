@@ -15,10 +15,10 @@ function fakePuzzle(variant: VariantKind, difficulty: Difficulty, seed: number):
     report: {
       tier: difficulty,
       score: 10,
-      max_logic_tier: 1,
-      requires_search: false,
+      maxLogicTier: 1,
+      requiresSearch: false,
       backtracks: 0,
-      search_nodes: 0,
+      searchNodes: 0,
     },
   };
 }
@@ -38,9 +38,6 @@ class MockChannel implements EngineChannel {
         this.calls.push({ variant, difficulty, seed, resolve });
       }),
     hint: async () => {
-      throw new Error('unused');
-    },
-    solve: async () => {
       throw new Error('unused');
     },
   };

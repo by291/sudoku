@@ -9,7 +9,7 @@
  */
 
 import * as Comlink from 'comlink';
-import type { Difficulty, Hint, Puzzle, SolveResult, VariantKind } from '@/lib/types';
+import type { Difficulty, Hint, Puzzle, VariantKind } from '@/lib/types';
 import type { EngineWorkerApi } from './engine.worker';
 
 export interface EngineChannel {
@@ -26,6 +26,7 @@ function randomSafeSeed(): number {
     const low = buf[1];
     return high * 0x1_0000_0000 + low + 1;
   }
+
   return Math.floor(Math.random() * 1e14) + 1;
 }
 
@@ -43,7 +44,6 @@ function createDefaultChannel(): EngineChannel {
     api: {
       generate: (variant, difficulty, seed) => api.generate(variant, difficulty, seed),
       hint: (puzzle, currentBoard) => api.hint(puzzle, currentBoard),
-      solve: (variant, board, regions, cages) => api.solve(variant, board, regions, cages),
     },
     terminate: () => {
       api[Comlink.releaseProxy]();
@@ -70,12 +70,14 @@ export class EngineClient {
     if (!this.channel) {
       this.channel = this.createChannel();
     }
+
     return this.channel;
   }
 
   /** Terminates the active Worker channel and rejects all in-flight calls with `reason`. */
   private resetChannel(reason: Error): void {
     this.generationToken++;
+
     if (this.channel) {
       this.channel.terminate();
       this.channel = null;
@@ -144,6 +146,7 @@ export class EngineClient {
       if (this.activeGeneration) {
         this.resetChannel(new Error('Generation cancelled by cached puzzle switch'));
       }
+
       return cached;
     }
 
@@ -161,17 +164,9 @@ export class EngineClient {
     }
   }
 
-  /** Requests a stateless two-stage hint from the Rust logical solver. */
+  /** Requests a stateless logical hint from the Rust solver. */
   async getHint(puzzle: Puzzle, currentBoard: number[]): Promise<Hint> {
     return this.trackCall((api) => api.hint(puzzle, currentBoard));
-  }
-
-  /** Solves a board and checks uniqueness (`solutionCount` in `{0, 1, 2}`). */
-  async solvePuzzle(
-    puzzle: Pick<Puzzle, 'variant' | 'regions' | 'cages'>,
-    board: number[],
-  ): Promise<SolveResult> {
-    return this.trackCall((api) => api.solve(puzzle.variant, board, puzzle.regions, puzzle.cages));
   }
 
   /** Pre-computes one upcoming puzzle during Worker idle time (capped at 8 cached slots). */
@@ -191,12 +186,14 @@ export class EngineClient {
     this.trackCall((api) => api.generate(variant, difficulty, seed))
       .then((puzzle) => {
         this.prefetchInFlight.delete(key);
+
         if (this.prefetchCache.size >= 8) {
           const oldest = this.prefetchCache.keys().next().value;
           if (oldest) {
             this.prefetchCache.delete(oldest);
           }
         }
+
         this.prefetchCache.set(key, puzzle);
       })
       .catch(() => {

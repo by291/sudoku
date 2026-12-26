@@ -1,8 +1,9 @@
 /**
- * Zero-latency synchronous rule conflict detector (< 0.1ms) covering all five variants.
+ * Zero-latency synchronous rule conflict detector and candidate calculator (< 0.1ms)
+ * covering all five Sudoku variants.
  *
  * Mirrors the exact exclusion semantics of Rust `sudoku_core::model::ConstraintSet` so
- * keystroke conflict feedback never waits on a Web Worker round-trip:
+ * keystroke conflict feedback and candidate generation never wait on a Web Worker round-trip:
  * - Row, column, and standard 3×3 box (or Jigsaw irregular region) duplicates;
  * - Main and anti-diagonal duplicates for Diagonal Sudoku;
  * - Chess knight-move duplicates for Anti-Knight Sudoku;
@@ -10,6 +11,10 @@
  */
 
 import type { Puzzle } from '@/lib/types';
+
+type PuzzleGeometry = Pick<Puzzle, 'variant' | 'regions' | 'cages'>;
+
+const ALL_DIGITS_MASK = 0b1_1111_1111;
 
 const KNIGHT_OFFSETS: ReadonlyArray<readonly [number, number]> = [
   [-2, -1],
@@ -40,10 +45,7 @@ export function getKnightPeers(cell: number): number[] {
 }
 
 /** Returns all direct exclusion peers of `cell` under the active variant rules (excluding self). */
-export function getPeerCells(
-  puzzle: Pick<Puzzle, 'variant' | 'regions' | 'cages'>,
-  cell: number,
-): number[] {
+export function getPeerCells(puzzle: PuzzleGeometry, cell: number): number[] {
   const peers = new Set<number>();
   const r = Math.floor(cell / 9);
   const c = cell % 9;
@@ -109,11 +111,50 @@ export function getPeerCells(
   return Array.from(peers);
 }
 
+/**
+ * Computes peer-derived 9-bit candidate masks for every empty cell under the active variant rules.
+ *
+ * Optional `overrides` restrict specific cells to a subset of digits (intersected with peer-legal
+ * candidates so overrides can never inject an illegal digit into Academy demonstrations).
+ */
+export function computeCandidateMasks(
+  puzzle: PuzzleGeometry,
+  board: readonly number[],
+  overrides?: Readonly<Record<number, readonly number[]>>,
+): number[] {
+  const masks = Array.from({ length: 81 }, () => 0);
+
+  for (let cell = 0; cell < 81; cell++) {
+    if ((board[cell] ?? 0) !== 0) {
+      continue;
+    }
+
+    let blocked = 0;
+    for (const peer of getPeerCells(puzzle, cell)) {
+      const peerVal = board[peer] ?? 0;
+      if (peerVal !== 0) {
+        blocked |= 1 << (peerVal - 1);
+      }
+    }
+
+    let mask = ALL_DIGITS_MASK & ~blocked;
+
+    if (overrides && overrides[cell]) {
+      let overrideMask = 0;
+      for (const digit of overrides[cell]) {
+        overrideMask |= 1 << (digit - 1);
+      }
+      mask &= overrideMask;
+    }
+
+    masks[cell] = mask;
+  }
+
+  return masks;
+}
+
 /** Computes the set of all cells currently violating any active variant rule. */
-export function computeConflicts(
-  puzzle: Pick<Puzzle, 'variant' | 'regions' | 'cages'>,
-  board: number[],
-): Set<number> {
+export function computeConflicts(puzzle: PuzzleGeometry, board: readonly number[]): Set<number> {
   const conflicts = new Set<number>();
 
   // 1. Pairwise peer duplicate detection across all active variant constraints.
