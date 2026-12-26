@@ -76,7 +76,7 @@ export function ModesView({ theme, onToggleTheme, onBackHome, onLaunchPlay }: Mo
 
   return (
     <div className="subpage-shell">
-      <header className="subpage-header">
+      <header className={`subpage-header ${styles.modesContainer}`}>
         <div className="subpage-header-left">
           <button type="button" className="icon-btn" onClick={onBackHome}>
             <ArrowLeft size={15} />
@@ -88,7 +88,7 @@ export function ModesView({ theme, onToggleTheme, onBackHome, onLaunchPlay }: Mo
         <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
       </header>
 
-      <main className="subpage-main subpage-main--centered">
+      <main className={`subpage-main subpage-main--centered ${styles.modesContainer}`}>
         <div className={styles.workspace}>
           <nav className={styles.variantList} aria-label="玩法选择">
             {VARIANT_LIST.map((v) => {

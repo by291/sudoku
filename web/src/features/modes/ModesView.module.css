@@ -2,23 +2,27 @@
  * Scoped CSS Module for the dedicated Mode & Variant Selection page (`ModesView`).
  */
 
+.modesContainer {
+  max-width: 1220px;
+}
+
 .workspace {
   display: grid;
-  grid-template-columns: 196px minmax(0, 326px) 1fr;
-  gap: clamp(24px, 3.6vw, 44px);
+  grid-template-columns: 224px minmax(340px, 416px) minmax(320px, 1fr);
+  gap: clamp(32px, 4.4vw, 60px);
   align-items: center;
 }
 
 .variantList {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .modeNavItem {
   width: 100%;
-  padding: 13px 15px;
-  border-radius: 12px;
+  padding: 15px 18px;
+  border-radius: 14px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-secondary);
@@ -26,8 +30,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 15px;
+  gap: 10px;
+  font-size: 16px;
   font-weight: 600;
   white-space: nowrap;
   transition:
@@ -65,54 +69,54 @@
 
 .previewStage :global(.variant-board-preview) {
   width: 100%;
-  max-width: 318px;
+  max-width: 408px;
   height: auto;
   display: block;
-  border-radius: 8px;
+  border-radius: 12px;
   box-shadow: var(--shadow-board);
 }
 
 .configCol {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 28px;
   min-width: 0;
 }
 
 .configHead {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .variantHeading {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 28px;
+  font-size: 34px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.18;
 }
 
 .variantRule {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink-secondary);
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 .diffGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .diffItem {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  padding: 14px 16px;
-  border-radius: 12px;
+  gap: 6px;
+  padding: 18px 20px;
+  border-radius: 14px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   color: var(--ink-primary);
@@ -134,25 +138,27 @@
 }
 
 .diffLabel {
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .diffMeta {
   font-family: var(--font-mono);
-  font-size: 12px;
-  opacity: 0.72;
+  font-size: 13px;
+  opacity: 0.75;
 }
 
 .launchBlock {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .startBtn {
   width: 100%;
-  padding: 13px 20px;
+  padding: 16px 24px;
+  border-radius: 13px;
+  font-size: 15.5px;
 }
 
 .startLabel {
@@ -167,14 +173,14 @@
 
 .startSeedTag {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   opacity: 0.82;
 }
 
 /* Fixed-height footer slot prevents vertical layout shift when toggling inline seed entry */
 .footerSlot {
-  min-height: 36px;
+  min-height: 42px;
   display: flex;
   align-items: center;
 }
@@ -191,7 +197,7 @@
 
 .footerStat {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-muted);
 }
 
@@ -199,7 +205,7 @@
   border: none;
   background: transparent;
   padding: 0;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--accent-primary);
 }
@@ -210,12 +216,12 @@
 
 .seedBar {
   width: 100%;
-  height: 36px;
+  height: 42px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 6px 0 11px;
-  border-radius: 10px;
+  gap: 8px;
+  padding: 0 8px 0 13px;
+  border-radius: 12px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-board);
   transition:
@@ -241,20 +247,20 @@
   background: transparent;
   color: var(--ink-primary);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1;
 }
 
 .seedInput::placeholder {
   font-family: var(--font-sans);
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-muted);
 }
 
 .seedClearBtn {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
   border: none;
   background: transparent;
   color: var(--ink-muted);
@@ -272,10 +278,14 @@
   color: var(--ink-primary);
 }
 
-@media (max-width: 920px) {
+@media (max-width: 1024px) {
   .workspace {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 28px;
+  }
+
+  .previewStage :global(.variant-board-preview) {
+    max-width: 340px;
   }
 
   .variantList {
