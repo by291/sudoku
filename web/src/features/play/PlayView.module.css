@@ -20,9 +20,9 @@
   color: #ffffff;
 }
 
-/* Lightweight anchored confirmation bubble beneath the header New Game button */
+/* Lightweight anchored header popovers (rules guide & new game confirmation) */
 
-@keyframes confirmPopoverEnter {
+@keyframes headerPopoverEnter {
   from {
     opacity: 0;
     transform: translateY(-4px) scale(0.97);
@@ -33,8 +33,59 @@
   }
 }
 
-.confirmPopoverPositioner {
+.headerPopoverPositioner {
   z-index: 45;
+}
+
+.headerPopoverArrow {
+  --arrow-size: 9px;
+  --arrow-background: var(--bg-surface);
+}
+
+.headerPopoverArrowTip {
+  border-top: 1px solid var(--border-subtle);
+  border-left: 1px solid var(--border-subtle);
+}
+
+.rulesPopover {
+  width: min(320px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-board);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  outline: none;
+  animation: headerPopoverEnter 0.14s ease-out;
+}
+
+.rulesPopoverHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.rulesPopoverCopy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rulesPopoverTitle {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.rulesPopoverDesc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
 }
 
 .confirmPopover {
@@ -48,17 +99,7 @@
   flex-direction: column;
   gap: 10px;
   outline: none;
-  animation: confirmPopoverEnter 0.14s ease-out;
-}
-
-.confirmPopoverArrow {
-  --arrow-size: 9px;
-  --arrow-background: var(--bg-surface);
-}
-
-.confirmPopoverArrowTip {
-  border-top: 1px solid var(--border-subtle);
-  border-left: 1px solid var(--border-subtle);
+  animation: headerPopoverEnter 0.14s ease-out;
 }
 
 .confirmPopoverText {
@@ -474,18 +515,22 @@
   gap: 8px;
 }
 
+.artworkMini {
+  flex-shrink: 0;
+}
+
 .artworkMini :global(.variant-artwork) {
-  width: 48px;
-  height: 48px;
+  width: 38px;
+  height: 38px;
 }
 
 .rulesShortcuts {
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
+  padding: 9px 11px;
+  border-radius: 10px;
   background: var(--bg-surface-alt);
-  font-size: 12.5px;
+  font-size: 11.5px;
   color: var(--ink-secondary);
-  line-height: 1.65;
+  line-height: 1.6;
 }
 
 .winStats {

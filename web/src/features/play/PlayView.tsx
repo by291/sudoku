@@ -106,6 +106,7 @@ export function PlayView({
     clearPrefetchTimer();
     const seq = ++reqSeqRef.current;
     hintSeqRef.current++;
+    setRulesOpen(false);
     setConfirmNewGameOpen(false);
     setLoading(true);
     setHintLoading(false);
@@ -142,6 +143,7 @@ export function PlayView({
     opts?: { forceNew?: boolean; seed?: number; isDaily?: boolean },
   ) => {
     clearPrefetchTimer();
+    setRulesOpen(false);
     setConfirmNewGameOpen(false);
     setVariant(targetVariant);
     setDifficulty(targetDifficulty);
@@ -408,15 +410,52 @@ export function PlayView({
             {state.isDaily && <span className={styles.dailyBadge}>今日挑战</span>}
           </div>
 
-          <button
-            type="button"
-            className={`round-icon-btn ${styles.compactRound}`}
-            aria-label="查看规则说明"
-            title="查看规则与快捷键"
-            onClick={() => setRulesOpen(true)}
+          <Popover.Root
+            open={isActive && rulesOpen}
+            lazyMount
+            unmountOnExit
+            positioning={{ placement: 'bottom-start', gutter: 10 }}
+            onOpenChange={(details) => setRulesOpen(details.open)}
           >
-            <HelpCircle size={15} />
-          </button>
+            <Popover.Trigger asChild>
+              <button
+                type="button"
+                className={`round-icon-btn ${styles.compactRound}`}
+                aria-label="查看规则说明"
+                title="查看规则与快捷键"
+              >
+                <HelpCircle size={15} />
+              </button>
+            </Popover.Trigger>
+
+            <Portal>
+              <Popover.Positioner className={styles.headerPopoverPositioner}>
+                <Popover.Content className={styles.rulesPopover} aria-label="玩法规则">
+                  <Popover.Arrow className={styles.headerPopoverArrow}>
+                    <Popover.ArrowTip className={styles.headerPopoverArrowTip} />
+                  </Popover.Arrow>
+
+                  <div className={styles.rulesPopoverHead}>
+                    <div className={styles.artworkMini}>
+                      <VariantArtwork variant={activeVariantMeta.kind} />
+                    </div>
+                    <div className={styles.rulesPopoverCopy}>
+                      <Popover.Title className={styles.rulesPopoverTitle}>
+                        {activeVariantMeta.name}
+                      </Popover.Title>
+                      <Popover.Description className={styles.rulesPopoverDesc}>
+                        {activeVariantMeta.fullRule}
+                      </Popover.Description>
+                    </div>
+                  </div>
+
+                  <div className={styles.rulesShortcuts}>
+                    方向键 / WASD 移动 · 1–9 填数 · N 笔记 · Backspace 擦除 · ⌘/Ctrl+Z 撤销 · H 提示
+                  </div>
+                </Popover.Content>
+              </Popover.Positioner>
+            </Portal>
+          </Popover.Root>
 
           {currentSeed !== null && (
             <button
@@ -489,10 +528,10 @@ export function PlayView({
             </Popover.Trigger>
 
             <Portal>
-              <Popover.Positioner className={styles.confirmPopoverPositioner}>
+              <Popover.Positioner className={styles.headerPopoverPositioner}>
                 <Popover.Content className={styles.confirmPopover} aria-label="确认新开一局">
-                  <Popover.Arrow className={styles.confirmPopoverArrow}>
-                    <Popover.ArrowTip className={styles.confirmPopoverArrowTip} />
+                  <Popover.Arrow className={styles.headerPopoverArrow}>
+                    <Popover.ArrowTip className={styles.headerPopoverArrowTip} />
                   </Popover.Arrow>
 
                   <Popover.Description className={styles.confirmPopoverText}>
@@ -639,23 +678,6 @@ export function PlayView({
           <div className={`${styles.errorBanner} ${styles.bannerWidth}`}>{errorMsg}</div>
         )}
       </main>
-
-      <ModalDialog
-        open={isActive && rulesOpen}
-        onOpenChange={setRulesOpen}
-        title={activeVariantMeta.name}
-        subtitle={activeVariantMeta.fullRule}
-        ariaLabel="玩法规则"
-        leadingVisual={
-          <div className={styles.artworkMini}>
-            <VariantArtwork variant={activeVariantMeta.kind} />
-          </div>
-        }
-      >
-        <div className={styles.rulesShortcuts}>
-          方向键 / WASD 移动 · 1–9 填数 · N 笔记 · Backspace 擦除 · ⌘/Ctrl+Z 撤销 · H 提示
-        </div>
-      </ModalDialog>
 
       <ModalDialog
         open={isActive && state.status === 'won' && Boolean(state.puzzle)}

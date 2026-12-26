@@ -162,9 +162,16 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
 
     expect(screen.queryByText(/唯一余数法/)).not.toBeInTheDocument();
 
-    // Direct icon-only top-bar actions after Pause: seed copy chip, toggleable candidates, and new game.
+    // Direct icon-only top-bar actions after Pause: seed copy chip, toggleable candidates, rules popover, and new game.
     expect(screen.getByRole('button', { name: '复制种子码' })).toHaveTextContent('#303');
     expect(screen.getByRole('button', { name: '新开一局' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '查看规则说明' }));
+    expect(await screen.findByText(/方向键 \/ WASD 移动/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '查看规则说明' }));
+    await waitFor(() => {
+      expect(screen.queryByText(/方向键 \/ WASD 移动/)).not.toBeInTheDocument();
+    });
 
     // Candidate toggle fills empty cells on first click and clears them back off on second click.
     const fillBtn = screen.getByRole('button', { name: '填入候选数' });
