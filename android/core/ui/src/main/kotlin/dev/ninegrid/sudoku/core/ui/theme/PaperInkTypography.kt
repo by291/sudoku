@@ -100,3 +100,12 @@ val MonoTabularStyle =
         fontSize = 13.sp,
         fontFeatureSettings = "tnum"
     )
+
+/**
+ * Applies tabular monospace glyphs to any existing [TextStyle] without overriding its font size
+ * or line height (avoiding accidental shrinkage from `style.merge(MonoTabularStyle)`).
+ */
+fun TextStyle.tabularMono(): TextStyle = copy(
+    fontFamily = FontFamily.Monospace,
+    fontFeatureSettings = "tnum"
+)

@@ -24,9 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +48,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,6 +64,7 @@ import dev.ninegrid.sudoku.core.model.VariantKind
 import dev.ninegrid.sudoku.core.model.VariantMetaCatalog
 import dev.ninegrid.sudoku.core.ui.components.SeedShareHelper
 import dev.ninegrid.sudoku.core.ui.components.VariantArtwork
+import dev.ninegrid.sudoku.core.ui.icons.NineGridIcons
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 import dev.ninegrid.sudoku.core.ui.theme.MonoTabularStyle
 
@@ -296,7 +296,7 @@ fun LaunchConfigBottomSheet(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Tag,
+                                    painter = painterResource(NineGridIcons.Tag),
                                     contentDescription = null,
                                     tint = colors.inkMuted,
                                     modifier = Modifier.size(16.dp)
@@ -336,7 +336,7 @@ fun LaunchConfigBottomSheet(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Tag,
+                                painter = painterResource(NineGridIcons.Tag),
                                 contentDescription = null,
                                 tint = if (seedError != null) colors.accentCrimson else colors.accentPrimary,
                                 modifier = Modifier.size(16.dp)
@@ -392,7 +392,7 @@ fun LaunchConfigBottomSheet(
                                 modifier = Modifier.size(36.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.ContentPaste,
+                                    painter = painterResource(NineGridIcons.ContentPaste),
                                     contentDescription = "粘贴剪贴板种子",
                                     tint = colors.accentPrimary,
                                     modifier = Modifier.size(18.dp)

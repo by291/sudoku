@@ -14,9 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
@@ -35,6 +32,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,6 +43,7 @@ import dev.ninegrid.sudoku.core.model.VariantMetaCatalog
 import dev.ninegrid.sudoku.core.ui.components.BadgeTone
 import dev.ninegrid.sudoku.core.ui.components.NineGridBadge
 import dev.ninegrid.sudoku.core.ui.components.VariantArtwork
+import dev.ninegrid.sudoku.core.ui.icons.NineGridIcons
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 import dev.ninegrid.sudoku.core.ui.theme.MonoTabularStyle
 
@@ -143,7 +143,7 @@ fun GameInfoBottomSheet(
                     onClick = onCopySeed,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(painterResource(NineGridIcons.ContentCopy), contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.size(6.dp))
                     Text("复制种子")
                 }
@@ -218,7 +218,7 @@ fun VictoryBottomSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Icon(
-                imageVector = Icons.Rounded.EmojiEvents,
+                painter = painterResource(NineGridIcons.Trophy),
                 contentDescription = null,
                 tint = colors.accentGold,
                 modifier = Modifier.size(44.dp)
@@ -260,7 +260,7 @@ fun VictoryBottomSheet(
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(
-                        imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarBorder,
+                        painter = if (isBookmarked) rememberVectorPainter(Icons.Rounded.Star) else painterResource(NineGridIcons.StarOutline),
                         contentDescription = null,
                         tint = if (isBookmarked) colors.accentGold else colors.inkSecondary,
                         modifier = Modifier.size(16.dp)
@@ -273,7 +273,7 @@ fun VictoryBottomSheet(
                     onClick = onCopySeed,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Icon(painterResource(NineGridIcons.ContentCopy), contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.size(4.dp))
                     Text("复制")
                 }

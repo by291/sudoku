@@ -16,8 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -28,9 +26,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import dev.ninegrid.sudoku.core.model.HintFormatter
 import dev.ninegrid.sudoku.core.model.HintKind
+import dev.ninegrid.sudoku.core.ui.icons.NineGridIcons
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 
 /**
@@ -87,11 +88,11 @@ fun HintBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
-                imageVector =
+                painter =
                     when {
-                        isMistake -> Icons.Rounded.ErrorOutline
-                        hint is HintKind.AlreadySolved -> Icons.Rounded.CheckCircle
-                        else -> Icons.Rounded.Lightbulb
+                        isMistake -> painterResource(NineGridIcons.ErrorOutline)
+                        hint is HintKind.AlreadySolved -> rememberVectorPainter(Icons.Rounded.CheckCircle)
+                        else -> painterResource(NineGridIcons.Lightbulb)
                     },
                 contentDescription = null,
                 tint = accent,

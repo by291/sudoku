@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
@@ -28,6 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import dev.ninegrid.sudoku.core.model.Difficulty
 import dev.ninegrid.sudoku.core.model.VariantKind
 import dev.ninegrid.sudoku.core.model.VariantMetaCatalog
+import dev.ninegrid.sudoku.core.ui.icons.NineGridIcons
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 
 /**
@@ -146,7 +147,7 @@ fun PlayTopBar(
             clockContent()
             Spacer(modifier = Modifier.width(4.dp))
             Icon(
-                imageVector = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                painter = if (paused) rememberVectorPainter(Icons.Rounded.PlayArrow) else painterResource(NineGridIcons.Pause),
                 contentDescription = if (paused) "已暂停" else "计时中",
                 tint = colors.inkSecondary,
                 modifier = Modifier.size(16.dp)
@@ -155,7 +156,7 @@ fun PlayTopBar(
 
         IconButton(onClick = onToggleBookmark, enabled = canInteract) {
             Icon(
-                imageVector = if (isBookmarked) Icons.Rounded.Star else Icons.Outlined.StarBorder,
+                painter = if (isBookmarked) rememberVectorPainter(Icons.Rounded.Star) else painterResource(NineGridIcons.StarOutline),
                 contentDescription = if (isBookmarked) "取消收藏" else "收藏此题",
                 tint = if (isBookmarked) colors.accentGold else colors.inkSecondary
             )

@@ -17,12 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Backspace
-import androidx.compose.material.icons.automirrored.rounded.Redo
-import androidx.compose.material.icons.automirrored.rounded.Undo
-import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -34,7 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -44,6 +41,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.ninegrid.sudoku.core.ui.icons.NineGridIcons
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 
 /**
@@ -71,7 +69,7 @@ fun PlayActionRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         ActionChipButton(
-            icon = Icons.AutoMirrored.Rounded.Undo,
+            painter = painterResource(NineGridIcons.Undo),
             label = "撤销",
             enabled = enabled && canUndo,
             active = false,
@@ -79,7 +77,7 @@ fun PlayActionRow(
             modifier = Modifier.weight(1f)
         )
         ActionChipButton(
-            icon = Icons.AutoMirrored.Rounded.Redo,
+            painter = painterResource(NineGridIcons.Redo),
             label = "重做",
             enabled = enabled && canRedo,
             active = false,
@@ -87,7 +85,7 @@ fun PlayActionRow(
             modifier = Modifier.weight(1f)
         )
         ActionChipButton(
-            icon = Icons.AutoMirrored.Rounded.Backspace,
+            painter = painterResource(NineGridIcons.Backspace),
             label = "擦除",
             enabled = enabled,
             active = false,
@@ -95,7 +93,7 @@ fun PlayActionRow(
             modifier = Modifier.weight(1f)
         )
         ActionChipButton(
-            icon = Icons.Rounded.Edit,
+            painter = rememberVectorPainter(Icons.Rounded.Edit),
             label = "笔记",
             enabled = enabled,
             active = notesMode,
@@ -104,7 +102,7 @@ fun PlayActionRow(
             modifier = Modifier.weight(1f)
         )
         ActionChipButton(
-            icon = Icons.Rounded.AutoFixHigh,
+            painter = painterResource(NineGridIcons.AutoFix),
             label = "候选",
             enabled = enabled,
             active = false,
@@ -112,7 +110,7 @@ fun PlayActionRow(
             modifier = Modifier.weight(1f)
         )
         ActionChipButton(
-            icon = Icons.Rounded.Lightbulb,
+            painter = painterResource(NineGridIcons.Lightbulb),
             label = "提示",
             enabled = enabled,
             active = hasActiveHint,
@@ -131,7 +129,7 @@ fun PlayActionRow(
 
 @Composable
 private fun ActionChipButton(
-    icon: ImageVector,
+    painter: Painter,
     label: String,
     enabled: Boolean,
     active: Boolean,
@@ -175,7 +173,7 @@ private fun ActionChipButton(
             )
         } else {
             Icon(
-                imageVector = icon,
+                painter = painter,
                 contentDescription = null,
                 tint = fg,
                 modifier = Modifier.size(18.dp)

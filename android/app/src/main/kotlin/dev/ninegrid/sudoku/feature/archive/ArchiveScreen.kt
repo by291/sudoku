@@ -24,14 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.DropdownMenu
@@ -61,7 +56,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,6 +77,7 @@ import dev.ninegrid.sudoku.core.ui.components.BadgeTone
 import dev.ninegrid.sudoku.core.ui.components.NineGridBadge
 import dev.ninegrid.sudoku.core.ui.components.SeedShareHelper
 import dev.ninegrid.sudoku.core.ui.components.VariantArtwork
+import dev.ninegrid.sudoku.core.ui.icons.NineGridIcons
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 import dev.ninegrid.sudoku.core.ui.theme.MonoTabularStyle
 import dev.ninegrid.sudoku.feature.archive.components.BookmarkNoteBottomSheet
@@ -389,7 +388,7 @@ private fun BookmarksTabContent(
                             modifier = Modifier.size(34.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.DeleteOutline,
+                                painter = painterResource(NineGridIcons.DeleteOutline),
                                 contentDescription = "取消收藏",
                                 tint = colors.inkMuted,
                                 modifier = Modifier.size(19.dp)
@@ -397,7 +396,7 @@ private fun BookmarksTabContent(
                         }
 
                         ArchiveActionPill(
-                            icon = Icons.Rounded.PlayArrow,
+                            painter = rememberVectorPainter(Icons.Rounded.PlayArrow),
                             label = "挑战",
                             onClick = { onPlaySeed(item) }
                         )
@@ -641,7 +640,7 @@ private fun HistoryTabContent(
                                 modifier = Modifier.size(34.dp)
                             ) {
                                 Icon(
-                                    imageVector = if (starred) Icons.Rounded.Star else Icons.Outlined.StarBorder,
+                                    painter = if (starred) rememberVectorPainter(Icons.Rounded.Star) else painterResource(NineGridIcons.StarOutline),
                                     contentDescription = if (starred) "取消收藏" else "收藏此题",
                                     tint = if (starred) colors.accentGold else colors.inkSecondary,
                                     modifier = Modifier.size(20.dp)
@@ -649,7 +648,7 @@ private fun HistoryTabContent(
                             }
 
                             ArchiveActionPill(
-                                icon = Icons.Rounded.Replay,
+                                painter = painterResource(NineGridIcons.Replay),
                                 label = "重玩",
                                 onClick = { onReplay(match) }
                             )
@@ -726,7 +725,7 @@ private fun ArchiveSeedCopyPill(
             color = colors.inkMuted
         )
         Icon(
-            imageVector = Icons.Rounded.ContentCopy,
+            painter = painterResource(NineGridIcons.ContentCopy),
             contentDescription = "复制种子",
             tint = colors.inkMuted,
             modifier = Modifier.size(13.dp)
@@ -737,7 +736,7 @@ private fun ArchiveSeedCopyPill(
 /** Shared compact paper action pill (`挑战` / `重玩`) used in the bottom-right footer of all Archive cards. */
 @Composable
 private fun ArchiveActionPill(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    painter: Painter,
     label: String,
     onClick: () -> Unit
 ) {
@@ -756,7 +755,7 @@ private fun ArchiveActionPill(
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Icon(
-            imageVector = icon,
+            painter = painter,
             contentDescription = null,
             tint = colors.inkPrimary,
             modifier = Modifier.size(14.dp)
@@ -791,7 +790,7 @@ private fun EmptyArchiveCard(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(
-            imageVector = Icons.Rounded.History,
+            painter = painterResource(NineGridIcons.History),
             contentDescription = null,
             tint = colors.inkMuted,
             modifier = Modifier.size(30.dp)
