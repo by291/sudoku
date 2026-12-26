@@ -111,4 +111,49 @@ describe('theme DOM synchronization and View Transition controller', () => {
     expect(document.documentElement.dataset.themeTransition).toBeUndefined();
     expect(document.documentElement.dataset.themeSwitching).toBeUndefined();
   });
+
+  it('keeps store and DOM data-theme synchronized when startViewTransition invokes callbacks asynchronously on rapid double-click', async () => {
+    const queuedCallbacks: Array<() => void> = [];
+    const finishResolvers: Array<() => void> = [];
+
+    document.documentElement.animate = vi.fn(() => ({ cancel: vi.fn() }) as unknown as Animation);
+    document.startViewTransition = vi.fn((cb?: () => void) => {
+      if (cb) {
+        queuedCallbacks.push(cb);
+      }
+
+      let resolveFinished!: () => void;
+      const finished = new Promise<void>((resolve) => {
+        resolveFinished = resolve;
+      });
+      finishResolvers.push(resolveFinished);
+
+      return {
+        ready: Promise.resolve(),
+        finished,
+        updateCallbackDone: Promise.resolve(),
+        skipTransition: vi.fn(),
+        types: new Set<string>(),
+      } as unknown as ViewTransition;
+    });
+
+    const btn = document.createElement('button');
+
+    // Rapidly double-click BEFORE the browser executes the first async update callback.
+    toggleThemeWithTransition(btn);
+    toggleThemeWithTransition(btn);
+
+    expect(queuedCallbacks).toHaveLength(2);
+    queuedCallbacks[0]();
+    queuedCallbacks[1]();
+
+    expect(usePreferencesStore.getState().theme).toBe('light');
+    expect(document.documentElement.dataset.theme).toBe('light');
+
+    finishResolvers[0]();
+    finishResolvers[1]();
+    await Promise.resolve();
+    expect(document.documentElement.dataset.themeTransition).toBeUndefined();
+    expect(document.documentElement.dataset.themeSwitching).toBeUndefined();
+  });
 });

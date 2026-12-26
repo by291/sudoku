@@ -10,9 +10,10 @@ import { flushSync } from 'react-dom';
 import type { ThemeMode } from '@/lib/types';
 import { usePreferencesStore } from '@/stores';
 
-// Tracks the currently active View Transition so an aborted earlier transition's `finally`
-// cannot clear attributes owned by a newer toggle, and store subscribers skip duplicate work.
+// Track active View Transition and queued target theme so rapid double-clicks before an
+// asynchronous `startViewTransition` callback runs never desynchronize store and DOM state.
 let activeTransition: ViewTransition | null = null;
+let pendingTheme: ThemeMode | null = null;
 let pendingFrameId: number | null = null;
 let isApplyingViaTransition = false;
 
@@ -65,17 +66,24 @@ export function initThemeSync(): () => void {
  */
 export function toggleThemeWithTransition(originEl: HTMLElement | null): void {
   const store = usePreferencesStore.getState();
-  const nextTheme: ThemeMode = store.theme === 'light' ? 'dark' : 'light';
+  const baseTheme: ThemeMode = pendingTheme ?? store.theme;
+  const nextTheme: ThemeMode = baseTheme === 'light' ? 'dark' : 'light';
   const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const startViewTransition = document.startViewTransition?.bind(document);
 
   if (!startViewTransition || prefersReducedMotion) {
+    pendingTheme = null;
     isApplyingViaTransition = true;
-    store.toggleTheme();
-    isApplyingViaTransition = false;
+    try {
+      store.setTheme(nextTheme);
+    } finally {
+      isApplyingViaTransition = false;
+    }
     applyThemeInstant(nextTheme);
     return;
   }
+
+  pendingTheme = nextTheme;
 
   const rect = originEl?.getBoundingClientRect();
   const originX = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
@@ -94,10 +102,13 @@ export function toggleThemeWithTransition(originEl: HTMLElement | null): void {
 
   const transition = startViewTransition(() => {
     isApplyingViaTransition = true;
-    flushSync(() => {
-      store.toggleTheme();
-    });
-    isApplyingViaTransition = false;
+    try {
+      flushSync(() => {
+        store.setTheme(nextTheme);
+      });
+    } finally {
+      isApplyingViaTransition = false;
+    }
     root.dataset.theme = nextTheme;
   });
 
@@ -142,6 +153,7 @@ export function toggleThemeWithTransition(originEl: HTMLElement | null): void {
 
     if (activeTransition === transition) {
       activeTransition = null;
+      pendingTheme = null;
       delete root.dataset.themeSwitching;
       delete root.dataset.themeTransition;
     }
