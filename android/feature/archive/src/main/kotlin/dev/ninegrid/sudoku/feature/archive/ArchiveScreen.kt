@@ -34,8 +34,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -273,11 +271,11 @@ private fun BookmarksTabContent(
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(bookmarks, key = { it.key }) { item ->
-            val shape = RoundedCornerShape(16.dp)
+            val shape = RoundedCornerShape(14.dp)
             val savedTime = remember(item.createdAt) { formatArchiveTimestamp(item.createdAt) }
             val bestSeconds = item.bestSeconds
 
@@ -287,90 +285,60 @@ private fun BookmarksTabContent(
                     .clip(shape)
                     .background(colors.bgSurface)
                     .border(1.dp, colors.borderSubtle, shape)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Header: variant artwork + name/difficulty + saved timestamp + remove icon
+                // Row 1: Unified header matching History cards (artwork + title/subtitle on left, status/time on right)
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    VariantArtwork(variant = item.variant, size = 36.dp)
+                    VariantArtwork(variant = item.variant, size = 32.dp)
 
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(
-                                text = VariantMetaCatalog.meta(item.variant).name,
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontSize = 15.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                                color = colors.inkPrimary,
-                            )
-                            NineGridBadge(text = VariantMetaCatalog.difficultyLabel(item.difficulty))
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            if (savedTime.isNotEmpty()) {
-                                Text(
-                                    text = "收藏于 $savedTime",
-                                    style = MonoTabularStyle.copy(fontSize = 11.5.sp),
-                                    color = colors.inkMuted,
-                                )
-                            }
-                            Text(
-                                text = if (bestSeconds != null) {
-                                    "· 最佳 ${DailySeed.formatClock(bestSeconds)}"
-                                } else {
-                                    "· 尚未通关"
-                                },
-                                style = MonoTabularStyle.copy(
-                                    fontSize = 11.5.sp,
-                                    fontWeight = if (bestSeconds != null) FontWeight.SemiBold else FontWeight.Normal,
-                                ),
-                                color = if (bestSeconds != null) colors.accentJade else colors.inkMuted,
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = { onRemove(item) },
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = "取消收藏",
-                            tint = colors.inkMuted,
-                            modifier = Modifier.size(20.dp),
+                        Text(
+                            text = "${VariantMetaCatalog.meta(item.variant).name} · ${VariantMetaCatalog.difficultyLabel(item.difficulty)}",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.inkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = if (savedTime.isNotEmpty()) "收藏于 $savedTime" else "已收藏",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.inkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
+
+                    ArchiveStatusMetric(
+                        primaryText = bestSeconds?.let { DailySeed.formatClock(it) } ?: "—",
+                        statusLabel = if (bestSeconds != null) "最佳成绩" else "尚未通关",
+                        highlighted = bestSeconds != null,
+                    )
                 }
 
                 // Editable note strip
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(9.dp))
                         .background(colors.bgSurfaceAlt)
                         .clickable { onEditNote(item) }
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
                         contentDescription = null,
                         tint = colors.inkMuted,
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(13.dp),
                     )
                     Text(
                         text = item.note.ifBlank { "添加一句话备注…" },
@@ -381,61 +349,51 @@ private fun BookmarksTabContent(
                     )
                 }
 
-                // Footer: tappable seed + share on left, crisp ink-black Play CTA on right
+                HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
+
+                // Row 2: Unified footer matching History cards (tappable #seed on left, icons + compact pill CTA on right)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
+                    ArchiveSeedCopyPill(
+                        seed = item.seed,
+                        onCopySeed = { onCopySeed(item.seed) },
+                    )
+
                     Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { onCopySeed(item.seed) }
-                            .padding(horizontal = 6.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(
-                            text = "#${item.seed}",
-                            style = MonoTabularStyle.copy(fontSize = 12.sp),
-                            color = colors.inkMuted,
-                        )
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = "复制种子",
-                            tint = colors.inkMuted,
-                            modifier = Modifier.size(13.dp),
-                        )
-                    }
+                        IconButton(
+                            onClick = { onShareSeed(item) },
+                            modifier = Modifier.size(34.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = "分享种子",
+                                tint = colors.inkSecondary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
 
-                    IconButton(
-                        onClick = { onShareSeed(item) },
-                        modifier = Modifier.size(34.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Share,
-                            contentDescription = "分享种子",
-                            tint = colors.inkSecondary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
+                        IconButton(
+                            onClick = { onRemove(item) },
+                            modifier = Modifier.size(34.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = "取消收藏",
+                                tint = colors.inkMuted,
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
 
-                    Spacer(Modifier.weight(1f))
-
-                    Button(
-                        onClick = { onPlaySeed(item) },
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.inkPrimary,
-                            contentColor = colors.bgBoard,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = "开始挑战",
-                            style = MaterialTheme.typography.labelLarge,
+                        ArchiveActionPill(
+                            icon = Icons.Rounded.PlayArrow,
+                            label = "挑战",
+                            onClick = { onPlaySeed(item) },
                         )
                     }
                 }
@@ -635,41 +593,15 @@ private fun HistoryTabContent(
                             )
                         }
 
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                text = DailySeed.formatClock(match.seconds),
-                                style = MonoTabularStyle.copy(
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                                color = if (match.outcome == MatchOutcome.Won) colors.accentJade else colors.inkSecondary,
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (match.outcome == MatchOutcome.Won) colors.accentJade else colors.inkMuted,
-                                        ),
-                                )
-                                Text(
-                                    text = if (match.outcome == MatchOutcome.Won) {
-                                        "已通关"
-                                    } else {
-                                        "进度 ${match.progressPct ?: 0}%"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (match.outcome == MatchOutcome.Won) colors.accentJade else colors.inkMuted,
-                                )
-                            }
-                        }
+                        ArchiveStatusMetric(
+                            primaryText = DailySeed.formatClock(match.seconds),
+                            statusLabel = if (match.outcome == MatchOutcome.Won) {
+                                "已通关"
+                            } else {
+                                "进度 ${match.progressPct ?: 0}%"
+                            },
+                            highlighted = match.outcome == MatchOutcome.Won,
+                        )
                     }
 
                     HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
@@ -680,30 +612,14 @@ private fun HistoryTabContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { onCopySeed(match.seed) }
-                                .padding(horizontal = 4.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = "#${match.seed}",
-                                style = MonoTabularStyle.copy(fontSize = 12.sp),
-                                color = colors.inkMuted,
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ContentCopy,
-                                contentDescription = "复制种子",
-                                tint = colors.inkMuted,
-                                modifier = Modifier.size(13.dp),
-                            )
-                        }
+                        ArchiveSeedCopyPill(
+                            seed = match.seed,
+                            onCopySeed = { onCopySeed(match.seed) },
+                        )
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             IconButton(
                                 onClick = { onToggleBookmark(match) },
@@ -717,33 +633,120 @@ private fun HistoryTabContent(
                                 )
                             }
 
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(colors.bgSurfaceAlt)
-                                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(9.dp))
-                                    .clickable { onReplay(match) }
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Replay,
-                                    contentDescription = null,
-                                    tint = colors.inkPrimary,
-                                    modifier = Modifier.size(14.dp),
-                                )
-                                Text(
-                                    text = "重玩",
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = colors.inkPrimary,
-                                )
-                            }
+                            ArchiveActionPill(
+                                icon = Icons.Rounded.Replay,
+                                label = "重玩",
+                                onClick = { onReplay(match) },
+                            )
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** Right-aligned status & tabular clock column shared by both Bookmarks and History cards. */
+@Composable
+private fun ArchiveStatusMetric(
+    primaryText: String,
+    statusLabel: String,
+    highlighted: Boolean,
+) {
+    val colors = LocalPaperInkColors.current
+
+    Column(
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = primaryText,
+            style = MonoTabularStyle.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+            color = if (highlighted) colors.accentJade else colors.inkSecondary,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(if (highlighted) colors.accentJade else colors.inkMuted),
+            )
+            Text(
+                text = statusLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (highlighted) colors.accentJade else colors.inkMuted,
+            )
+        }
+    }
+}
+
+/** Shared tappable `#seed` copy pill used in the bottom-left footer of all Archive cards. */
+@Composable
+private fun ArchiveSeedCopyPill(
+    seed: Long,
+    onCopySeed: () -> Unit,
+) {
+    val colors = LocalPaperInkColors.current
+
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onCopySeed)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = "#$seed",
+            style = MonoTabularStyle.copy(fontSize = 12.sp),
+            color = colors.inkMuted,
+        )
+        Icon(
+            imageVector = Icons.Rounded.ContentCopy,
+            contentDescription = "复制种子",
+            tint = colors.inkMuted,
+            modifier = Modifier.size(13.dp),
+        )
+    }
+}
+
+/** Shared compact paper action pill (`挑战` / `重玩`) used in the bottom-right footer of all Archive cards. */
+@Composable
+private fun ArchiveActionPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val colors = LocalPaperInkColors.current
+    val shape = RoundedCornerShape(9.dp)
+
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(colors.bgSurfaceAlt)
+            .border(1.dp, colors.borderSubtle, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.inkPrimary,
+            modifier = Modifier.size(14.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.inkPrimary,
+        )
     }
 }
 
