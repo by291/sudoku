@@ -530,31 +530,16 @@ export function PlayView({
           </Popover.Root>
 
           {currentSeed !== null && (
-            <>
-              <button
-                type="button"
-                className={`${styles.seedChip} ${seedCopied ? styles.seedChipCopied : ''}`}
-                aria-label="复制种子码"
-                title="点击复制当前种子码"
-                onClick={handleCopySeed}
-              >
-                {seedCopied ? <Check size={12} /> : <Copy size={12} />}
-                <span>{seedCopied ? '已复制' : `#${currentSeed}`}</span>
-              </button>
-
-              <button
-                type="button"
-                className={`round-icon-btn ${styles.compactRound} ${
-                  isBookmarked ? styles.bookmarkBtnActive : ''
-                }`}
-                aria-label={isBookmarked ? '取消收藏此题' : '收藏此题'}
-                aria-pressed={isBookmarked}
-                title={isBookmarked ? '已收藏，点击取消' : '收藏这道题到对局档案'}
-                onClick={handleToggleBookmark}
-              >
-                <Star size={14} fill={isBookmarked ? 'currentColor' : 'none'} />
-              </button>
-            </>
+            <button
+              type="button"
+              className={`${styles.seedChip} ${seedCopied ? styles.seedChipCopied : ''}`}
+              aria-label="复制种子码"
+              title="点击复制当前种子码"
+              onClick={handleCopySeed}
+            >
+              {seedCopied ? <Check size={12} /> : <Copy size={12} />}
+              <span>{seedCopied ? '已复制' : `#${currentSeed}`}</span>
+            </button>
           )}
         </div>
 
@@ -646,6 +631,21 @@ export function PlayView({
                 </Popover.Positioner>
               </Portal>
             </Popover.Root>
+          )}
+
+          {currentSeed !== null && (
+            <button
+              type="button"
+              className={`round-icon-btn ${styles.compactRound} ${
+                isBookmarked ? styles.bookmarkBtnActive : ''
+              }`}
+              aria-label={isBookmarked ? '取消收藏此题' : '收藏此题'}
+              aria-pressed={isBookmarked}
+              title={isBookmarked ? '已收藏，点击取消' : '收藏这道题到对局档案'}
+              onClick={handleToggleBookmark}
+            >
+              <Star size={14} fill={isBookmarked ? 'currentColor' : 'none'} />
+            </button>
           )}
 
           {onToggleTheme && <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />}
