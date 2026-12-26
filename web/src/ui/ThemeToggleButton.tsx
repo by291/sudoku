@@ -39,9 +39,11 @@ export function ThemeToggleButton({ theme, onToggle }: ThemeToggleButtonProps) {
 
     const root = document.documentElement;
     const nextTheme: ThemeMode = theme === 'light' ? 'dark' : 'light';
+    const isExpandingToDark = nextTheme === 'dark';
 
-    // Freeze hover transitions while capturing the new-theme snapshot so every pixel transitions in lockstep.
+    // Freeze hover transitions while capturing the snapshot so every pixel transitions in lockstep.
     root.dataset.themeSwitching = '';
+    root.dataset.themeTransition = isExpandingToDark ? 'expand' : 'shrink';
 
     const transition = startViewTransition(() => {
       flushSync(() => {
@@ -52,17 +54,23 @@ export function ThemeToggleButton({ theme, onToggle }: ThemeToggleButtonProps) {
 
     void transition.ready
       .then(() => {
+        const clipPath = [
+          `circle(0px at ${originX}px ${originY}px)`,
+          `circle(${endRadius}px at ${originX}px ${originY}px)`,
+        ];
+
         root.animate(
           {
-            clipPath: [
-              `circle(0px at ${originX}px ${originY}px)`,
-              `circle(${endRadius}px at ${originX}px ${originY}px)`,
-            ],
+            clipPath: isExpandingToDark ? clipPath : [...clipPath].toReversed(),
           },
           {
             duration: 420,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            pseudoElement: '::view-transition-new(root)',
+            easing: isExpandingToDark
+              ? 'cubic-bezier(0.22, 1, 0.36, 1)'
+              : 'cubic-bezier(0.4, 0, 0.2, 1)',
+            pseudoElement: isExpandingToDark
+              ? '::view-transition-new(root)'
+              : '::view-transition-old(root)',
           },
         );
       })
@@ -72,6 +80,7 @@ export function ThemeToggleButton({ theme, onToggle }: ThemeToggleButtonProps) {
 
     void transition.finished.finally(() => {
       delete root.dataset.themeSwitching;
+      delete root.dataset.themeTransition;
     });
   };
 

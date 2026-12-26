@@ -19,19 +19,27 @@
   transition: none !important;
 }
 
-/* GPU-composited circular reveal for Light <-> Dark View Transitions */
+/* GPU-composited circular View Transition: expand into dark mode, collapse back into light mode */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+:root[data-theme-transition='expand']::view-transition-old(root) {
   z-index: 1;
 }
 
-::view-transition-new(root) {
+:root[data-theme-transition='expand']::view-transition-new(root) {
   z-index: 9999;
+}
+
+:root[data-theme-transition='shrink']::view-transition-old(root) {
+  z-index: 9999;
+}
+
+:root[data-theme-transition='shrink']::view-transition-new(root) {
+  z-index: 1;
 }
 
 html,
