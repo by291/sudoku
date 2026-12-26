@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -112,230 +114,237 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding(),
-            contentAlignment = Alignment.TopCenter,
         ) {
-            Column(
+            val viewportHeight = maxHeight
+
+            // Vertically balanced main stage (falls back to smooth scrolling on compact/landscape screens)
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 460.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 28.dp)
-                    .padding(top = 8.dp, bottom = 32.dp),
+                    .verticalScroll(rememberScrollState()),
+                contentAlignment = Alignment.Center,
             ) {
-                // Quiet single-icon corner bar (Preferences & Theme)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 460.dp)
+                        .heightIn(min = viewportHeight)
+                        .padding(horizontal = 28.dp)
+                        .padding(top = 56.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    IconButton(onClick = { showPreferences = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = "偏好设置",
-                            tint = colors.inkSecondary,
+                    // Editorial baseline wordmark (`NineGrid  九格`)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        Text(
+                            text = "NineGrid",
+                            style = TextStyle(
+                                fontFamily = FontFamily.SansSerif,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 38.sp,
+                                lineHeight = 40.sp,
+                                letterSpacing = (-1.1).sp,
+                            ),
+                            color = colors.inkPrimary,
+                            modifier = Modifier.alignByBaseline(),
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = "九格",
+                            style = TextStyle(
+                                fontFamily = FontFamily.Serif,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 21.sp,
+                                lineHeight = 24.sp,
+                                letterSpacing = 4.sp,
+                            ),
+                            color = colors.inkSecondary,
+                            modifier = Modifier.alignByBaseline(),
                         )
                     }
-                }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(28.dp))
 
-                // Editorial baseline wordmark (`NineGrid  九格`)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    Text(
-                        text = "NineGrid",
-                        style = TextStyle(
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 38.sp,
-                            lineHeight = 40.sp,
-                            letterSpacing = (-1.1).sp,
-                        ),
-                        color = colors.inkPrimary,
-                        modifier = Modifier.alignByBaseline(),
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = "九格",
-                        style = TextStyle(
-                            fontFamily = FontFamily.Serif,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 21.sp,
-                            lineHeight = 24.sp,
-                            letterSpacing = 4.sp,
-                        ),
-                        color = colors.inkSecondary,
-                        modifier = Modifier.alignByBaseline(),
-                    )
-                }
+                    // Tactile tilted 9×9 paper hero board (tap cells to illuminate peers & matching digits)
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        HeroDecorativeBoard(
+                            activeCell = heroActiveCell,
+                            onSelectCell = { heroActiveCell = it },
+                            modifier = Modifier.width(238.dp),
+                        )
+                    }
 
-                Spacer(modifier = Modifier.height(26.dp))
+                    Spacer(modifier = Modifier.height(36.dp))
 
-                // Tactile tilted 9×9 paper hero board (tap cells to illuminate peers & matching digits)
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    HeroDecorativeBoard(
-                        activeCell = heroActiveCell,
-                        onSelectCell = { heroActiveCell = it },
-                        modifier = Modifier.width(236.dp),
-                    )
-                }
+                    // Primary CTA stack (Resume + New Game when a session exists; single Start Game otherwise)
+                    val primary = uiState.primarySession
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (primary != null) {
+                            PrimaryInkButton(
+                                title = "继续游戏",
+                                subtitle = formatPrimarySessionSubtitle(primary),
+                                onClick = {
+                                    onLaunchPlay(
+                                        PlayLaunchIntent(
+                                            variant = primary.puzzle.variant,
+                                            difficulty = primary.puzzle.difficulty,
+                                            seed = if (primary.isDaily) primary.puzzle.seed else null,
+                                            isDaily = primary.isDaily,
+                                            resumeSaved = true,
+                                        ),
+                                    )
+                                },
+                            )
 
-                Spacer(modifier = Modifier.height(34.dp))
+                            SecondaryPaperButton(
+                                title = "新游戏",
+                                onClick = { showLaunchSheet = true },
+                            )
+                        } else {
+                            PrimaryInkButton(
+                                title = "开始游戏",
+                                subtitle = null,
+                                onClick = { showLaunchSheet = true },
+                            )
+                        }
+                    }
 
-                // Primary CTA stack (Resume + New Game when a session exists; single Start Game otherwise)
-                val primary = uiState.primarySession
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (primary != null) {
-                        PrimaryInkButton(
-                            title = "继续游戏",
-                            subtitle = formatPrimarySessionSubtitle(primary),
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Four clean hairline-divided editorial menu rows (zero cards, icons, or badges)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        EditorialMenuRow(
+                            label = "今日挑战",
+                            enabled = !uiState.dailyCompleted,
+                            labelTrailing = {
+                                if (uiState.dailyCompleted) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "已完成",
+                                        tint = colors.accentJade,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.accentGold),
+                                    )
+                                }
+                            },
+                            metaContent = {
+                                val dailyMetaText = when {
+                                    uiState.dailyCompleted -> "已完成"
+                                    uiState.hasDailyInProgress && uiState.dailySessionElapsedSeconds != null ->
+                                        "进行中 · ${DailySeed.formatClock(uiState.dailySessionElapsedSeconds!!)}"
+                                    uiState.hasDailyInProgress -> "进行中"
+                                    else -> DailySeed.formatShortDate(uiState.todayInfo.date)
+                                }
+                                Text(
+                                    text = dailyMetaText,
+                                    style = MonoTabularStyle.copy(
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    ),
+                                    color = if (uiState.dailyCompleted) colors.accentJade else colors.accentGold,
+                                )
+                            },
                             onClick = {
                                 onLaunchPlay(
                                     PlayLaunchIntent(
-                                        variant = primary.puzzle.variant,
-                                        difficulty = primary.puzzle.difficulty,
-                                        seed = if (primary.isDaily) primary.puzzle.seed else null,
-                                        isDaily = primary.isDaily,
-                                        resumeSaved = true,
+                                        variant = uiState.todayInfo.variant,
+                                        difficulty = uiState.todayInfo.difficulty,
+                                        seed = uiState.todayInfo.seed,
+                                        isDaily = true,
+                                        resumeSaved = uiState.hasDailyInProgress,
                                     ),
                                 )
                             },
                         )
 
-                        SecondaryPaperButton(
-                            title = "新游戏",
-                            onClick = { showLaunchSheet = true },
-                        )
-                    } else {
-                        PrimaryInkButton(
-                            title = "开始游戏",
-                            subtitle = null,
-                            onClick = { showLaunchSheet = true },
-                        )
-                    }
-                }
+                        HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
 
-                Spacer(modifier = Modifier.height(22.dp))
-
-                // Four clean hairline-divided editorial menu rows (zero cards, icons, or badges)
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    EditorialMenuRow(
-                        label = "今日挑战",
-                        enabled = !uiState.dailyCompleted,
-                        labelTrailing = {
-                            if (uiState.dailyCompleted) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = "已完成",
-                                    tint = colors.accentJade,
-                                    modifier = Modifier.size(14.dp),
-                                )
-                            } else {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.accentGold),
-                                )
-                            }
-                        },
-                        metaContent = {
-                            val dailyMetaText = when {
-                                uiState.dailyCompleted -> "已完成"
-                                uiState.hasDailyInProgress && uiState.dailySessionElapsedSeconds != null ->
-                                    "进行中 · ${DailySeed.formatClock(uiState.dailySessionElapsedSeconds!!)}"
-                                uiState.hasDailyInProgress -> "进行中"
-                                else -> DailySeed.formatShortDate(uiState.todayInfo.date)
-                            }
-                            Text(
-                                text = dailyMetaText,
-                                style = MonoTabularStyle.copy(
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                                color = if (uiState.dailyCompleted) colors.accentJade else colors.accentGold,
-                            )
-                        },
-                        onClick = {
-                            onLaunchPlay(
-                                PlayLaunchIntent(
-                                    variant = uiState.todayInfo.variant,
-                                    difficulty = uiState.todayInfo.difficulty,
-                                    seed = uiState.todayInfo.seed,
-                                    isDaily = true,
-                                    resumeSaved = uiState.hasDailyInProgress,
-                                ),
-                            )
-                        },
-                    )
-
-                    HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
-
-                    EditorialMenuRow(
-                        label = "技巧学院",
-                        metaContent = {
-                            val academyMeta = if (uiState.masteredLessonCount > 0) {
-                                "${uiState.masteredLessonCount} / $ACADEMY_LESSON_COUNT 课"
-                            } else {
-                                "$ACADEMY_LESSON_COUNT 课"
-                            }
-                            Text(
-                                text = academyMeta,
-                                style = MonoTabularStyle.copy(fontSize = 12.sp),
-                                color = colors.inkMuted,
-                            )
-                        },
-                        onClick = onOpenAcademy,
-                    )
-
-                    HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
-
-                    EditorialMenuRow(
-                        label = "对局档案",
-                        metaContent = {
-                            if (uiState.bookmarkCount > 0) {
+                        EditorialMenuRow(
+                            label = "技巧学院",
+                            metaContent = {
+                                val academyMeta = if (uiState.masteredLessonCount > 0) {
+                                    "${uiState.masteredLessonCount} / $ACADEMY_LESSON_COUNT 课"
+                                } else {
+                                    "$ACADEMY_LESSON_COUNT 课"
+                                }
                                 Text(
-                                    text = "${uiState.bookmarkCount} 收藏",
+                                    text = academyMeta,
                                     style = MonoTabularStyle.copy(fontSize = 12.sp),
                                     color = colors.inkMuted,
                                 )
-                            } else {
+                            },
+                            onClick = onOpenAcademy,
+                        )
+
+                        HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
+
+                        EditorialMenuRow(
+                            label = "对局档案",
+                            metaContent = {
+                                if (uiState.bookmarkCount > 0) {
+                                    Text(
+                                        text = "${uiState.bookmarkCount} 收藏",
+                                        style = MonoTabularStyle.copy(fontSize = 12.sp),
+                                        color = colors.inkMuted,
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                        contentDescription = null,
+                                        tint = colors.inkMuted,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            },
+                            onClick = { onOpenArchive(0) },
+                        )
+
+                        HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
+
+                        EditorialMenuRow(
+                            label = "我的纪录",
+                            metaContent = {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                     contentDescription = null,
                                     tint = colors.inkMuted,
                                     modifier = Modifier.size(16.dp),
                                 )
-                            }
-                        },
-                        onClick = { onOpenArchive(0) },
-                    )
-
-                    HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
-
-                    EditorialMenuRow(
-                        label = "我的纪录",
-                        metaContent = {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = null,
-                                tint = colors.inkMuted,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        },
-                        onClick = onOpenRecords,
-                    )
+                            },
+                            onClick = onOpenRecords,
+                        )
+                    }
                 }
+            }
+
+            // Quiet single-icon corner bar pinned independently at top-end (mirrors Web `.cornerBar`)
+            IconButton(
+                onClick = { showPreferences = true },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 6.dp, end = 12.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Settings,
+                    contentDescription = "偏好设置",
+                    tint = colors.inkSecondary,
+                )
             }
         }
     }
@@ -421,7 +430,7 @@ private fun DeskGridBackdrop(
                     0.75f to Color.Black.copy(alpha = 0.2f),
                     1.0f to Color.Transparent,
                 ),
-                center = Offset(size.width * 0.5f, size.height * 0.36f),
+                center = Offset(size.width * 0.5f, size.height * 0.42f),
                 radius = size.minDimension * 0.85f,
             ),
             blendMode = BlendMode.DstIn,
