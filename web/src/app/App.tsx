@@ -15,7 +15,7 @@ import { clsx } from 'clsx';
 import { HomeView } from '@/features/home';
 import type { PlayLaunchIntent } from '@/lib/types';
 import type { EnginePort } from '@/services/engine';
-import { useAppStore } from '@/stores';
+import { usePreferencesStore } from '@/stores';
 import {
   ROUTES,
   preloadAcademyHubView,
@@ -59,7 +59,7 @@ function LessonRouteWrapper() {
 function AppShell({ engine }: AppProps) {
   const location = useLocation();
   const navigateSmooth = useSmoothNavigate();
-  const theme = useAppStore((s) => s.theme);
+  const theme = usePreferencesStore((s) => s.theme);
 
   const isPlayRoute = location.pathname === ROUTES.play;
   const [playMounted, setPlayMounted] = useState(isPlayRoute);

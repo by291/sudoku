@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Puzzle } from '@/lib/types';
 import type { EnginePort } from '@/services/engine';
-import { APP_STORE_KEY, useAppStore, useRecordsStore, useSessionStore } from '@/stores';
+import {
+  PREFERENCES_STORE_KEY,
+  usePreferencesStore,
+  useRecordsStore,
+  useSessionStore,
+} from '@/stores';
 import { App } from './App';
 
 const SAMPLE_PUZZLE: Puzzle = {
@@ -45,7 +50,7 @@ function makeStubEngine(): EnginePort {
 describe('NineGrid App 7-screen product flow', () => {
   beforeEach(() => {
     localStorage.clear();
-    useAppStore.getState().reset();
+    usePreferencesStore.getState().reset();
     useRecordsStore.getState().reset();
     useSessionStore.getState().reset();
     window.location.hash = '#/';
@@ -104,6 +109,6 @@ describe('NineGrid App 7-screen product flow', () => {
     const themeButtons = screen.getAllByRole('button', { name: /切换.*主题/ });
     fireEvent.click(themeButtons[themeButtons.length - 1]);
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(localStorage.getItem(APP_STORE_KEY)).toContain('"theme":"dark"');
+    expect(localStorage.getItem(PREFERENCES_STORE_KEY)).toContain('"theme":"dark"');
   });
 });

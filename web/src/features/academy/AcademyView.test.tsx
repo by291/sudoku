@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { APP_STORE_KEY, useAppStore } from '@/stores';
+import { RECORDS_STORE_KEY, usePreferencesStore, useRecordsStore } from '@/stores';
 import { AcademyHubView } from './AcademyHubView';
 import { LessonDetailView } from './LessonDetailView';
 import { ACADEMY_LESSONS } from './data';
@@ -8,7 +8,8 @@ import { ACADEMY_LESSONS } from './data';
 describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered study)', () => {
   beforeEach(() => {
     localStorage.clear();
-    useAppStore.getState().reset();
+    usePreferencesStore.getState().reset();
+    useRecordsStore.getState().reset();
   });
 
   it('renders all 23 lessons across 5 tiers in the Hub and triggers lesson navigation', async () => {
@@ -83,8 +84,8 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     const target = pointingLesson.drill.targets[0];
     fireEvent.click(screen.getByTestId(`cand-${target.cell}-${target.digit}`));
     expect(screen.getByText(pointingLesson.drill.successExplanation)).toBeInTheDocument();
-    expect(useAppStore.getState().completedLessons).toContain(pointingLesson.id);
-    expect(localStorage.getItem(APP_STORE_KEY)).toContain(pointingLesson.id);
+    expect(useRecordsStore.getState().completedLessons).toContain(pointingLesson.id);
+    expect(localStorage.getItem(RECORDS_STORE_KEY)).toContain(pointingLesson.id);
 
     fireEvent.click(screen.getByRole('button', { name: ACADEMY_LESSONS[4].name }));
     expect(onNavigateLesson).toHaveBeenCalledWith(ACADEMY_LESSONS[4].id);

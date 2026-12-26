@@ -3,7 +3,7 @@
  * persistence schemas (`LessonIdSchema`, `SavedBoardSessionSchema`, `DailySavedSessionSchema`).
  */
 
-import * as z from 'zod/v4-mini';
+import { z } from 'zod';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   DailySavedSessionSchema,
@@ -39,7 +39,7 @@ describe('createValidatedStorage & v3 zod/v4-mini schemas', () => {
   });
 
   it('hydrates matching version envelopes and rejects mismatched, missing, or malformed payloads', () => {
-    const schema = z.object({ count: z.int() });
+    const schema = z.object({ count: z.number().int() });
     const storage = createValidatedStorage(schema, 3);
 
     // 1. Valid version 3 envelope hydrates cleanly.

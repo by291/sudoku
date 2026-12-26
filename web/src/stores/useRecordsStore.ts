@@ -1,47 +1,49 @@
 /**
- * Reactive Zustand store managing all long-term player records:
- * - 5×4 `(variant, difficulty)` completion counts and personal best times;
- * - 100-entry completed & abandoned match history;
- * - Curated puzzle bookmarks with optional notes and synced personal best times;
- * - Completed Daily Challenge calendar dates.
+ * Reactive Zustand v3 store consolidating all long-term player achievements and records
+ * (`ninegrid_records_v3`):
+ * - Strongly-typed nested 5×4 `(variant, difficulty)` completion counts and personal best times;
+ * - Validated Techniques Academy mastery progress (`completedLessons: LessonId[]`);
+ * - Bounded 100-entry completed & abandoned match history;
+ * - Curated puzzle bookmarks keyed cleanly by `PuzzleRef` (`{ variant, difficulty, seed }`);
+ * - Deduplicated, sorted Daily Challenge completion calendar dates.
  */
 
-import * as z from 'zod/v4-mini';
+import { z } from 'zod';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { todayDateString } from '@/lib/date';
 import {
   BookmarkedPuzzleSchema,
   DateStringSchema,
+  LessonIdSchema,
   MatchRecordSchema,
-  StatsMapSchema,
+  VariantStatsMapSchema,
   type BookmarkedPuzzle,
   type Difficulty,
+  type LessonId,
   type MatchRecord,
-  type StatsMap,
+  type PuzzleRef,
+  type StatBucket,
   type VariantKind,
+  type VariantStatsMap,
 } from '@/lib/schemas';
 import { createValidatedStorage } from './zodStorage';
 
-export const RECORDS_STORE_KEY = 'ninegrid_records_v2';
+export const RECORDS_STORE_KEY = 'ninegrid_records_v3';
 
+const RECORDS_STORE_VERSION = 3;
 const MAX_RECENT_HISTORY = 100;
 const MAX_BOOKMARK_NOTE_LENGTH = 80;
 
 const PersistedRecordsStateSchema = z.object({
-  stats: StatsMapSchema,
+  stats: VariantStatsMapSchema,
+  completedLessons: z.array(LessonIdSchema),
   history: z.array(MatchRecordSchema),
   bookmarks: z.array(BookmarkedPuzzleSchema),
   dailyCompletedDates: z.array(DateStringSchema),
 });
 
 type PersistedRecordsState = z.infer<typeof PersistedRecordsStateSchema>;
-
-export interface BookmarkTarget {
-  variant: VariantKind;
-  difficulty: Difficulty;
-  seed: number;
-}
 
 export interface CompletionOptions {
   seed: number;
@@ -75,27 +77,38 @@ interface RecordsStoreState extends PersistedRecordsState {
     difficulty: Difficulty,
     options: AbandonedOptions,
   ) => MatchRecord | null;
-  toggleBookmark: (target: BookmarkTarget) => boolean;
-  updateBookmarkNote: (key: string, note: string) => void;
-  removeBookmark: (key: string) => void;
+  markLessonCompleted: (lessonId: LessonId) => void;
+  toggleBookmark: (ref: PuzzleRef) => boolean;
+  updateBookmarkNote: (ref: PuzzleRef, note: string) => void;
+  removeBookmark: (ref: PuzzleRef) => void;
   reset: () => void;
 }
 
 const INITIAL_RECORDS_STATE: PersistedRecordsState = {
   stats: {},
+  completedLessons: [],
   history: [],
   bookmarks: [],
   dailyCompletedDates: [],
 };
 
-/** Builds the canonical statistics bucket key for a `(variant, difficulty)` slot. */
-export function statKey(variant: VariantKind, difficulty: Difficulty): string {
-  return `${variant}:${difficulty}`;
+/** Looks up the aggregate statistics bucket for a `(variant, difficulty)` slot in O(1) time. */
+export function getStatBucket(
+  stats: VariantStatsMap,
+  variant: VariantKind,
+  difficulty: Difficulty,
+): StatBucket | undefined {
+  return stats[variant]?.[difficulty];
 }
 
-/** Builds the canonical deduplication key for a bookmarked `(variant, difficulty, seed)` puzzle. */
-export function bookmarkKey(variant: VariantKind, difficulty: Difficulty, seed: number): string {
-  return `${variant}:${difficulty}:${seed}`;
+/** Returns true when two puzzle references identify the exact same `(variant, difficulty, seed)`. */
+export function isSamePuzzleRef(a: PuzzleRef, b: PuzzleRef): boolean {
+  return a.variant === b.variant && a.difficulty === b.difficulty && a.seed === b.seed;
+}
+
+/** Returns true when `ref` is currently saved in the player's bookmarks list. */
+export function isBookmarkedRef(bookmarks: readonly BookmarkedPuzzle[], ref: PuzzleRef): boolean {
+  return bookmarks.some((item) => isSamePuzzleRef(item, ref));
 }
 
 /** Returns true when a session contains at least one player-entered digit or pencil mark. */
@@ -154,6 +167,7 @@ export const useRecordsStore = create<RecordsStoreState>()(
             ? options.dateStr
             : todayDateString();
         const isDaily = Boolean(options.isDaily);
+        const completedRef: PuzzleRef = { variant, difficulty, seed: options.seed };
 
         const entry: MatchRecord = {
           id: createRecordId(),
@@ -170,15 +184,20 @@ export const useRecordsStore = create<RecordsStoreState>()(
         };
 
         set((state) => {
-          // 1. Update aggregate 5×4 slot stats.
-          const key = statKey(variant, difficulty);
-          const prev = state.stats[key] ?? { completedCount: 0, bestSeconds: null };
-          const nextStats: StatsMap = {
+          // 1. Update strongly-typed nested 5×4 slot statistics.
+          const variantBuckets = state.stats[variant] ?? {};
+          const prev = variantBuckets[difficulty] ?? { completedCount: 0, bestSeconds: null };
+          const nextStats: VariantStatsMap = {
             ...state.stats,
-            [key]: {
-              completedCount: prev.completedCount + 1,
-              bestSeconds:
-                prev.bestSeconds === null ? cleanSeconds : Math.min(prev.bestSeconds, cleanSeconds),
+            [variant]: {
+              ...variantBuckets,
+              [difficulty]: {
+                completedCount: prev.completedCount + 1,
+                bestSeconds:
+                  prev.bestSeconds === null
+                    ? cleanSeconds
+                    : Math.min(prev.bestSeconds, cleanSeconds),
+              },
             },
           };
 
@@ -192,13 +211,14 @@ export const useRecordsStore = create<RecordsStoreState>()(
               : state.dailyCompletedDates;
 
           // 4. Tighten personal best time on any matching bookmarked puzzle.
-          const bmKey = bookmarkKey(variant, difficulty, options.seed);
           const nextBookmarks = state.bookmarks.map((item) => {
-            if (item.key !== bmKey) {
+            if (!isSamePuzzleRef(item, completedRef)) {
               return item;
             }
+
             const nextBest =
               item.bestSeconds === null ? cleanSeconds : Math.min(item.bestSeconds, cleanSeconds);
+
             return nextBest === item.bestSeconds ? item : { ...item, bestSeconds: nextBest };
           });
 
@@ -243,37 +263,38 @@ export const useRecordsStore = create<RecordsStoreState>()(
         return entry;
       },
 
-      toggleBookmark: (target) => {
-        const key = bookmarkKey(target.variant, target.difficulty, target.seed);
+      markLessonCompleted: (lessonId) =>
+        set((state) =>
+          state.completedLessons.includes(lessonId)
+            ? state
+            : { completedLessons: [...state.completedLessons, lessonId] },
+        ),
+
+      toggleBookmark: (ref) => {
         const state = get();
-        const exists = state.bookmarks.some((item) => item.key === key);
+        const exists = isBookmarkedRef(state.bookmarks, ref);
 
         if (exists) {
           set({
-            bookmarks: state.bookmarks.filter((item) => item.key !== key),
+            bookmarks: state.bookmarks.filter((item) => !isSamePuzzleRef(item, ref)),
           });
+
           return false;
         }
 
-        // Seed personal best time from any prior completed win on this exact puzzle seed.
+        // Seed personal best time from any prior completed win on this exact puzzle ref.
         let bestSeconds: number | null = null;
         for (const match of state.history) {
-          if (
-            match.outcome === 'won' &&
-            match.variant === target.variant &&
-            match.difficulty === target.difficulty &&
-            match.seed === target.seed
-          ) {
+          if (match.outcome === 'won' && isSamePuzzleRef(match, ref)) {
             bestSeconds =
               bestSeconds === null ? match.seconds : Math.min(bestSeconds, match.seconds);
           }
         }
 
         const created: BookmarkedPuzzle = {
-          key,
-          variant: target.variant,
-          difficulty: target.difficulty,
-          seed: target.seed,
+          variant: ref.variant,
+          difficulty: ref.difficulty,
+          seed: ref.seed,
           note: '',
           createdAt: Date.now(),
           bestSeconds,
@@ -282,21 +303,23 @@ export const useRecordsStore = create<RecordsStoreState>()(
         set({
           bookmarks: [created, ...state.bookmarks],
         });
+
         return true;
       },
 
-      updateBookmarkNote: (key, note) => {
+      updateBookmarkNote: (ref, note) => {
         const cleaned = note.trim().slice(0, MAX_BOOKMARK_NOTE_LENGTH);
+
         set((state) => ({
           bookmarks: state.bookmarks.map((item) =>
-            item.key === key ? { ...item, note: cleaned } : item,
+            isSamePuzzleRef(item, ref) ? { ...item, note: cleaned } : item,
           ),
         }));
       },
 
-      removeBookmark: (key) => {
+      removeBookmark: (ref) => {
         set((state) => ({
-          bookmarks: state.bookmarks.filter((item) => item.key !== key),
+          bookmarks: state.bookmarks.filter((item) => !isSamePuzzleRef(item, ref)),
         }));
       },
 
@@ -304,9 +327,11 @@ export const useRecordsStore = create<RecordsStoreState>()(
     }),
     {
       name: RECORDS_STORE_KEY,
-      storage: createValidatedStorage(PersistedRecordsStateSchema),
+      version: RECORDS_STORE_VERSION,
+      storage: createValidatedStorage(PersistedRecordsStateSchema, RECORDS_STORE_VERSION),
       partialize: (state): PersistedRecordsState => ({
         stats: state.stats,
+        completedLessons: state.completedLessons,
         history: state.history,
         bookmarks: state.bookmarks,
         dailyCompletedDates: state.dailyCompletedDates,

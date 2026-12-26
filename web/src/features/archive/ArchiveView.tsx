@@ -13,9 +13,15 @@ import { clsx } from 'clsx';
 import { History, Pencil, Play, RotateCcw, Star, Trash2 } from 'lucide-react';
 import { formatShortDate } from '@/lib/date';
 import { formatClock } from '@/lib/format';
-import type { BookmarkedPuzzle, MatchRecord, PlayLaunchIntent, VariantKind } from '@/lib/types';
+import type {
+  BookmarkedPuzzle,
+  MatchRecord,
+  PlayLaunchIntent,
+  PuzzleRef,
+  VariantKind,
+} from '@/lib/types';
 import { DIFFICULTY_META, VARIANT_LIST, getVariantMeta } from '@/lib/variants';
-import { bookmarkKey, useRecordsStore } from '@/stores';
+import { isBookmarkedRef, useRecordsStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
 import { BookmarkButton } from '@/ui/BookmarkButton';
 import { CopySeedButton } from '@/ui/CopySeedButton';
@@ -42,8 +48,8 @@ const STATUS_FILTER_OPTIONS: ReadonlyArray<{ id: StatusFilter; label: string }> 
 
 interface BookmarkCardProps {
   item: BookmarkedPuzzle;
-  onUpdateNote: (key: string, note: string) => void;
-  onRemove: (key: string) => void;
+  onUpdateNote: (ref: PuzzleRef, note: string) => void;
+  onRemove: (ref: PuzzleRef) => void;
   onStartSeed: (variant: VariantKind, difficulty: MatchRecord['difficulty'], seed: number) => void;
 }
 
@@ -59,6 +65,11 @@ function BookmarkCard({ item, onUpdateNote, onRemove, onStartSeed }: BookmarkCar
   }, [isEditing]);
 
   const variantName = getVariantMeta(item.variant).name;
+  const ref: PuzzleRef = {
+    variant: item.variant,
+    difficulty: item.difficulty,
+    seed: item.seed,
+  };
 
   const handleStartEdit = () => {
     setNoteDraft(item.note);
@@ -66,7 +77,7 @@ function BookmarkCard({ item, onUpdateNote, onRemove, onStartSeed }: BookmarkCar
   };
 
   const handleCommit = () => {
-    onUpdateNote(item.key, noteDraft);
+    onUpdateNote(ref, noteDraft);
     setIsEditing(false);
     setNoteDraft('');
   };
@@ -99,7 +110,7 @@ function BookmarkCard({ item, onUpdateNote, onRemove, onStartSeed }: BookmarkCar
           className={styles.removeBtn}
           aria-label={`取消收藏 #${item.seed}`}
           title="取消收藏"
-          onClick={() => onRemove(item.key)}
+          onClick={() => onRemove(ref)}
         >
           <Trash2 size={14} />
         </button>
@@ -157,8 +168,8 @@ function BookmarkCard({ item, onUpdateNote, onRemove, onStartSeed }: BookmarkCar
 
 interface BookmarksTabProps {
   bookmarks: readonly BookmarkedPuzzle[];
-  onUpdateNote: (key: string, note: string) => void;
-  onRemove: (key: string) => void;
+  onUpdateNote: (ref: PuzzleRef, note: string) => void;
+  onRemove: (ref: PuzzleRef) => void;
   onStartSeed: (variant: VariantKind, difficulty: MatchRecord['difficulty'], seed: number) => void;
 }
 
@@ -181,7 +192,7 @@ function BookmarksTab({ bookmarks, onUpdateNote, onRemove, onStartSeed }: Bookma
     <div className={styles.bookmarkGrid}>
       {bookmarks.map((item) => (
         <BookmarkCard
-          key={item.key}
+          key={`${item.variant}:${item.difficulty}:${item.seed}`}
           item={item}
           onUpdateNote={onUpdateNote}
           onRemove={onRemove}
@@ -206,8 +217,6 @@ interface HistoryTabProps {
 function HistoryTab({ history, bookmarks, onToggleBookmark, onStartSeed }: HistoryTabProps) {
   const [variantFilter, setVariantFilter] = useState<VariantFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-
-  const bookmarkedKeySet = new Set(bookmarks.map((item) => item.key));
 
   const filteredHistory = history.filter((match) => {
     if (variantFilter !== 'all' && match.variant !== variantFilter) {
@@ -305,9 +314,12 @@ function HistoryTab({ history, bookmarks, onToggleBookmark, onStartSeed }: Histo
         <div className={styles.historyList}>
           {filteredHistory.map((match) => {
             const variantName = getVariantMeta(match.variant).name;
-            const starred = bookmarkedKeySet.has(
-              bookmarkKey(match.variant, match.difficulty, match.seed),
-            );
+            const matchRef: PuzzleRef = {
+              variant: match.variant,
+              difficulty: match.difficulty,
+              seed: match.seed,
+            };
+            const starred = isBookmarkedRef(bookmarks, matchRef);
 
             return (
               <div key={match.id} className={styles.historyRow}>

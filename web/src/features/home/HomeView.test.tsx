@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { computeDailySeed, getDailyFeaturedVariant } from '@/lib/dailySeed';
 import { todayDateString } from '@/lib/date';
-import { useAppStore, useRecordsStore, useSessionStore } from '@/stores';
+import { usePreferencesStore, useRecordsStore, useSessionStore } from '@/stores';
 import { HomeView } from './HomeView';
 
 function renderHomeWithRouter(onLaunchPlay = vi.fn()) {
@@ -26,7 +26,7 @@ function renderHomeWithRouter(onLaunchPlay = vi.fn()) {
 describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
   beforeEach(() => {
     localStorage.clear();
-    useAppStore.getState().reset();
+    usePreferencesStore.getState().reset();
     useRecordsStore.getState().reset();
     useSessionStore.getState().reset();
   });
@@ -62,7 +62,7 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
   });
 
   it('surfaces Resume Game + New Game when an unfinished saved session exists', () => {
-    useSessionStore.getState().saveSession({
+    useSessionStore.getState().saveNormalSession({
       puzzle: {
         variant: 'Killer',
         difficulty: 'Medium',
@@ -85,7 +85,6 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
       elapsedSeconds: 258,
       mistakes: 0,
       hintsUsed: 0,
-      isDaily: false,
     });
 
     const { onLaunchPlay } = renderHomeWithRouter();
@@ -111,7 +110,7 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
       dailyFeature.variant.kind === 'Jigsaw' ? Array.from({ length: 81 }, (_, i) => i % 9) : null;
     const cages = dailyFeature.variant.kind === 'Killer' ? [{ cells: [0], sum: 1 }] : [];
 
-    useSessionStore.getState().saveSession({
+    useSessionStore.getState().saveDailySession(today, {
       puzzle: {
         variant: dailyFeature.variant.kind,
         difficulty: dailyFeature.difficulty,
@@ -134,7 +133,6 @@ describe('HomeView (full-screen main menu & 2D-rotated board)', () => {
       elapsedSeconds: 75,
       mistakes: 0,
       hintsUsed: 0,
-      isDaily: true,
     });
 
     const { onLaunchPlay, unmount } = renderHomeWithRouter();

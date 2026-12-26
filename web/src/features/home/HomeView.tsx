@@ -124,14 +124,16 @@ export function HomeView({ onLaunchPlay }: HomeViewProps) {
   const dailySession = useSessionStore((s) => s.daily);
 
   const dailyCompleted = dailyCompletedDates.includes(today);
-  const dailySaved = dailyCompleted ? null : selectDailySession(dailySession, todayDailySeed);
+  const dailySaved = dailyCompleted ? null : selectDailySession(dailySession, today);
   const primarySaved = selectPrimarySession(
     { byVariant, daily: dailySession },
     dailyCompletedDates,
-    todayDailySeed,
+    today,
   );
 
-  const savedVariantName = primarySaved ? getVariantMeta(primarySaved.puzzle.variant).name : '';
+  const savedVariantName = primarySaved
+    ? getVariantMeta(primarySaved.session.puzzle.variant).name
+    : '';
 
   const handleStartDaily = () => {
     if (dailyCompleted) {
@@ -152,10 +154,12 @@ export function HomeView({ onLaunchPlay }: HomeViewProps) {
       return;
     }
 
+    const { session, isDaily } = primarySaved;
+
     onLaunchPlay({
-      variant: primarySaved.puzzle.variant,
-      difficulty: primarySaved.puzzle.difficulty,
-      ...(primarySaved.isDaily ? { seed: primarySaved.puzzle.seed, isDaily: true } : {}),
+      variant: session.puzzle.variant,
+      difficulty: session.puzzle.difficulty,
+      ...(isDaily ? { seed: session.puzzle.seed, isDaily: true } : {}),
       resumeSaved: true,
     });
   };
@@ -189,8 +193,8 @@ export function HomeView({ onLaunchPlay }: HomeViewProps) {
                     <span className={styles.btnMain}>继续游戏</span>
                     <span className={styles.btnSub}>
                       {primarySaved.isDaily
-                        ? `今日挑战 · ${savedVariantName} · ${formatClock(primarySaved.elapsedSeconds)}`
-                        : `${savedVariantName} · ${DIFFICULTY_META[primarySaved.puzzle.difficulty].label} · ${formatClock(primarySaved.elapsedSeconds)}`}
+                        ? `今日挑战 · ${savedVariantName} · ${formatClock(primarySaved.session.elapsedSeconds)}`
+                        : `${savedVariantName} · ${DIFFICULTY_META[primarySaved.session.puzzle.difficulty].label} · ${formatClock(primarySaved.session.elapsedSeconds)}`}
                     </span>
                   </span>
                   <ArrowRight size={17} />

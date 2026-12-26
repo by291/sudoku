@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Tabs } from '@ark-ui/react/tabs';
 import { CheckCircle2 } from 'lucide-react';
 import { getVariantMeta } from '@/lib/variants';
-import { useAppStore } from '@/stores';
+import { useRecordsStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { TechniqueMotifIcon } from './components/TechniqueMotifIcon';
@@ -24,7 +24,7 @@ interface AcademyHubViewProps {
 
 export function AcademyHubView({ onBackHome, onSelectLesson }: AcademyHubViewProps) {
   const [filterTier, setFilterTier] = useState<LessonTier | 'all'>('all');
-  const completedLessons = useAppStore((s) => s.completedLessons);
+  const completedLessons = useRecordsStore((s) => s.completedLessons);
   const completedSet = new Set(completedLessons);
 
   const visibleTiers =

@@ -12,7 +12,7 @@ import { ArrowRight, Hash, X } from 'lucide-react';
 import { formatClock } from '@/lib/format';
 import type { Difficulty, PlayLaunchIntent, VariantKind } from '@/lib/types';
 import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST, getVariantMeta } from '@/lib/variants';
-import { statKey, useRecordsStore, useSessionStore } from '@/stores';
+import { getStatBucket, useRecordsStore, useSessionStore } from '@/stores';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { VariantBoardPreview } from './components/VariantBoardPreview';
 import styles from './ModesView.module.css';
@@ -40,7 +40,7 @@ export function ModesView({ onBackHome, onLaunchPlay }: ModesViewProps) {
 
   const activeVariantMeta = getVariantMeta(selectedVariant);
   const savedForVariant = byVariant[selectedVariant] ?? null;
-  const activeBucket = stats[statKey(selectedVariant, selectedDiff)];
+  const activeBucket = getStatBucket(stats, selectedVariant, selectedDiff);
 
   // Parse a positive safe integer seed from the sanitized digits-only input.
   const parsedSeed = /^\d+$/.test(seedText) ? Number.parseInt(seedText, 10) : null;
@@ -123,7 +123,7 @@ export function ModesView({ onBackHome, onLaunchPlay }: ModesViewProps) {
             aria-label="难度选择"
           >
             {DIFFICULTY_LIST.map((diff) => {
-              const bucket = stats[statKey(selectedVariant, diff)];
+              const bucket = getStatBucket(stats, selectedVariant, diff);
               return (
                 <RadioGroup.Item key={diff} value={diff} className={styles.diffItem}>
                   <RadioGroup.ItemHiddenInput />

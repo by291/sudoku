@@ -1,38 +1,48 @@
 /**
- * Reactive Zustand store managing active in-progress Sudoku game sessions.
+ * Reactive Zustand v3 store managing active in-progress Sudoku game sessions (`ninegrid_sessions_v3`).
  *
- * Isolates today's Daily Challenge in its own `daily` slot so starting a daily puzzle never
- * overwrites a player's normal per-variant auto-save slot (`byVariant`).
+ * Separates normal per-variant auto-saves (`byVariant`) from today's Daily Challenge (`daily`).
+ * Each Daily Challenge session stores its explicit local calendar date (`YYYY-MM-DD`) so date
+ * cutovers work directly by date comparison without recomputing deterministic hashes.
  */
 
-import * as z from 'zod/v4-mini';
+import { z } from 'zod';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { computeDailySeed, getDailyFeaturedVariant } from '@/lib/dailySeed';
 import { todayDateString } from '@/lib/date';
 import {
-  SavedSessionSchema,
+  DailySavedSessionSchema,
+  SavedBoardSessionSchema,
   VariantKindSchema,
-  type SavedSession,
+  type DailySavedSession,
+  type SavedBoardSession,
   type VariantKind,
 } from '@/lib/schemas';
 import { createValidatedStorage } from './zodStorage';
 
-export const SESSION_STORE_KEY = 'ninegrid_sessions_v2';
+export const SESSION_STORE_KEY = 'ninegrid_sessions_v3';
+
+const SESSION_STORE_VERSION = 3;
 
 const PersistedSessionsStateSchema = z.object({
-  byVariant: z.partialRecord(VariantKindSchema, SavedSessionSchema),
-  daily: z.nullable(SavedSessionSchema),
+  byVariant: z.partialRecord(VariantKindSchema, SavedBoardSessionSchema),
+  daily: DailySavedSessionSchema.nullable(),
 });
 
 export type PersistedSessionsState = z.infer<typeof PersistedSessionsStateSchema>;
 
-export type SaveSessionInput = Omit<SavedSession, 'version' | 'savedAt'> & {
+export type SaveBoardSessionInput = Omit<SavedBoardSession, 'savedAt'> & {
   savedAt?: number;
 };
 
+/** Discriminated union identifying the most recent unfinished session for Home's primary CTA. */
+export type PrimarySession =
+  | { isDaily: false; session: SavedBoardSession }
+  | { isDaily: true; session: DailySavedSession };
+
 interface SessionStoreState extends PersistedSessionsState {
-  saveSession: (input: SaveSessionInput) => void;
+  saveNormalSession: (input: SaveBoardSessionInput) => void;
+  saveDailySession: (date: string, input: SaveBoardSessionInput) => void;
   clearVariantSession: (variant: VariantKind) => void;
   clearDailySession: () => void;
   reset: () => void;
@@ -43,16 +53,15 @@ const INITIAL_SESSION_STATE: PersistedSessionsState = {
   daily: null,
 };
 
-/** Returns the active Daily Challenge session only when its seed matches `expectedSeed` (if supplied). */
+/**
+ * Returns the active Daily Challenge session strictly when its saved calendar `date`
+ * matches `today` (defaults to the current local calendar date).
+ */
 export function selectDailySession(
-  daily: SavedSession | null,
-  expectedSeed?: number,
-): SavedSession | null {
-  if (!daily || !daily.isDaily) {
-    return null;
-  }
-
-  if (expectedSeed !== undefined && daily.puzzle.seed !== expectedSeed) {
+  daily: DailySavedSession | null,
+  today = todayDateString(),
+): DailySavedSession | null {
+  if (!daily || daily.date !== today) {
     return null;
   }
 
@@ -60,38 +69,26 @@ export function selectDailySession(
 }
 
 /**
- * Selects the most recently saved unfinished session across all 5 variants and today's
- * uncompleted Daily Challenge, ranked strictly by `savedAt`.
+ * Selects the most recently saved unfinished session across all 5 normal variant slots and
+ * today's uncompleted Daily Challenge, ranked strictly by `savedAt`.
  */
 export function selectPrimarySession(
   sessions: PersistedSessionsState,
   dailyCompletedDates: readonly string[],
-  todayDailySeed?: number,
-): SavedSession | null {
-  const candidates: SavedSession[] = [];
+  today = todayDateString(),
+): PrimarySession | null {
+  let best: PrimarySession | null = null;
 
   for (const session of Object.values(sessions.byVariant)) {
-    if (session && !session.isDaily) {
-      candidates.push(session);
+    if (session && (!best || session.savedAt > best.session.savedAt)) {
+      best = { isDaily: false, session };
     }
   }
-
-  const today = todayDateString();
-  const dailyFeature = getDailyFeaturedVariant(today);
-  const expectedDailySeed =
-    todayDailySeed ?? computeDailySeed(today, dailyFeature.variant.kind, dailyFeature.difficulty);
 
   if (!dailyCompletedDates.includes(today)) {
-    const dailySaved = selectDailySession(sessions.daily, expectedDailySeed);
-    if (dailySaved) {
-      candidates.push(dailySaved);
-    }
-  }
-
-  let best: SavedSession | null = null;
-  for (const session of candidates) {
-    if (!best || session.savedAt > best.savedAt) {
-      best = session;
+    const dailySaved = selectDailySession(sessions.daily, today);
+    if (dailySaved && (!best || dailySaved.savedAt > best.session.savedAt)) {
+      best = { isDaily: true, session: dailySaved };
     }
   }
 
@@ -103,17 +100,11 @@ export const useSessionStore = create<SessionStoreState>()(
     (set) => ({
       ...INITIAL_SESSION_STATE,
 
-      saveSession: (input) => {
-        const session: SavedSession = {
+      saveNormalSession: (input) => {
+        const session: SavedBoardSession = {
           ...input,
-          version: 2,
           savedAt: input.savedAt ?? Date.now(),
         };
-
-        if (session.isDaily) {
-          set({ daily: session });
-          return;
-        }
 
         set((state) => ({
           byVariant: {
@@ -121,6 +112,16 @@ export const useSessionStore = create<SessionStoreState>()(
             [session.puzzle.variant]: session,
           },
         }));
+      },
+
+      saveDailySession: (date, input) => {
+        const session: DailySavedSession = {
+          ...input,
+          date,
+          savedAt: input.savedAt ?? Date.now(),
+        };
+
+        set({ daily: session });
       },
 
       clearVariantSession: (variant) => {
@@ -131,6 +132,7 @@ export const useSessionStore = create<SessionStoreState>()(
 
           const nextByVariant = { ...state.byVariant };
           delete nextByVariant[variant];
+
           return { byVariant: nextByVariant };
         });
       },
@@ -141,7 +143,8 @@ export const useSessionStore = create<SessionStoreState>()(
     }),
     {
       name: SESSION_STORE_KEY,
-      storage: createValidatedStorage(PersistedSessionsStateSchema),
+      version: SESSION_STORE_VERSION,
+      storage: createValidatedStorage(PersistedSessionsStateSchema, SESSION_STORE_VERSION),
       partialize: (state): PersistedSessionsState => ({
         byVariant: state.byVariant,
         daily: state.daily,

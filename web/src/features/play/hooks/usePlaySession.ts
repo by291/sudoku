@@ -16,7 +16,7 @@ import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import { todayDateString } from '@/lib/date';
 import type { Difficulty, PlayLaunchIntent, VariantKind } from '@/lib/types';
 import { sharedEngineClient, type EnginePort } from '@/services/engine';
-import { bookmarkKey, selectDailySession, useRecordsStore, useSessionStore } from '@/stores';
+import { isBookmarkedRef, selectDailySession, useRecordsStore, useSessionStore } from '@/stores';
 import { createInitialGameState, gameReducer } from '../model/gameState';
 
 /** Lightweight external clock store subscribed exclusively by `<PlayClock>` to isolate 1s ticks. */
@@ -118,6 +118,30 @@ export function usePlaySession({
     }
   };
 
+  const persistSessionSnapshot = (
+    cur: Pick<typeof state, 'puzzle' | 'values' | 'notes' | 'mistakes' | 'hintsUsed' | 'isDaily'>,
+  ) => {
+    if (!cur.puzzle) {
+      return;
+    }
+
+    const payload = {
+      puzzle: cur.puzzle,
+      values: cur.values,
+      notes: cur.notes,
+      elapsedSeconds: clock.getSeconds(),
+      mistakes: cur.mistakes,
+      hintsUsed: cur.hintsUsed,
+    };
+
+    const sessionStore = useSessionStore.getState();
+    if (cur.isDaily) {
+      sessionStore.saveDailySession(todayDateString(), payload);
+    } else {
+      sessionStore.saveNormalSession(payload);
+    }
+  };
+
   const flushActiveSession = useEffectEvent(() => {
     clearSaveTimer();
     const cur = latestStateRef.current;
@@ -125,15 +149,7 @@ export function usePlaySession({
       return;
     }
 
-    useSessionStore.getState().saveSession({
-      puzzle: cur.puzzle,
-      values: cur.values,
-      notes: cur.notes,
-      elapsedSeconds: clock.getSeconds(),
-      mistakes: cur.mistakes,
-      hintsUsed: cur.hintsUsed,
-      isDaily: cur.isDaily,
-    });
+    persistSessionSnapshot(cur);
   });
 
   useEffect(() => {
@@ -220,7 +236,7 @@ export function usePlaySession({
 
     if (!opts?.forceNew) {
       const saved = opts?.isDaily
-        ? selectDailySession(sessionStore.daily, opts.seed)
+        ? selectDailySession(sessionStore.daily, todayDateString())
         : opts?.seed === undefined
           ? (sessionStore.byVariant[targetVariant] ?? null)
           : null;
@@ -244,13 +260,13 @@ export function usePlaySession({
           elapsedSeconds: saved.elapsedSeconds,
           mistakes: saved.mistakes,
           hintsUsed: saved.hintsUsed,
-          isDaily: saved.isDaily,
+          isDaily: Boolean(opts?.isDaily),
         });
         setLoading(false);
         setHintLoading(false);
         setErrorMsg(null);
 
-        if (!saved.isDaily) {
+        if (!opts?.isDaily) {
           schedulePrefetch(targetVariant, targetDifficulty, 800);
         }
         return;
@@ -335,15 +351,20 @@ export function usePlaySession({
           window.clearTimeout(saveDebounceTimerRef.current);
           saveDebounceTimerRef.current = null;
         }
-        useSessionStore.getState().saveSession({
+        const payload = {
           puzzle: state.puzzle,
           values: state.values,
           notes: state.notes,
           elapsedSeconds: clock.getSeconds(),
           mistakes: state.mistakes,
           hintsUsed: state.hintsUsed,
-          isDaily: state.isDaily,
-        });
+        };
+        const sessionStore = useSessionStore.getState();
+        if (state.isDaily) {
+          sessionStore.saveDailySession(todayDateString(), payload);
+        } else {
+          sessionStore.saveNormalSession(payload);
+        }
         return;
       }
 
@@ -358,15 +379,20 @@ export function usePlaySession({
           return;
         }
 
-        useSessionStore.getState().saveSession({
+        const payload = {
           puzzle: cur.puzzle,
           values: cur.values,
           notes: cur.notes,
           elapsedSeconds: clock.getSeconds(),
           mistakes: cur.mistakes,
           hintsUsed: cur.hintsUsed,
-          isDaily: cur.isDaily,
-        });
+        };
+        const sessionStore = useSessionStore.getState();
+        if (cur.isDaily) {
+          sessionStore.saveDailySession(todayDateString(), payload);
+        } else {
+          sessionStore.saveNormalSession(payload);
+        }
       }, 450);
     } else if (state.status === 'won') {
       if (saveDebounceTimerRef.current !== null) {
@@ -502,11 +528,15 @@ export function usePlaySession({
   };
 
   // Subscribe reactively to bookmark status so edits in ArchiveView sync instantaneously.
-  const activeBookmarkKey = state.puzzle
-    ? bookmarkKey(state.puzzle.variant, state.puzzle.difficulty, state.puzzle.seed)
+  const activePuzzleRef = state.puzzle
+    ? {
+        variant: state.puzzle.variant,
+        difficulty: state.puzzle.difficulty,
+        seed: state.puzzle.seed,
+      }
     : null;
   const isBookmarked = useRecordsStore((s) =>
-    activeBookmarkKey ? s.bookmarks.some((item) => item.key === activeBookmarkKey) : false,
+    activePuzzleRef ? isBookmarkedRef(s.bookmarks, activePuzzleRef) : false,
   );
 
   const toggleBookmark = () => {

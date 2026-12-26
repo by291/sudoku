@@ -7,7 +7,7 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { computeCandidateMasks } from '@/lib/conflicts';
-import type { Cage } from '@/lib/types';
+import type { Cage, LessonId } from '@/lib/types';
 import { Badge } from '@/ui/Badge';
 import { SudokuBoard, type BoardOverlaySpec } from '@/ui/SudokuBoard';
 import { parseBoardString, type TechniqueLesson } from '../data/types';
@@ -18,7 +18,7 @@ const EMPTY_CAGES: readonly Cage[] = [];
 interface PracticeDrillProps {
   lesson: TechniqueLesson;
   completed: boolean;
-  onComplete: (lessonId: string) => void;
+  onComplete: (lessonId: LessonId) => void;
 }
 
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;

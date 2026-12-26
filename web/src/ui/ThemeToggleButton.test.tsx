@@ -4,7 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { useAppStore } from '@/stores';
+import { usePreferencesStore } from '@/stores';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
 describe('ThemeToggleButton View Transition cleanup', () => {
@@ -13,7 +13,7 @@ describe('ThemeToggleButton View Transition cleanup', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    useAppStore.getState().reset();
+    usePreferencesStore.getState().reset();
   });
 
   afterEach(() => {

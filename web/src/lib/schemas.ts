@@ -1,24 +1,22 @@
 /**
  * Single source of truth for NineGrid runtime validation schemas and TypeScript data types.
  *
- * Built on `zod/v4-mini` to keep the initial browser bundle lean (zero full-Zod locale overhead).
- * Every wire DTO emitted by `sudoku-core` / `sudoku-wasm` and every persisted Zustand slice
+ * Every wire DTO emitted by `sudoku-core` / `sudoku-wasm` and every persisted Zustand v3 slice
  * is declared here in strict `camelCase`, with static TypeScript types derived directly via
  * `z.infer` so runtime validation and compile-time WASM contracts can never drift apart.
  */
 
-import * as z from 'zod/v4-mini';
+import { z } from 'zod';
 import { LESSON_IDS } from '@/features/academy/data/catalog';
 
 /* ── Shared primitive range schemas ── */
 
-const NonNegativeIntSchema = z.int().check(z.minimum(0));
-const CellIndexSchema = z.int().check(z.minimum(0), z.maximum(80));
-const DigitSchema = z.int().check(z.minimum(1), z.maximum(9));
-const CellValueSchema = z.int().check(z.minimum(0), z.maximum(9));
-const RegionIdSchema = z.int().check(z.minimum(0), z.maximum(8));
-const NoteMaskSchema = z.int().check(z.minimum(0), z.maximum(511));
-const NonEmptyStringSchema = z.string().check(z.minLength(1));
+const NonNegativeIntSchema = z.number().int().min(0);
+const CellIndexSchema = z.number().int().min(0).max(80);
+const DigitSchema = z.number().int().min(1).max(9);
+const CellValueSchema = z.number().int().min(0).max(9);
+const RegionIdSchema = z.number().int().min(0).max(8);
+const NoteMaskSchema = z.number().int().min(0).max(511);
 
 /* ── Core puzzle & solver wire schemas (matching Rust `#[serde(rename_all = "camelCase")]`) ── */
 
@@ -28,9 +26,9 @@ export const DifficultySchema = z.enum(['Easy', 'Medium', 'Hard', 'Expert']);
 
 export const CageSchema = z.object({
   /** Sorted cell indices (`0..81`); `cells[0]` anchors the top-left sum badge. */
-  cells: z.array(CellIndexSchema).check(z.minLength(1)),
+  cells: z.array(CellIndexSchema).min(1),
   /** Target sum of all distinct digits in this cage. */
-  sum: z.int().check(z.minimum(1), z.maximum(45)),
+  sum: z.number().int().min(1).max(45),
 });
 
 export const DifficultyReportSchema = z.object({
@@ -48,22 +46,20 @@ export const PuzzleSchema = z
     difficulty: DifficultySchema,
     seed: NonNegativeIntSchema,
     /** 81-element initial clue grid where `0` denotes an empty cell. */
-    givens: z.array(CellValueSchema).check(z.length(81)),
+    givens: z.array(CellValueSchema).length(81),
     /** 81-element unique solution grid. */
-    solution: z.array(DigitSchema).check(z.length(81)),
+    solution: z.array(DigitSchema).length(81),
     /** 81-element region map (`0..8`) for Jigsaw Sudoku; `null` for all other variants. */
-    regions: z.nullable(z.array(RegionIdSchema).check(z.length(81))),
+    regions: z.array(RegionIdSchema).length(81).nullable(),
     /** Arithmetic cages for Killer Sudoku; empty array for all other variants. */
     cages: z.array(CageSchema),
     report: DifficultyReportSchema,
   })
-  .check(
-    z.refine(
-      (puzzle) => (puzzle.variant === 'Jigsaw' ? puzzle.regions !== null : puzzle.regions === null),
-      {
-        message: 'Jigsaw requires 81-cell regions; other variants require null regions',
-      },
-    ),
+  .refine(
+    (puzzle) => (puzzle.variant === 'Jigsaw' ? puzzle.regions !== null : puzzle.regions === null),
+    {
+      message: 'Jigsaw requires 81-cell regions; other variants require null regions',
+    },
   );
 
 export const TechniqueIdSchema = z.enum([
@@ -92,9 +88,9 @@ export const HintEliminationSchema = z.object({
 
 export const HintLinkSchema = z.object({
   fromCell: CellIndexSchema,
-  fromDigit: z.nullable(DigitSchema),
+  fromDigit: DigitSchema.nullable(),
   toCell: CellIndexSchema,
-  toDigit: z.nullable(DigitSchema),
+  toDigit: DigitSchema.nullable(),
   strong: z.boolean(),
 });
 
@@ -129,7 +125,7 @@ export const HintSchema = z.object({
 
 /* ── Strict v3 persistence schemas ── */
 
-export const DateStringSchema = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/));
+export const DateStringSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const ThemeModeSchema = z.enum(['light', 'dark']);
 
@@ -143,28 +139,25 @@ export const PuzzleRefSchema = z.object({
   seed: NonNegativeIntSchema,
 });
 
-const SavedBoardSessionFields = {
+/** Clean v3 in-progress board session stored per variant (no redundant inner version or isDaily). */
+export const SavedBoardSessionSchema = z.object({
   puzzle: PuzzleSchema,
-  values: z.array(CellValueSchema).check(z.length(81)),
-  notes: z.array(NoteMaskSchema).check(z.length(81)),
+  values: z.array(CellValueSchema).length(81),
+  notes: z.array(NoteMaskSchema).length(81),
   elapsedSeconds: NonNegativeIntSchema,
   mistakes: NonNegativeIntSchema,
   hintsUsed: NonNegativeIntSchema,
   savedAt: NonNegativeIntSchema,
-};
-
-/** Clean v3 in-progress board session stored per variant (no redundant inner version or isDaily). */
-export const SavedBoardSessionSchema = z.object(SavedBoardSessionFields);
+});
 
 /** Clean v3 Daily Challenge session carrying its explicit local calendar date (`YYYY-MM-DD`). */
-export const DailySavedSessionSchema = z.object({
-  ...SavedBoardSessionFields,
+export const DailySavedSessionSchema = SavedBoardSessionSchema.extend({
   date: DateStringSchema,
 });
 
 export const StatBucketSchema = z.object({
   completedCount: NonNegativeIntSchema,
-  bestSeconds: z.nullable(NonNegativeIntSchema),
+  bestSeconds: NonNegativeIntSchema.nullable(),
 });
 
 export const DifficultyStatsMapSchema = z.partialRecord(DifficultySchema, StatBucketSchema);
@@ -172,8 +165,8 @@ export const DifficultyStatsMapSchema = z.partialRecord(DifficultySchema, StatBu
 /** Strongly-typed nested statistics map (`VariantKind -> Difficulty -> StatBucket`). */
 export const VariantStatsMapSchema = z.partialRecord(VariantKindSchema, DifficultyStatsMapSchema);
 
-const BaseMatchRecordFields = {
-  id: NonEmptyStringSchema,
+const BaseMatchRecordSchema = z.object({
+  id: z.string().min(1),
   date: DateStringSchema,
   finishedAt: NonNegativeIntSchema,
   variant: VariantKindSchema,
@@ -183,39 +176,26 @@ const BaseMatchRecordFields = {
   mistakes: NonNegativeIntSchema,
   hintsUsed: NonNegativeIntSchema,
   isDaily: z.boolean(),
-};
+});
 
 export const MatchRecordSchema = z.discriminatedUnion('outcome', [
-  z.object({
-    ...BaseMatchRecordFields,
+  BaseMatchRecordSchema.extend({
     outcome: z.literal('won'),
   }),
-  z.object({
-    ...BaseMatchRecordFields,
+  BaseMatchRecordSchema.extend({
     outcome: z.literal('abandoned'),
-    progressPct: z.int().check(z.minimum(0), z.maximum(100)),
+    progressPct: z.number().int().min(0).max(100),
   }),
 ]);
 
 export const BookmarkedPuzzleSchema = z.object({
-  key: NonEmptyStringSchema,
   variant: VariantKindSchema,
   difficulty: DifficultySchema,
   seed: NonNegativeIntSchema,
-  note: z.string().check(z.maxLength(80)),
+  note: z.string().max(80),
   createdAt: NonNegativeIntSchema,
-  bestSeconds: z.nullable(NonNegativeIntSchema),
+  bestSeconds: NonNegativeIntSchema.nullable(),
 });
-
-/* ── Transitional v2 schemas (removed immediately in the v3 store migration commit) ── */
-
-export const SavedSessionSchema = z.object({
-  version: z.literal(2),
-  ...SavedBoardSessionFields,
-  isDaily: z.boolean(),
-});
-
-export const StatsMapSchema = z.record(z.string(), StatBucketSchema);
 
 /* ── Derived static TypeScript types ── */
 
@@ -241,6 +221,3 @@ export type VariantStatsMap = z.infer<typeof VariantStatsMapSchema>;
 export type MatchRecord = z.infer<typeof MatchRecordSchema>;
 export type MatchOutcome = MatchRecord['outcome'];
 export type BookmarkedPuzzle = z.infer<typeof BookmarkedPuzzleSchema>;
-
-export type SavedSession = z.infer<typeof SavedSessionSchema>;
-export type StatsMap = z.infer<typeof StatsMapSchema>;

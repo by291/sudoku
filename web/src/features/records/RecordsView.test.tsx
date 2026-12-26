@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { todayDateString } from '@/lib/date';
-import { useAppStore, useRecordsStore } from '@/stores';
+import { usePreferencesStore, useRecordsStore } from '@/stores';
 import { RecordsView } from './RecordsView';
 
 describe('RecordsView (visual rings, daily stamps, and conquest tiles)', () => {
   beforeEach(() => {
     localStorage.clear();
-    useAppStore.getState().reset();
+    usePreferencesStore.getState().reset();
     useRecordsStore.getState().reset();
   });
 

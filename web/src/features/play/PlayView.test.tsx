@@ -4,9 +4,10 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { todayDateString } from '@/lib/date';
 import type { Hint, Puzzle } from '@/lib/types';
 import type { EnginePort } from '@/services/engine';
-import { bookmarkKey, useAppStore, useRecordsStore, useSessionStore } from '@/stores';
+import { usePreferencesStore, useRecordsStore, useSessionStore } from '@/stores';
 import { PlayView } from './PlayView';
 
 function makePuzzle(variant: Puzzle['variant'], seed: number, firstGiven: number): Puzzle {
@@ -48,7 +49,7 @@ function makeEngineStub(overrides: Partial<EnginePort> = {}): EnginePort {
 describe('PlayView (zen screen concurrency, input guards, and reactive stores)', () => {
   beforeEach(() => {
     localStorage.clear();
-    useAppStore.getState().reset();
+    usePreferencesStore.getState().reset();
     useRecordsStore.getState().reset();
     useSessionStore.getState().reset();
   });
@@ -62,14 +63,13 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     const classicPuzzle = makePuzzle('Classic', 101, 5);
     const killerPuzzle = makePuzzle('Killer', 202, 8);
 
-    useSessionStore.getState().saveSession({
+    useSessionStore.getState().saveNormalSession({
       puzzle: classicPuzzle,
       values: [...classicPuzzle.givens],
       notes: Array.from({ length: 81 }, () => 0),
       elapsedSeconds: 12,
       mistakes: 0,
       hintsUsed: 0,
-      isDaily: false,
     });
 
     let resolveSlowKiller!: (p: Puzzle) => void;
@@ -186,7 +186,9 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     expect(useRecordsStore.getState().bookmarks).toHaveLength(1);
 
     act(() => {
-      useRecordsStore.getState().removeBookmark(bookmarkKey('Classic', 'Easy', 303));
+      useRecordsStore
+        .getState()
+        .removeBookmark({ variant: 'Classic', difficulty: 'Easy', seed: 303 });
     });
     expect(screen.getByRole('button', { name: '收藏此题' })).toHaveAttribute(
       'aria-pressed',
@@ -467,14 +469,13 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     const savedValues = [...dailyPuzzle.givens];
     savedValues[1] = 2;
 
-    useSessionStore.getState().saveSession({
+    useSessionStore.getState().saveDailySession(todayDateString(), {
       puzzle: dailyPuzzle,
       values: savedValues,
       notes: Array.from({ length: 81 }, () => 0),
       elapsedSeconds: 45,
       mistakes: 1,
       hintsUsed: 0,
-      isDaily: true,
     });
 
     const engine = makeEngineStub();

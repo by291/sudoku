@@ -2,7 +2,7 @@
  * Visual Personal Records & Mastery Ledger (`#/records`).
  *
  * Displays dual SVG mastery rings, a 28-day daily challenge ink-stamp grid, and 5×4 visual
- * conquest tiles backed reactively by Zustand (`useAppStore` & `useRecordsStore`).
+ * conquest tiles backed reactively by `useRecordsStore`.
  */
 
 import { clsx } from 'clsx';
@@ -11,7 +11,7 @@ import { recentDateStrings, todayDateString } from '@/lib/date';
 import { formatClock } from '@/lib/format';
 import type { VariantKind } from '@/lib/types';
 import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST, getVariantMeta } from '@/lib/variants';
-import { statKey, useAppStore, useRecordsStore } from '@/stores';
+import { getStatBucket, useRecordsStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { VariantArtwork } from '@/ui/VariantArtwork';
@@ -54,7 +54,7 @@ function ProgressRing({ ratio, color }: { ratio: number; color: string }) {
 }
 
 export function RecordsView({ onBackHome, onOpenAcademy }: RecordsViewProps) {
-  const masteredLessons = useAppStore((s) => s.completedLessons.length);
+  const masteredLessons = useRecordsStore((s) => s.completedLessons.length);
   const stats = useRecordsStore((s) => s.stats);
   const dailyCompletedDates = useRecordsStore((s) => s.dailyCompletedDates);
 
@@ -69,7 +69,7 @@ export function RecordsView({ onBackHome, onOpenAcademy }: RecordsViewProps) {
 
   for (const v of VARIANT_LIST) {
     for (const d of DIFFICULTY_LIST) {
-      const bucket = stats[statKey(v.kind, d)];
+      const bucket = getStatBucket(stats, v.kind, d);
       if (!bucket || bucket.completedCount === 0) {
         continue;
       }
@@ -193,7 +193,7 @@ export function RecordsView({ onBackHome, onOpenAcademy }: RecordsViewProps) {
         <div className={styles.matrixRows}>
           {VARIANT_LIST.map((v) => {
             const conquered = DIFFICULTY_LIST.filter(
-              (d) => (stats[statKey(v.kind, d)]?.completedCount ?? 0) > 0,
+              (d) => (getStatBucket(stats, v.kind, d)?.completedCount ?? 0) > 0,
             ).length;
 
             return (
@@ -206,7 +206,7 @@ export function RecordsView({ onBackHome, onOpenAcademy }: RecordsViewProps) {
                     <div className={styles.variantName}>{v.name}</div>
                     <div className={styles.variantPips}>
                       {DIFFICULTY_LIST.map((d) => {
-                        const done = (stats[statKey(v.kind, d)]?.completedCount ?? 0) > 0;
+                        const done = (getStatBucket(stats, v.kind, d)?.completedCount ?? 0) > 0;
                         return (
                           <span
                             key={d}
@@ -222,7 +222,7 @@ export function RecordsView({ onBackHome, onOpenAcademy }: RecordsViewProps) {
 
                 <div className={styles.tileRow}>
                   {DIFFICULTY_LIST.map((d) => {
-                    const bucket = stats[statKey(v.kind, d)];
+                    const bucket = getStatBucket(stats, v.kind, d);
                     if (!bucket || bucket.completedCount === 0) {
                       return (
                         <div

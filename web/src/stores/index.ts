@@ -1,13 +1,13 @@
-export { APP_STORE_KEY, useAppStore } from './useAppStore';
+export { PREFERENCES_STORE_KEY, usePreferencesStore } from './usePreferencesStore';
 export {
   RECORDS_STORE_KEY,
-  bookmarkKey,
   computeProgressPct,
+  getStatBucket,
   hasSessionProgress,
-  statKey,
+  isBookmarkedRef,
+  isSamePuzzleRef,
   useRecordsStore,
   type AbandonedOptions,
-  type BookmarkTarget,
   type CompletionOptions,
 } from './useRecordsStore';
 export {
@@ -16,5 +16,6 @@ export {
   selectPrimarySession,
   useSessionStore,
   type PersistedSessionsState,
-  type SaveSessionInput,
+  type PrimarySession,
+  type SaveBoardSessionInput,
 } from './useSessionStore';

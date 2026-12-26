@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { useAppStore, useRecordsStore, useSessionStore } from '@/stores';
+import { usePreferencesStore, useRecordsStore, useSessionStore } from '@/stores';
 import { ModesView } from './ModesView';
 
 describe('ModesView (dedicated 5-variant & difficulty selector)', () => {
   beforeEach(() => {
     localStorage.clear();
-    useAppStore.getState().reset();
+    usePreferencesStore.getState().reset();
     useRecordsStore.getState().reset();
     useSessionStore.getState().reset();
   });

@@ -4,7 +4,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { useAppStore } from '@/stores';
+import { usePreferencesStore } from '@/stores';
 import { Badge } from './Badge';
 import { BookmarkButton } from './BookmarkButton';
 import { CopySeedButton } from './CopySeedButton';
@@ -13,7 +13,7 @@ import { SubpageLayout } from './SubpageLayout';
 describe('Shared UI primitives', () => {
   beforeEach(() => {
     localStorage.clear();
-    useAppStore.getState().reset();
+    usePreferencesStore.getState().reset();
   });
 
   it('renders SubpageLayout header, back button, theme toggle, and body', () => {

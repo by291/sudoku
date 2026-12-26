@@ -1,7 +1,7 @@
 /**
  * Minimal circular Light/Dark Paper & Ink theme toggle button shared across all NineGrid screens.
  *
- * Reads and toggles theme state directly from `useAppStore` (eliminating multi-level prop drilling)
+ * Reads and toggles theme state directly from `usePreferencesStore` (eliminating prop drilling)
  * and uses the native View Transitions API to radiate a smooth GPU-composited circular reveal from
  * the button's center across the viewport, falling back to an instant atomic swap when
  * `startViewTransition` is unavailable or `prefers-reduced-motion: reduce` is active.
@@ -10,15 +10,15 @@
 import { flushSync } from 'react-dom';
 import { Moon, Sun } from 'lucide-react';
 import type { ThemeMode } from '@/lib/types';
-import { useAppStore } from '@/stores';
+import { usePreferencesStore } from '@/stores';
 
 // Track the currently active View Transition so an aborted earlier transition's `finally`
 // cannot clear the `data-theme-transition` attributes belonging to a newer click.
 let activeTransition: ViewTransition | null = null;
 
 export function ThemeToggleButton() {
-  const theme = useAppStore((s) => s.theme);
-  const toggleTheme = useAppStore((s) => s.toggleTheme);
+  const theme = usePreferencesStore((s) => s.theme);
+  const toggleTheme = usePreferencesStore((s) => s.toggleTheme);
 
   const label = theme === 'light' ? '切换深色主题' : '切换浅色主题';
 

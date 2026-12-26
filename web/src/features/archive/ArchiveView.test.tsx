@@ -4,13 +4,13 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useAppStore, useRecordsStore } from '@/stores';
+import { usePreferencesStore, useRecordsStore } from '@/stores';
 import { ArchiveView } from './ArchiveView';
 
 describe('ArchiveView (bookmarks, inline notes, filters, and seed replay)', () => {
   beforeEach(() => {
     localStorage.clear();
-    useAppStore.getState().reset();
+    usePreferencesStore.getState().reset();
     useRecordsStore.getState().reset();
   });
 

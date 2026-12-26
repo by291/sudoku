@@ -2,14 +2,14 @@
  * Focused single-lesson study page (`#/academy/:lessonId`).
  *
  * Uses `SubpageLayout`, `@ark-ui/react/tabs` for Demo / Practice switching, and Zustand
- * (`useAppStore`) for persisting mastered drills.
+ * (`useRecordsStore`) for persisting mastered drills.
  */
 
 import { useState } from 'react';
 import { Tabs } from '@ark-ui/react/tabs';
 import { BookOpen, ChevronLeft, ChevronRight, Target } from 'lucide-react';
 import { getVariantMeta } from '@/lib/variants';
-import { useAppStore } from '@/stores';
+import { useRecordsStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { LessonPlayer } from './components/LessonPlayer';
@@ -30,8 +30,8 @@ export function LessonDetailView({
   onNavigateLesson,
 }: LessonDetailViewProps) {
   const [modeTab, setModeTab] = useState<'demo' | 'drill'>('demo');
-  const completedLessons = useAppStore((s) => s.completedLessons);
-  const markLessonCompleted = useAppStore((s) => s.markLessonCompleted);
+  const completedLessons = useRecordsStore((s) => s.completedLessons);
+  const markLessonCompleted = useRecordsStore((s) => s.markLessonCompleted);
 
   const foundIdx = ACADEMY_LESSONS.findIndex((l) => l.id === lessonId);
   const lessonIdx = foundIdx >= 0 ? foundIdx : 0;

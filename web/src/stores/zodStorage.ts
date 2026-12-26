@@ -1,5 +1,5 @@
 /**
- * Reusable Zustand `PersistStorage` adapter backed by `localStorage` and `zod/v4-mini`
+ * Reusable Zustand `PersistStorage` adapter backed by `localStorage` and Zod
  * runtime validation with strict storage-envelope version checking.
  *
  * Guarantees that missing, corrupted, version-mismatched, or schema-invalid payloads in
@@ -7,7 +7,7 @@
  * falls back cleanly to its initial state.
  */
 
-import type * as z from 'zod/v4-mini';
+import type { z } from 'zod';
 import type { PersistStorage, StorageValue } from 'zustand/middleware';
 
 /**
@@ -17,7 +17,7 @@ import type { PersistStorage, StorageValue } from 'zustand/middleware';
  * are rejected cleanly so stale storage schemas are dropped without legacy migration shims.
  */
 export function createValidatedStorage<T>(
-  stateSchema: z.ZodMiniType<T>,
+  stateSchema: z.ZodType<T>,
   expectedVersion?: number,
 ): PersistStorage<T> {
   return {
