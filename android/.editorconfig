@@ -23,6 +23,3 @@ ktlint_standard_no-wildcard-imports = enabled
 
 # Allow project-owned design system & haptics CompositionLocals.
 compose_allowed_composition_locals = LocalPaperInkColors,LocalNineGridHaptics
-
-# Allow immutable domain collections / core:model types while Batch 3 introduces stability config.
-compose_treat_as_lambda =

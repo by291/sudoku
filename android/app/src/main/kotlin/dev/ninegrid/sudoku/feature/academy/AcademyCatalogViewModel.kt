@@ -7,6 +7,7 @@ import dev.ninegrid.sudoku.core.data.repository.AcademyProgressRepository
 import dev.ninegrid.sudoku.core.model.LessonTier
 import dev.ninegrid.sudoku.core.model.TechniqueLesson
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 /** Reactive UI state for the 23-lesson Techniques Academy catalog. */
 data class AcademyCatalogUiState(
     val loading: Boolean = true,
+    val errorMessage: String? = null,
     val allLessons: List<TechniqueLesson> = emptyList(),
     val filteredLessons: List<TechniqueLesson> = emptyList(),
     val selectedTier: LessonTier? = null,
@@ -35,15 +37,17 @@ constructor(
 ) : ViewModel() {
     private val lessonsFlow = MutableStateFlow<List<TechniqueLesson>>(emptyList())
     private val loadedFlow = MutableStateFlow(false)
+    private val errorFlow = MutableStateFlow<String?>(null)
     private val tierFilterFlow = MutableStateFlow<LessonTier?>(null)
 
     val uiState: StateFlow<AcademyCatalogUiState> =
         combine(
             lessonsFlow,
             loadedFlow,
+            errorFlow,
             tierFilterFlow,
             academyProgressRepository.observeCompletedLessons()
-        ) { lessons, loaded, selectedTier, completedIds ->
+        ) { lessons, loaded, errorMessage, selectedTier, completedIds ->
             val filtered =
                 if (selectedTier == null) {
                     lessons
@@ -53,6 +57,7 @@ constructor(
 
             AcademyCatalogUiState(
                 loading = !loaded,
+                errorMessage = errorMessage,
                 allLessons = lessons,
                 filteredLessons = filtered,
                 selectedTier = selectedTier,
@@ -65,13 +70,34 @@ constructor(
         )
 
     init {
-        viewModelScope.launch {
-            lessonsFlow.value = curriculumSource.loadLessons()
-            loadedFlow.value = true
-        }
+        loadCurriculum()
     }
 
     fun selectTier(tier: LessonTier?) {
         tierFilterFlow.value = tier
+    }
+
+    /** Retries loading the Techniques Academy curriculum after a read/parse error. */
+    fun retry() {
+        loadCurriculum()
+    }
+
+    private fun loadCurriculum() {
+        loadedFlow.value = false
+        errorFlow.value = null
+
+        viewModelScope.launch {
+            try {
+                lessonsFlow.value = curriculumSource.loadLessons()
+                errorFlow.value = null
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+                lessonsFlow.value = emptyList()
+                errorFlow.value = "课程目录加载失败，请重试"
+            } finally {
+                loadedFlow.value = true
+            }
+        }
     }
 }

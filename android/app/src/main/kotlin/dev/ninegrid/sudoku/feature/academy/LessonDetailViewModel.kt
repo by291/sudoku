@@ -15,6 +15,7 @@ import dev.ninegrid.sudoku.core.model.CandidateTone
 import dev.ninegrid.sudoku.core.model.CellDigitTarget
 import dev.ninegrid.sudoku.core.model.DrillMode
 import dev.ninegrid.sudoku.core.model.TechniqueLesson
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +40,7 @@ data class AcademyBoardSnapshot(
 /** Reactive UI state for one interactive lesson walkthrough + single-step practice drill. */
 data class LessonDetailUiState(
     val loading: Boolean = true,
+    val errorMessage: String? = null,
     val lesson: TechniqueLesson? = null,
     val nextLessonId: String? = null,
     val isMastered: Boolean = false,
@@ -91,21 +93,49 @@ constructor(
         loadLesson(lessonId)
     }
 
+    /** Retries loading the lesson curriculum after an asset/parse failure. */
+    fun retry() {
+        _uiState.update { it.copy(loading = true, errorMessage = null) }
+        loadLesson(lessonId)
+    }
+
     private fun loadLesson(targetLessonId: String) {
         viewModelScope.launch {
-            val all = curriculumSource.loadLessons()
+            val all =
+                try {
+                    curriculumSource.loadLessons()
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Exception) {
+                    _uiState.update {
+                        it.copy(
+                            loading = false,
+                            lesson = null,
+                            errorMessage = "课程内容加载失败，请重试"
+                        )
+                    }
+                    return@launch
+                }
+
             val idx = all.indexOfFirst { it.id == targetLessonId }
             val lesson = all.getOrNull(idx) ?: all.firstOrNull()
             val nextId = if (idx >= 0 && idx + 1 < all.size) all[idx + 1].id else null
 
             if (lesson == null) {
-                _uiState.update { it.copy(loading = false, lesson = null) }
+                _uiState.update {
+                    it.copy(
+                        loading = false,
+                        lesson = null,
+                        errorMessage = "未找到对应的技巧课程"
+                    )
+                }
                 return@launch
             }
 
             _uiState.value =
                 LessonDetailUiState(
                     loading = false,
+                    errorMessage = null,
                     lesson = lesson,
                     nextLessonId = nextId,
                     isMastered = lesson.id in completedIds,
@@ -297,12 +327,26 @@ constructor(
             }
         val combinedCandidates = step.highlightCandidates + stepElimHighlights
 
-        // Show full candidate masks when `showAllCandidates` is enabled or step highlights candidates.
+        // Show full candidate masks ONLY when the lesson opts into `showAllCandidates`;
+        // for beginner lessons (`showAllCandidates == false`), display strictly the highlighted /
+        // eliminated candidate bits so the board stays clean instead of flooding all 81 cells.
         val notes =
-            if (lesson.showAllCandidates || combinedCandidates.isNotEmpty()) {
-                List(81) { idx -> if (values[idx] == 0) baseMasks[idx] else 0 }
-            } else {
-                List(81) { 0 }
+            when {
+                lesson.showAllCandidates -> {
+                    List(81) { idx -> if (values[idx] == 0) baseMasks[idx] else 0 }
+                }
+
+                combinedCandidates.isNotEmpty() -> {
+                    val focusedMasks = IntArray(81)
+                    for (item in combinedCandidates) {
+                        if (item.cell in 0..80 && item.digit in 1..9) {
+                            focusedMasks[item.cell] = focusedMasks[item.cell] or (1 shl (item.digit - 1))
+                        }
+                    }
+                    List(81) { idx -> if (values[idx] == 0) focusedMasks[idx] else 0 }
+                }
+
+                else -> List(81) { 0 }
             }
 
         return AcademyBoardSnapshot(
@@ -335,13 +379,17 @@ constructor(
                 values[winningHit.cell] = winningHit.digit
                 masks[winningHit.cell] = 0
             } else {
-                extraCandidates.add(
-                    CandidateHighlight(
-                        cell = winningHit.cell,
-                        digit = winningHit.digit,
-                        tone = CandidateTone.Eliminate
+                // Highlight all valid elimination targets once solved so multi-target techniques
+                // (X-Wing, Swordfish, etc.) reveal their full elimination impact.
+                for (target in drill.targets) {
+                    extraCandidates.add(
+                        CandidateHighlight(
+                            cell = target.cell,
+                            digit = target.digit,
+                            tone = CandidateTone.Eliminate
+                        )
                     )
-                )
+                }
             }
         }
 

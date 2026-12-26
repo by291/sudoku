@@ -39,6 +39,8 @@ constructor(
     @param:ApplicationContext private val context: Context
 ) : AcademyCurriculumSource {
     private val mutex = Mutex()
+
+    @Volatile
     private var cached: List<TechniqueLesson>? = null
 
     override suspend fun loadLessons(): List<TechniqueLesson> {

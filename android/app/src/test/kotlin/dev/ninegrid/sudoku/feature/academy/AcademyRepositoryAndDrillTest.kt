@@ -3,10 +3,14 @@ package dev.ninegrid.sudoku.feature.academy
 import dev.ninegrid.sudoku.core.data.repository.AcademyProgressRepository
 import dev.ninegrid.sudoku.core.model.ACADEMY_LESSON_COUNT
 import dev.ninegrid.sudoku.core.model.BoardGeometry
+import dev.ninegrid.sudoku.core.model.CandidateTone
+import dev.ninegrid.sudoku.core.model.DrillMode
 import dev.ninegrid.sudoku.core.model.LessonTier
 import dev.ninegrid.sudoku.core.model.TechniqueLesson
 import dev.ninegrid.sudoku.core.testing.FakeLessonProgressDao
+import dev.ninegrid.sudoku.core.testing.MutableClock
 import java.io.File
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -74,7 +78,7 @@ class AcademyRepositoryAndDrillTest {
         val multiTargetLesson = lessons.first { it.drill.targets.size > 1 }
 
         val progressDao = FakeLessonProgressDao()
-        val progressRepo = AcademyProgressRepository(progressDao)
+        val progressRepo = AcademyProgressRepository(progressDao, MutableClock())
         val curriculumRepo =
             object : AcademyCurriculumSource {
                 override suspend fun loadLessons(): List<TechniqueLesson> = lessons
@@ -105,5 +109,139 @@ class AcademyRepositoryAndDrillTest {
 
         assertTrue(vm.uiState.value.drillSolved)
         assertTrue(multiTargetLesson.id in progressRepo.observeCompletedLessons().first())
+    }
+
+    @Test
+    fun `demo snapshot for beginner lesson with showAllCandidates false only shows highlighted candidates`() = runTest(mainDispatcher) {
+        val raw = resolveSharedLessonsFile().readText(Charsets.UTF_8)
+        val lessons = AcademyCurriculumParser.parseLessons(raw)
+        val targetLesson =
+            lessons.first { lesson ->
+                !lesson.showAllCandidates &&
+                    lesson.steps.any { it.highlightCandidates.isNotEmpty() || it.eliminations.isNotEmpty() }
+            }
+        val targetStepIndex =
+            targetLesson.steps.indexOfFirst { it.highlightCandidates.isNotEmpty() || it.eliminations.isNotEmpty() }
+
+        val progressRepo = AcademyProgressRepository(FakeLessonProgressDao(), MutableClock())
+        val vm =
+            LessonDetailViewModel(
+                lessonId = targetLesson.id,
+                curriculumSource = object : AcademyCurriculumSource {
+                    override suspend fun loadLessons(): List<TechniqueLesson> = lessons
+                },
+                academyProgressRepository = progressRepo,
+                persistenceScope = backgroundScope
+            )
+        runCurrent()
+
+        repeat(targetStepIndex) { vm.nextStep() }
+        val step = targetLesson.steps[targetStepIndex]
+        val expectedCells =
+            (step.highlightCandidates.map { it.cell } + step.eliminations.map { it.cell }).toSet()
+
+        val values = vm.uiState.value.board.values
+        val notes = vm.uiState.value.board.notes
+        for (cell in 0 until 81) {
+            if (cell !in expectedCells || values[cell] != 0) {
+                assertEquals(
+                    "Beginner lesson ${targetLesson.id} step $targetStepIndex leaked candidate mask into cell $cell",
+                    0,
+                    notes[cell]
+                )
+            } else {
+                assertTrue("Highlighted empty cell $cell must display its candidate bits", notes[cell] != 0)
+            }
+        }
+    }
+
+    @Test
+    fun `solving a multi-target elimination drill highlights all drill targets as eliminated`() = runTest(mainDispatcher) {
+        val raw = resolveSharedLessonsFile().readText(Charsets.UTF_8)
+        val lessons = AcademyCurriculumParser.parseLessons(raw)
+        val multiElimLesson =
+            lessons.first { it.drill.mode == DrillMode.Eliminate && it.drill.targets.size > 1 }
+
+        val progressRepo = AcademyProgressRepository(FakeLessonProgressDao(), MutableClock())
+        val vm =
+            LessonDetailViewModel(
+                lessonId = multiElimLesson.id,
+                curriculumSource = object : AcademyCurriculumSource {
+                    override suspend fun loadLessons(): List<TechniqueLesson> = lessons
+                },
+                academyProgressRepository = progressRepo,
+                persistenceScope = backgroundScope
+            )
+        runCurrent()
+
+        vm.setMode(LessonViewMode.Drill)
+        val firstTarget = multiElimLesson.drill.targets.first()
+        vm.submitDrillAction(firstTarget.cell, firstTarget.digit)
+        runCurrent()
+
+        val eliminatedSet =
+            vm.uiState.value.board.overlay.highlightCandidates
+                .filter { it.tone == CandidateTone.Eliminate }
+                .map { it.cell to it.digit }
+                .toSet()
+
+        for (target in multiElimLesson.drill.targets) {
+            assertTrue(
+                "Expected target (${target.cell}, ${target.digit}) to be marked Eliminate after solving",
+                (target.cell to target.digit) in eliminatedSet
+            )
+        }
+    }
+
+    @Test
+    fun `curriculum load failure surfaces errorMessage and retry recovers cleanly`() = runTest(mainDispatcher) {
+        val raw = resolveSharedLessonsFile().readText(Charsets.UTF_8)
+        val lessons = AcademyCurriculumParser.parseLessons(raw)
+        var shouldFail = true
+
+        val flakySource =
+            object : AcademyCurriculumSource {
+                override suspend fun loadLessons(): List<TechniqueLesson> {
+                    if (shouldFail) throw IllegalStateException("corrupt asset")
+                    return lessons
+                }
+            }
+        val progressRepo = AcademyProgressRepository(FakeLessonProgressDao(), MutableClock())
+
+        val detailVm =
+            LessonDetailViewModel(
+                lessonId = lessons.first().id,
+                curriculumSource = flakySource,
+                academyProgressRepository = progressRepo,
+                persistenceScope = backgroundScope
+            )
+        val catalogVm = AcademyCatalogViewModel(flakySource, progressRepo)
+        runCurrent()
+
+        assertFalse(detailVm.uiState.value.loading)
+        assertTrue(detailVm.uiState.value.errorMessage != null)
+        assertFalse(catalogVm.uiState.first { !it.loading }.loading)
+        assertTrue(catalogVm.uiState.value.errorMessage != null)
+
+        shouldFail = false
+        detailVm.retry()
+        catalogVm.retry()
+        runCurrent()
+
+        assertEquals(lessons.first().id, detailVm.uiState.value.lesson?.id)
+        assertEquals(null, detailVm.uiState.value.errorMessage)
+        assertEquals(ACADEMY_LESSON_COUNT, catalogVm.uiState.first { it.allLessons.isNotEmpty() }.allLessons.size)
+        assertEquals(null, catalogVm.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `AcademyProgressRepository stamps completedAt using injected Clock`() = runTest(mainDispatcher) {
+        val fixedClock = MutableClock(Instant.ofEpochMilli(123_456_789L))
+        val dao = FakeLessonProgressDao()
+        val repo = AcademyProgressRepository(dao, fixedClock)
+
+        repo.markLessonCompleted("naked-single")
+
+        assertEquals(123_456_789L, dao.completedAt("naked-single"))
     }
 }

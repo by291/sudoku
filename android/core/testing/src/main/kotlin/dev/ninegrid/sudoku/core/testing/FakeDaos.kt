@@ -81,7 +81,8 @@ class FakeMatchRecordDao : MatchRecordDao {
     override fun observeAll(): Flow<List<MatchRecordEntity>> = items.map { list -> list.sortedByDescending { it.finishedAt } }
 
     override suspend fun insert(entity: MatchRecordEntity) {
-        items.value = listOf(entity) + items.value
+        // Mirror Room's OnConflictStrategy.REPLACE by replacing any existing row with the same ID.
+        items.value = listOf(entity) + items.value.filterNot { it.id == entity.id }
     }
 
     override suspend fun trimToLatest(limit: Int) {
@@ -148,15 +149,18 @@ class FakeDailyCompletionDao : DailyCompletionDao {
     }
 }
 
-/** In-memory [LessonProgressDao] persisting mastered Techniques Academy lesson IDs. */
+/** In-memory [LessonProgressDao] persisting mastered Techniques Academy lesson IDs and timestamps. */
 class FakeLessonProgressDao : LessonProgressDao {
-    private val items = MutableStateFlow<Set<String>>(emptySet())
+    private val items = MutableStateFlow<Map<String, Long>>(emptyMap())
 
-    override fun observeCompletedIds(): Flow<List<String>> = items.map { it.sorted() }
+    override fun observeCompletedIds(): Flow<List<String>> = items.map { it.keys.sorted() }
 
     override suspend fun upsert(entity: LessonProgressEntity) {
-        items.value = items.value + entity.lessonId
+        items.value = items.value + (entity.lessonId to entity.completedAt)
     }
+
+    /** Returns the recorded completion timestamp for [lessonId], or `null` if not mastered. */
+    fun completedAt(lessonId: String): Long? = items.value[lessonId]
 }
 
 /**
@@ -186,5 +190,5 @@ class InMemoryDataFixtures(
         sessionDao = sessionDao,
         clock = clock
     )
-    val academyRepo = AcademyProgressRepository(lessonDao)
+    val academyRepo = AcademyProgressRepository(lessonDao, clock)
 }
