@@ -1,7 +1,11 @@
 package dev.ninegrid.sudoku.feature.play
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.ninegrid.sudoku.core.data.di.ApplicationScope
 import dev.ninegrid.sudoku.core.data.preferences.UserPreferencesDataSource
@@ -21,8 +25,8 @@ import dev.ninegrid.sudoku.feature.play.model.GameAction
 import dev.ninegrid.sudoku.feature.play.model.GameReducer
 import dev.ninegrid.sudoku.feature.play.model.GameState
 import dev.ninegrid.sudoku.feature.play.model.GameStatus
+import java.time.Clock
 import java.time.LocalDate
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -72,16 +76,32 @@ sealed interface PlayUiEvent {
  * - Guards async puzzle generation and hints with monotonic sequence counters;
  * - Settles victories atomically with deduplication that resets cleanly on seed replays.
  */
-@HiltViewModel
+@HiltViewModel(assistedFactory = PlayViewModel.Factory::class)
 class PlayViewModel
-@Inject
+@AssistedInject
 constructor(
+    private val savedStateHandle: SavedStateHandle,
+    @Assisted initialIntent: PlayLaunchIntent,
     private val engine: SudokuEngine,
     private val sessionRepository: SessionRepository,
     private val recordsRepository: RecordsRepository,
     private val preferencesDataSource: UserPreferencesDataSource,
+    private val clock: Clock,
     @param:ApplicationScope private val persistenceScope: CoroutineScope
 ) : ViewModel() {
+    @AssistedFactory
+    interface Factory {
+        fun create(initialIntent: PlayLaunchIntent): PlayViewModel
+    }
+
+    private companion object {
+        const val KEY_ACTIVE_IS_DAILY = "active_is_daily"
+        const val KEY_ACTIVE_DAILY_DATE = "active_daily_date"
+        const val KEY_ACTIVE_VARIANT = "active_variant"
+        const val KEY_ACTIVE_DIFFICULTY = "active_difficulty"
+        const val KEY_ACTIVE_SEED = "active_seed"
+    }
+
     private val _uiState = MutableStateFlow(PlayUiState())
     val uiState: StateFlow<PlayUiState> = _uiState.asStateFlow()
 
@@ -95,10 +115,10 @@ constructor(
     private val _events = MutableSharedFlow<PlayUiEvent>(extraBufferCapacity = 16)
     val events: SharedFlow<PlayUiEvent> = _events.asSharedFlow()
 
-    private var hasInitialized = false
     private var requestSeq = 0L
     private var hintSeq = 0L
     private var recordedWinKey: String? = null
+    private var activeDailyDate: String? = null
 
     private var timerJob: Job? = null
     private var saveDebounceJob: Job? = null
@@ -124,24 +144,84 @@ constructor(
                 }
             }
         }
+
+        // Recover an active session across Android process death before falling back to initialIntent.
+        if (!recoverFromSavedStateIfPresent()) {
+            launch(initialIntent)
+        }
     }
 
     /**
-     * One-time initializer called from [PlayScreen]. Preserves live state across Activity
-     * recreation (rotation, theme, or font-scale changes) without wiping or regenerating the board.
+     * Restores the exact in-progress game recorded in [savedStateHandle] after process death so
+     * a recreated `PlayRoute(NewGame(...))` never overwrites or wipes a flushed session.
      */
-    fun initializeIfNeeded(intent: PlayLaunchIntent) {
-        if (hasInitialized) return
-        launch(intent)
+    private fun recoverFromSavedStateIfPresent(): Boolean {
+        val rawVariant = savedStateHandle.get<String>(KEY_ACTIVE_VARIANT) ?: return false
+        val rawDifficulty = savedStateHandle.get<String>(KEY_ACTIVE_DIFFICULTY) ?: return false
+        val seed = savedStateHandle.get<Long>(KEY_ACTIVE_SEED) ?: return false
+        val variant = VariantKind.entries.firstOrNull { it.name == rawVariant } ?: return false
+        val difficulty = Difficulty.entries.firstOrNull { it.name == rawDifficulty } ?: return false
+        val isDaily = savedStateHandle.get<Boolean>(KEY_ACTIVE_IS_DAILY) ?: false
+        val savedDailyDate = savedStateHandle.get<String>(KEY_ACTIVE_DAILY_DATE)
+
+        val seq = ++requestSeq
+        hintSeq += 1
+        recordedWinKey = null
+        lastLaunchIntent =
+            if (isDaily) {
+                PlayLaunchIntent.Daily
+            } else {
+                PlayLaunchIntent.ResumeVariant(variant, fallbackDifficulty = difficulty)
+            }
+
+        _uiState.update {
+            it.copy(
+                requestedVariant = variant,
+                requestedDifficulty = difficulty,
+                loading = true,
+                hintLoading = false,
+                errorMessage = null,
+                showVictorySheet = false
+            )
+        }
+
+        viewModelScope.launch {
+            val saved =
+                if (isDaily) {
+                    sessionRepository.getDailySession(expectedSeed = seed)
+                } else {
+                    sessionRepository.getVariantSession(variant)?.takeIf { it.puzzle.seed == seed }
+                }
+
+            if (saved != null && requestSeq == seq) {
+                restoreSavedSession(saved, fallbackDailyDate = savedDailyDate)
+                if (!saved.isDaily) {
+                    schedulePrefetch(saved.puzzle.variant, saved.puzzle.difficulty)
+                }
+                return@launch
+            }
+
+            // Fall back deterministically to the same seed if Room slot was cleared externally.
+            generateAndLoad(
+                seq = seq,
+                variant = variant,
+                difficulty = difficulty,
+                seed = seed,
+                isDaily = isDaily,
+                dailyDate = if (isDaily) savedDailyDate else null
+            )
+        }
+        return true
     }
 
     /** Loads or resumes a game matching [intent]. Safe to invoke again for replaying the same seed. */
     fun launch(intent: PlayLaunchIntent) {
-        hasInitialized = true
         lastLaunchIntent = intent
         val seq = ++requestSeq
         hintSeq += 1
         recordedWinKey = null
+        activeDailyDate = null
+        clearRecoveryState()
         stopClockLoop()
         prefetchJob?.cancel()
         engine.cancelPendingGeneration()
@@ -150,7 +230,7 @@ constructor(
         val (initialVariant, initialDifficulty) =
             when (intent) {
                 PlayLaunchIntent.Daily -> {
-                    val info = DailySeed.dailyInfo(DailySeed.todayDateString())
+                    val info = DailySeed.dailyInfo(DailySeed.todayDateString(clock))
                     info.variant to info.difficulty
                 }
 
@@ -181,11 +261,11 @@ constructor(
         viewModelScope.launch {
             when (intent) {
                 PlayLaunchIntent.Daily -> {
-                    val todayDate = DailySeed.todayDateString()
+                    val todayDate = DailySeed.todayDateString(clock)
                     val todayInfo = engine.getDailyChallengeInfo(LocalDate.parse(todayDate))
                     val saved = sessionRepository.getDailySession(expectedSeed = todayInfo.seed)
                     if (saved != null && requestSeq == seq) {
-                        restoreSavedSession(saved)
+                        restoreSavedSession(saved, fallbackDailyDate = todayDate)
                         return@launch
                     }
 
@@ -194,14 +274,15 @@ constructor(
                         variant = todayInfo.variant,
                         difficulty = todayInfo.difficulty,
                         seed = todayInfo.seed,
-                        isDaily = true
+                        isDaily = true,
+                        dailyDate = todayDate
                     )
                 }
 
                 is PlayLaunchIntent.ResumeVariant -> {
                     val saved = sessionRepository.getVariantSession(intent.variant)
                     if (saved != null && requestSeq == seq) {
-                        restoreSavedSession(saved)
+                        restoreSavedSession(saved, fallbackDailyDate = null)
                         schedulePrefetch(saved.puzzle.variant, saved.puzzle.difficulty)
                         return@launch
                     }
@@ -211,7 +292,8 @@ constructor(
                         variant = intent.variant,
                         difficulty = intent.fallbackDifficulty,
                         seed = null,
-                        isDaily = false
+                        isDaily = false,
+                        dailyDate = null
                     )
                 }
 
@@ -222,7 +304,8 @@ constructor(
                         variant = intent.variant,
                         difficulty = intent.difficulty,
                         seed = null,
-                        isDaily = false
+                        isDaily = false,
+                        dailyDate = null
                     )
                 }
 
@@ -233,14 +316,18 @@ constructor(
                         variant = intent.variant,
                         difficulty = intent.difficulty,
                         seed = intent.seed,
-                        isDaily = false
+                        isDaily = false,
+                        dailyDate = null
                     )
                 }
             }
         }
     }
 
-    private fun restoreSavedSession(saved: SavedSession) {
+    private fun restoreSavedSession(
+        saved: SavedSession,
+        fallbackDailyDate: String?
+    ) {
         val restored =
             GameReducer.reduce(
                 GameState.initial(),
@@ -254,7 +341,8 @@ constructor(
                     isDaily = saved.isDaily
                 )
             )
-        applyLoadedGame(restored)
+        val resolvedDailyDate = if (saved.isDaily) saved.dailyDate ?: fallbackDailyDate else null
+        applyLoadedGame(restored, dailyDate = resolvedDailyDate)
     }
 
     private suspend fun archiveOverwrittenNormalSession(variant: VariantKind) {
@@ -512,7 +600,8 @@ constructor(
         variant: VariantKind,
         difficulty: Difficulty,
         seed: Long?,
-        isDaily: Boolean
+        isDaily: Boolean,
+        dailyDate: String?
     ) {
         when (val result = engine.generatePuzzle(variant, difficulty, seed)) {
             is EngineResult.Success -> {
@@ -522,7 +611,7 @@ constructor(
                         GameState.initial(),
                         GameAction.LoadPuzzle(result.value, isDaily = isDaily)
                     )
-                applyLoadedGame(loaded)
+                applyLoadedGame(loaded, dailyDate = if (isDaily) dailyDate else null)
                 flushSessionNow()
                 if (!isDaily && seed == null) {
                     schedulePrefetch(variant, difficulty)
@@ -545,7 +634,22 @@ constructor(
         }
     }
 
-    private fun applyLoadedGame(game: GameState) {
+    private fun applyLoadedGame(
+        game: GameState,
+        dailyDate: String?
+    ) {
+        activeDailyDate = if (game.isDaily) dailyDate else null
+        val puzzle = game.puzzle
+        if (puzzle != null && game.status == GameStatus.Playing) {
+            savedStateHandle[KEY_ACTIVE_IS_DAILY] = game.isDaily
+            savedStateHandle[KEY_ACTIVE_DAILY_DATE] = activeDailyDate
+            savedStateHandle[KEY_ACTIVE_VARIANT] = puzzle.variant.name
+            savedStateHandle[KEY_ACTIVE_DIFFICULTY] = puzzle.difficulty.name
+            savedStateHandle[KEY_ACTIVE_SEED] = puzzle.seed
+        } else {
+            clearRecoveryState()
+        }
+
         val prefs = _uiState.value.preferences
         _elapsedSeconds.value = game.elapsedSeconds
         _uiState.update {
@@ -560,6 +664,14 @@ constructor(
         }
         observeBookmarkFor(game)
         startClockLoop()
+    }
+
+    private fun clearRecoveryState() {
+        savedStateHandle.remove<Boolean>(KEY_ACTIVE_IS_DAILY)
+        savedStateHandle.remove<String>(KEY_ACTIVE_DAILY_DATE)
+        savedStateHandle.remove<String>(KEY_ACTIVE_VARIANT)
+        savedStateHandle.remove<String>(KEY_ACTIVE_DIFFICULTY)
+        savedStateHandle.remove<Long>(KEY_ACTIVE_SEED)
     }
 
     private fun dispatchBoardEdit(action: GameAction) {
@@ -616,6 +728,15 @@ constructor(
         val winKey = "${puzzle.variant.name}:${puzzle.difficulty.name}:${puzzle.seed}"
         if (recordedWinKey == winKey) return
         recordedWinKey = winKey
+        clearRecoveryState()
+
+        val settlementDate =
+            if (wonState.isDaily) {
+                activeDailyDate ?: DailySeed.todayDateString(clock)
+            } else {
+                DailySeed.todayDateString(clock)
+            }
+        val settledAt = clock.millis()
 
         // Commit victory transaction on application scope so navigating Back never aborts the write.
         persistenceScope.launch {
@@ -626,7 +747,9 @@ constructor(
                 seed = puzzle.seed,
                 mistakes = wonState.mistakes,
                 hintsUsed = wonState.hintsUsed,
-                isDaily = wonState.isDaily
+                isDaily = wonState.isDaily,
+                dateStr = settlementDate,
+                nowMillis = settledAt
             )
         }
     }
@@ -667,7 +790,8 @@ constructor(
                 mistakes = cur.mistakes,
                 hintsUsed = cur.hintsUsed,
                 isDaily = cur.isDaily,
-                savedAt = System.currentTimeMillis()
+                dailyDate = if (cur.isDaily) activeDailyDate else null,
+                savedAt = clock.millis()
             )
         )
     }

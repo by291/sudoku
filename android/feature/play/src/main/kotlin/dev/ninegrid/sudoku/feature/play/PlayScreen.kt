@@ -74,7 +74,10 @@ fun PlayScreen(
     launchIntent: PlayLaunchIntent,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: PlayViewModel = hiltViewModel()
+    viewModel: PlayViewModel =
+        hiltViewModel<PlayViewModel, PlayViewModel.Factory>(
+            creationCallback = { factory -> factory.create(launchIntent) }
+        )
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = LocalPaperInkColors.current
@@ -84,10 +87,6 @@ fun PlayScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     var showInfoSheet by remember { mutableStateOf(false) }
-
-    LaunchedEffect(launchIntent) {
-        viewModel.initializeIfNeeded(launchIntent)
-    }
 
     // Collect one-shot haptic cues and transient snackbar messages.
     LaunchedEffect(Unit) {

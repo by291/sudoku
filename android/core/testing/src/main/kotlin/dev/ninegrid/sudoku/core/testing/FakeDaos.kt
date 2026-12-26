@@ -22,6 +22,8 @@ import dev.ninegrid.sudoku.core.model.Difficulty
 import dev.ninegrid.sudoku.core.model.MatchOutcome
 import dev.ninegrid.sudoku.core.model.VariantKind
 import java.time.Clock
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -162,7 +164,8 @@ class FakeLessonProgressDao : LessonProgressDao {
  * repository instances for JVM unit tests across `:core:data` and `:feature:*`.
  */
 class InMemoryDataFixtures(
-    val clock: MutableClock = MutableClock()
+    val clock: MutableClock = MutableClock(),
+    defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) {
     val sessionDao = FakeSessionDao()
     val matchDao = FakeMatchRecordDao()
@@ -173,7 +176,7 @@ class InMemoryDataFixtures(
     val transactionRunner = FakeTransactionRunner()
     val dateMonitor = LocalDateMonitor(clock)
 
-    val sessionRepo = SessionRepository(sessionDao, dailyDao)
+    val sessionRepo = SessionRepository(sessionDao, dailyDao, defaultDispatcher)
     val recordsRepo = RecordsRepository(
         transactionRunner = transactionRunner,
         matchRecordDao = matchDao,

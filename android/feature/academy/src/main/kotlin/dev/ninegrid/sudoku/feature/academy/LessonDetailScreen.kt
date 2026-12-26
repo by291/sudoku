@@ -41,7 +41,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,16 +74,15 @@ fun LessonDetailScreen(
     onNavigateBack: () -> Unit,
     onOpenNextLesson: (String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: LessonDetailViewModel = hiltViewModel()
+    viewModel: LessonDetailViewModel =
+        hiltViewModel<LessonDetailViewModel, LessonDetailViewModel.Factory>(
+            creationCallback = { factory -> factory.create(lessonId) }
+        )
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = LocalPaperInkColors.current
     val haptics = LocalNineGridHaptics.current
     var showLessonNotes by remember(lessonId) { mutableStateOf(false) }
-
-    LaunchedEffect(lessonId) {
-        viewModel.loadLesson(lessonId)
-    }
 
     Box(
         modifier =

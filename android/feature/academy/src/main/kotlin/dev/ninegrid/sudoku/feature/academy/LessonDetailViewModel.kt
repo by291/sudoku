@@ -2,6 +2,9 @@ package dev.ninegrid.sudoku.feature.academy
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.ninegrid.sudoku.core.data.di.ApplicationScope
 import dev.ninegrid.sudoku.core.data.repository.AcademyProgressRepository
@@ -12,7 +15,6 @@ import dev.ninegrid.sudoku.core.model.CandidateTone
 import dev.ninegrid.sudoku.core.model.CellDigitTarget
 import dev.ninegrid.sudoku.core.model.DrillMode
 import dev.ninegrid.sudoku.core.model.TechniqueLesson
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -56,19 +58,24 @@ data class LessonDetailUiState(
  * Parity rule (spec §8.6): hitting ANY single valid target in `lesson.drill.targets` completes
  * the drill and records mastery in [AcademyProgressRepository].
  */
-@HiltViewModel
+@HiltViewModel(assistedFactory = LessonDetailViewModel.Factory::class)
 class LessonDetailViewModel
-@Inject
+@AssistedInject
 constructor(
+    @Assisted private val lessonId: String,
     private val curriculumSource: AcademyCurriculumSource,
     private val academyProgressRepository: AcademyProgressRepository,
     @param:ApplicationScope private val persistenceScope: CoroutineScope
 ) : ViewModel() {
+    @AssistedFactory
+    interface Factory {
+        fun create(lessonId: String): LessonDetailViewModel
+    }
+
     private val _uiState = MutableStateFlow(LessonDetailUiState())
     val uiState: StateFlow<LessonDetailUiState> = _uiState.asStateFlow()
 
     private var completedIds: Set<String> = emptySet()
-    private var loadedLessonId: String? = null
 
     init {
         viewModelScope.launch {
@@ -80,16 +87,14 @@ constructor(
                 }
             }
         }
+
+        loadLesson(lessonId)
     }
 
-    /** Loads the lesson matching [lessonId], preserving demo/drill progress if already loaded. */
-    fun loadLesson(lessonId: String) {
-        if (loadedLessonId == lessonId && _uiState.value.lesson != null) return
-        loadedLessonId = lessonId
-
+    private fun loadLesson(targetLessonId: String) {
         viewModelScope.launch {
             val all = curriculumSource.loadLessons()
-            val idx = all.indexOfFirst { it.id == lessonId }
+            val idx = all.indexOfFirst { it.id == targetLessonId }
             val lesson = all.getOrNull(idx) ?: all.firstOrNull()
             val nextId = if (idx >= 0 && idx + 1 < all.size) all[idx + 1].id else null
 

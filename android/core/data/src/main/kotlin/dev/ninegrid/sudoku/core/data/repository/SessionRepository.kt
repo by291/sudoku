@@ -13,6 +13,7 @@ import dev.ninegrid.sudoku.core.model.VariantKind
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -47,10 +48,16 @@ data class SessionOverview(
  * and the immutable `Puzzle` JSON is cached per slot to avoid re-encoding on every edit.
  */
 @Singleton
-class SessionRepository @Inject constructor(
+class SessionRepository(
     private val sessionDao: SessionDao,
-    private val dailyCompletionDao: DailyCompletionDao
+    private val dailyCompletionDao: DailyCompletionDao,
+    private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) {
+    @Inject
+    constructor(
+        sessionDao: SessionDao,
+        dailyCompletionDao: DailyCompletionDao
+    ) : this(sessionDao, dailyCompletionDao, Dispatchers.Default)
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -102,7 +109,7 @@ class SessionRepository @Inject constructor(
             todayDailySession = todayDaily,
             dailyCompleted = dailyCompleted
         )
-    }.flowOn(Dispatchers.Default)
+    }.flowOn(defaultDispatcher)
 
     /** Convenience overload observing a single fixed [todayDate]. */
     fun observeSessionOverview(todayDate: String): Flow<SessionOverview> = observeSessionOverview(flowOf(todayDate))
@@ -122,13 +129,13 @@ class SessionRepository @Inject constructor(
     /** Loads the saved normal-mode session for [variant], decoding JSON off the Main thread. */
     suspend fun getVariantSession(variant: VariantKind): SavedSession? {
         val entity = sessionDao.getBySlot(SavedSession.variantSlotKey(variant)) ?: return null
-        return withContext(Dispatchers.Default) { entity.toModelOrNull() }
+        return withContext(defaultDispatcher) { entity.toModelOrNull() }
     }
 
     /** Loads the saved Daily Challenge session, optionally enforcing [expectedSeed]. */
     suspend fun getDailySession(expectedSeed: Long? = null): SavedSession? {
         val entity = sessionDao.getBySlot(SavedSession.DAILY_SLOT_KEY) ?: return null
-        val session = withContext(Dispatchers.Default) { entity.toModelOrNull() } ?: return null
+        val session = withContext(defaultDispatcher) { entity.toModelOrNull() } ?: return null
         if (!session.isDaily) return null
         if (expectedSeed != null && session.puzzle.seed != expectedSeed) return null
         return session
