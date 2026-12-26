@@ -1,11 +1,12 @@
 /**
  * Reusable 9×9 SudokuBoard component combining a semantic DOM grid with a precision SVG overlay.
  *
- * Shared across both Play Mode (variant cues, peer/knight/conflict highlights, candidate pencil marks,
- * two-stage hint focus) and Techniques Academy (step-by-step chain links, elimination red-crosses,
- * and clickable candidate drills).
+ * Shared across Play Mode (variant cues, peer/knight/conflict highlights, candidate pencil marks,
+ * two-stage hint focus), Techniques Academy (chain links, eliminations, clickable candidate drills),
+ * and Mode Selector previews (`readOnly` + `compact` presentation).
  */
 
+import { clsx } from 'clsx';
 import { getKnightPeers, getPeerCells } from '@/lib/conflicts';
 import type { Cage, VariantKind } from '@/lib/types';
 import { BoardSvgOverlay } from './BoardSvgOverlay';
@@ -33,17 +34,22 @@ export interface BoardOverlaySpec {
 
 export interface SudokuBoardProps {
   variant: VariantKind;
-  givens: number[];
-  values: number[];
-  notes: number[];
-  regions?: number[] | null;
-  cages?: Cage[];
+  givens: readonly number[];
+  values: readonly number[];
+  notes: readonly number[];
+  regions?: readonly number[] | null;
+  cages?: readonly Cage[];
   selectedCell: number | null;
   conflicts?: Set<number>;
   hintFocusCells?: Set<number>;
   hintTargetCell?: number | null;
   overlay?: BoardOverlaySpec;
   interactiveCandidates?: boolean;
+  /** Suppresses pointer/keyboard interactivity and renders a static decorative preview grid. */
+  readOnly?: boolean;
+  /** Scales typography and frame proportions for Mode Selector previews. */
+  compact?: boolean;
+  className?: string;
   onSelectCell?: (cell: number) => void;
   onCandidateClick?: (cell: number, digit: number) => void;
 }
@@ -63,14 +69,21 @@ export function SudokuBoard({
   hintTargetCell = null,
   overlay,
   interactiveCandidates = false,
+  readOnly = false,
+  compact = false,
+  className,
   onSelectCell,
   onCandidateClick,
 }: SudokuBoardProps) {
   // Compute direct exclusion peers and Anti-Knight visual peer markers for the active selection.
+  const mutableRegions = regions ? [...regions] : null;
+  const mutableCages = cages.map((cage) => ({ cells: [...cage.cells], sum: cage.sum }));
   const peerSet =
     selectedCell === null
       ? new Set<number>()
-      : new Set(getPeerCells({ variant, regions, cages }, selectedCell));
+      : new Set(
+          getPeerCells({ variant, regions: mutableRegions, cages: mutableCages }, selectedCell),
+        );
   const knightPeerSet =
     selectedCell !== null && variant === 'AntiKnight'
       ? new Set(getKnightPeers(selectedCell))
@@ -84,11 +97,21 @@ export function SudokuBoard({
     }
   }
 
-  const selectedValue = selectedCell !== null ? values[selectedCell] : 0;
+  const selectedValue = selectedCell !== null ? (values[selectedCell] ?? 0) : 0;
 
   return (
-    <div className={styles.boardFrame} role="grid" aria-label="9×9 数独棋盘">
-      <div className={`${styles.boardGrid} ${variant === 'Jigsaw' ? styles.boardGridJigsaw : ''}`}>
+    <div
+      className={clsx(
+        styles.boardFrame,
+        readOnly && styles.boardFrameReadOnly,
+        compact && styles.boardFrameCompact,
+        className,
+      )}
+      role={readOnly ? undefined : 'grid'}
+      aria-label={readOnly ? undefined : '9×9 数独棋盘'}
+      aria-hidden={readOnly ? true : undefined}
+    >
+      <div className={clsx(styles.boardGrid, variant === 'Jigsaw' && styles.boardGridJigsaw)}>
         {Array.from({ length: 81 }, (_, cell) => {
           const row = Math.floor(cell / 9);
           const col = cell % 9;
@@ -114,9 +137,9 @@ export function SudokuBoard({
             <div
               key={cell}
               // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- CSS Grid 9x9 board uses ARIA gridcell semantics
-              role="gridcell"
-              tabIndex={isSelected ? 0 : -1}
-              data-testid={`cell-${cell}`}
+              role={readOnly ? undefined : 'gridcell'}
+              tabIndex={readOnly ? undefined : isSelected ? 0 : -1}
+              data-testid={readOnly ? undefined : `cell-${cell}`}
               data-row={row}
               data-col={col}
               data-jigsaw-region={jigsawRegion}
@@ -129,32 +152,37 @@ export function SudokuBoard({
               data-hint-focus={String(isHintFocus)}
               data-hint-target={String(isHintTarget)}
               data-overlay-tone={overlayTone}
-              className={styles.sudokuCell}
-              onClick={() => onSelectCell?.(cell)}
-              onKeyDown={(ev) => {
-                if (ev.key === 'Enter' || ev.key === ' ') {
-                  ev.preventDefault();
-                  onSelectCell?.(cell);
-                }
-              }}
+              className={clsx(styles.sudokuCell, readOnly && styles.sudokuCellReadOnly)}
+              onClick={readOnly ? undefined : () => onSelectCell?.(cell)}
+              onKeyDown={
+                readOnly
+                  ? undefined
+                  : (ev) => {
+                      if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        onSelectCell?.(cell);
+                      }
+                    }
+              }
             >
               {isKnightPeer && <span className={styles.knightDot} aria-hidden="true" />}
 
               {val !== 0 ? (
                 <span
-                  className={`${styles.cellValue} ${isGiven ? styles.cellValueGiven : ''} ${
-                    isConflict ? styles.cellValueConflict : ''
-                  }`}
+                  className={clsx(
+                    styles.cellValue,
+                    compact && styles.cellValueCompact,
+                    isGiven && styles.cellValueGiven,
+                    isConflict && styles.cellValueConflict,
+                  )}
                 >
                   {val}
                 </span>
-              ) : (
+              ) : !readOnly ? (
                 <div
                   data-testid={`cell-notes-${cell}`}
                   data-killer-notes={variant === 'Killer' ? 'true' : undefined}
-                  className={`${styles.cellNotes} ${
-                    variant === 'Killer' ? styles.cellNotesKiller : ''
-                  }`}
+                  className={clsx(styles.cellNotes, variant === 'Killer' && styles.cellNotesKiller)}
                 >
                   {DIGITS.map((d) => {
                     const active = (noteMask & (1 << (d - 1))) !== 0;
@@ -170,9 +198,10 @@ export function SudokuBoard({
                         type="button"
                         data-testid={`cand-${cell}-${d}`}
                         data-tone={tone}
-                        className={`${styles.cellNoteDigit} ${
-                          interactiveCandidates ? styles.cellNoteDigitInteractive : ''
-                        }`}
+                        className={clsx(
+                          styles.cellNoteDigit,
+                          interactiveCandidates && styles.cellNoteDigitInteractive,
+                        )}
                         onClick={(ev) => {
                           if (!interactiveCandidates) {
                             return;
@@ -186,13 +215,18 @@ export function SudokuBoard({
                     );
                   })}
                 </div>
-              )}
+              ) : null}
             </div>
           );
         })}
       </div>
 
-      <BoardSvgOverlay variant={variant} regions={regions} cages={cages} links={overlay?.links} />
+      <BoardSvgOverlay
+        variant={variant}
+        regions={mutableRegions}
+        cages={mutableCages}
+        links={overlay?.links}
+      />
     </div>
   );
 }

@@ -1,0 +1,37 @@
+/**
+ * Scoped styles for semantic pill badges shared across NineGrid views.
+ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.neutral {
+  font-weight: 600;
+  background: var(--bg-surface-alt);
+  color: var(--ink-secondary);
+}
+
+.gold {
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold);
+}
+
+.jade {
+  background: var(--accent-jade-soft);
+  color: var(--accent-jade);
+}
+
+.muted {
+  font-weight: 600;
+  background: var(--bg-surface-alt);
+  color: var(--ink-muted);
+}

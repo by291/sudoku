@@ -2,13 +2,19 @@
  * Regression tests for `ThemeToggleButton`'s View Transitions API circular reveal lifecycle.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { ThemeToggleButton, type ThemeMode } from './ThemeToggleButton';
+import { useAppStore } from '@/stores';
+import { ThemeToggleButton } from './ThemeToggleButton';
 
 describe('ThemeToggleButton View Transition cleanup', () => {
   const originalStartViewTransition = document.startViewTransition;
   const originalAnimate = document.documentElement.animate;
+
+  beforeEach(() => {
+    localStorage.clear();
+    useAppStore.getState().reset();
+  });
 
   afterEach(() => {
     document.startViewTransition = originalStartViewTransition;
@@ -45,12 +51,7 @@ describe('ThemeToggleButton View Transition cleanup', () => {
       } as unknown as ViewTransition;
     });
 
-    let currentTheme: ThemeMode = 'light';
-    const onToggle = vi.fn(() => {
-      currentTheme = currentTheme === 'light' ? 'dark' : 'light';
-    });
-
-    const { rerender } = render(<ThemeToggleButton theme={currentTheme} onToggle={onToggle} />);
+    render(<ThemeToggleButton />);
 
     // 1st click: Light -> Dark (expand on `::view-transition-new(root)`).
     fireEvent.click(screen.getByRole('button', { name: '切换深色主题' }));
@@ -68,7 +69,6 @@ describe('ThemeToggleButton View Transition cleanup', () => {
     expect(document.documentElement.dataset.themeTransition).toBeUndefined();
 
     // 2nd click: Dark -> Light (collapse on `::view-transition-old(root)`).
-    rerender(<ThemeToggleButton theme={currentTheme} onToggle={onToggle} />);
     fireEvent.click(screen.getByRole('button', { name: '切换浅色主题' }));
     await act(async () => {
       await Promise.resolve();
@@ -80,12 +80,9 @@ describe('ThemeToggleButton View Transition cleanup', () => {
       finishResolvers[1]();
       await Promise.resolve();
     });
-
-    // The collapsed `circle(0px)` animation on `::view-transition-old(root)` must be cancelled.
     expect(cancelSpies[1]).toHaveBeenCalledTimes(1);
 
     // 3rd click: Light -> Dark again (expand must run cleanly without a stale old-layer clip).
-    rerender(<ThemeToggleButton theme={currentTheme} onToggle={onToggle} />);
     fireEvent.click(screen.getByRole('button', { name: '切换深色主题' }));
     await act(async () => {
       await Promise.resolve();

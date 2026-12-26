@@ -109,4 +109,24 @@ describe('SudokuBoard (DOM + SVG variant & academy overlays)', () => {
     fireEvent.click(candBtn);
     expect(onCandidateClick).toHaveBeenCalledWith(10, 3);
   });
+
+  it('supports static readOnly preview mode without grid ARIA roles or click handlers', () => {
+    const onSelectCell = vi.fn();
+    const { container } = render(
+      <SudokuBoard
+        variant="Diagonal"
+        givens={empty81()}
+        values={empty81()}
+        notes={empty81()}
+        selectedCell={40}
+        readOnly
+        compact
+        onSelectCell={onSelectCell}
+      />,
+    );
+
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(screen.getByTestId('diagonal-axes')).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+  });
 });

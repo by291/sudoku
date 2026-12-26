@@ -15,6 +15,16 @@
   user-select: none;
 }
 
+.boardFrameReadOnly {
+  pointer-events: none;
+}
+
+.boardFrameCompact {
+  max-width: 392px;
+  border-width: 2.2px;
+  border-radius: 11px;
+}
+
 .boardGrid {
   position: relative;
   z-index: 1;
@@ -49,6 +59,10 @@
   padding: 0;
   cursor: pointer;
   transition: background-color 0.12s ease;
+}
+
+.sudokuCellReadOnly {
+  cursor: default;
 }
 
 .sudokuCell[data-col='8'] {
@@ -170,6 +184,10 @@
   line-height: 1;
   font-weight: 500;
   color: var(--ink-user);
+}
+
+.cellValueCompact {
+  font-size: clamp(14px, 2vw, 18px);
 }
 
 .cellValueGiven {

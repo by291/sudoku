@@ -1,14 +1,16 @@
 /**
  * Minimal circular Light/Dark Paper & Ink theme toggle button shared across all NineGrid screens.
  *
- * Uses the native View Transitions API to radiate a smooth GPU-composited circular reveal from
- * the button's center across the viewport, falling back to an instant atomic theme swap when
+ * Reads and toggles theme state directly from `useAppStore` (eliminating multi-level prop drilling)
+ * and uses the native View Transitions API to radiate a smooth GPU-composited circular reveal from
+ * the button's center across the viewport, falling back to an instant atomic swap when
  * `startViewTransition` is unavailable or `prefers-reduced-motion: reduce` is active.
  */
 
 import { flushSync } from 'react-dom';
 import { Moon, Sun } from 'lucide-react';
-import type { ThemeMode } from '@/app/store';
+import type { ThemeMode } from '@/lib/types';
+import { useAppStore } from '@/stores';
 
 export type { ThemeMode };
 
@@ -16,12 +18,10 @@ export type { ThemeMode };
 // cannot clear the `data-theme-transition` attributes belonging to a newer click.
 let activeTransition: ViewTransition | null = null;
 
-interface ThemeToggleButtonProps {
-  theme: ThemeMode;
-  onToggle: () => void;
-}
+export function ThemeToggleButton() {
+  const theme = useAppStore((s) => s.theme);
+  const toggleTheme = useAppStore((s) => s.toggleTheme);
 
-export function ThemeToggleButton({ theme, onToggle }: ThemeToggleButtonProps) {
   const label = theme === 'light' ? '切换深色主题' : '切换浅色主题';
 
   const handleClick = (ev: React.MouseEvent<HTMLButtonElement>) => {
@@ -29,7 +29,7 @@ export function ThemeToggleButton({ theme, onToggle }: ThemeToggleButtonProps) {
     const startViewTransition = document.startViewTransition?.bind(document);
 
     if (!startViewTransition || prefersReducedMotion) {
-      onToggle();
+      toggleTheme();
       return;
     }
 
@@ -51,7 +51,7 @@ export function ThemeToggleButton({ theme, onToggle }: ThemeToggleButtonProps) {
 
     const transition = startViewTransition(() => {
       flushSync(() => {
-        onToggle();
+        toggleTheme();
       });
       root.dataset.theme = nextTheme;
     });
