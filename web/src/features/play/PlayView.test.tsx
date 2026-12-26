@@ -224,6 +224,11 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     ).toBeInTheDocument();
     expect(screen.getByTestId('cand-20-3')).toHaveAttribute('data-tone', 'eliminate');
     expect(screen.getByTestId('academy-link-0')).toBeInTheDocument();
+
+    // Clicking Hint a second time dismisses the active hint HUD without re-invoking the engine.
+    fireEvent.click(screen.getByRole('button', { name: '提示' }));
+    expect(screen.queryByText(/先结合「XY-Wing 翼型排除」删去 1 处候选数/)).not.toBeInTheDocument();
+    expect(engine.getHint).toHaveBeenCalledTimes(1);
   });
 
   it('closes the portaled victory dialog when PlayView becomes inactive after clicking 返回', async () => {

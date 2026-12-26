@@ -253,6 +253,12 @@ export function PlayView({
       return;
     }
 
+    // Clicking Hint (or pressing H) again while a hint is visible dismisses it cleanly.
+    if (state.activeHint) {
+      dispatch({ type: 'CLEAR_HINT' });
+      return;
+    }
+
     const hintSeq = ++hintSeqRef.current;
     const reqSeq = reqSeqRef.current;
     const expectedValuesKey = state.values.join('');
