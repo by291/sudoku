@@ -3,15 +3,15 @@
  *
  * Kept separate from `usePlayStore` so 1-second display updates re-render ONLY tiny clock
  * consumers (`<PlayClock />` and `<VictoryDialog />`) without touching the 9×9 board or
- * toolbar. Using wall-clock deltas (`Date.now() - startedAtMs`) instead of counter ticks
- * ensures accuracy across background-tab throttling and rapid pause/resume toggles.
+ * toolbar. Accumulates exact elapsed milliseconds (`baseMs`) so rapid pause/resume toggles
+ * and temporary header popovers never drop sub-second time.
  */
 
 import { create } from 'zustand';
 
 export interface PlayClockState {
-  /** Accumulated whole seconds from all completed running segments prior to `startedAtMs`. */
-  baseSeconds: number;
+  /** Accumulated elapsed milliseconds from all completed running segments prior to `startedAtMs`. */
+  baseMs: number;
   /** Wall-clock timestamp (`ms`) when the active running segment began, or `null` when paused. */
   startedAtMs: number | null;
   /** Reactive whole seconds rendered in `<PlayClock />` and `<VictoryDialog />`. */
@@ -30,28 +30,26 @@ function clampSeconds(seconds: number): number {
   return Math.max(0, Math.floor(seconds));
 }
 
-function computeElapsed(baseSeconds: number, startedAtMs: number | null, nowMs: number): number {
+function computeElapsedMs(baseMs: number, startedAtMs: number | null, nowMs: number): number {
   if (startedAtMs === null) {
-    return baseSeconds;
+    return baseMs;
   }
 
-  const deltaSeconds = Math.max(0, Math.floor((nowMs - startedAtMs) / 1000));
-
-  return baseSeconds + deltaSeconds;
+  return baseMs + Math.max(0, nowMs - startedAtMs);
 }
 
 export const usePlayClockStore = create<PlayClockState>((set, get) => ({
-  baseSeconds: 0,
+  baseMs: 0,
   startedAtMs: null,
   displaySeconds: 0,
 
   reset: (seconds = 0) => {
-    const clean = clampSeconds(seconds);
+    const cleanSeconds = clampSeconds(seconds);
 
     set({
-      baseSeconds: clean,
+      baseMs: cleanSeconds * 1000,
       startedAtMs: null,
-      displaySeconds: clean,
+      displaySeconds: cleanSeconds,
     });
   },
 
@@ -64,31 +62,32 @@ export const usePlayClockStore = create<PlayClockState>((set, get) => ({
   },
 
   pause: (nowMs = Date.now()) => {
-    const { baseSeconds, startedAtMs } = get();
+    const { baseMs, startedAtMs } = get();
     if (startedAtMs === null) {
-      return baseSeconds;
+      return Math.floor(baseMs / 1000);
     }
 
-    const total = computeElapsed(baseSeconds, startedAtMs, nowMs);
+    const totalMs = computeElapsedMs(baseMs, startedAtMs, nowMs);
+    const totalSeconds = Math.floor(totalMs / 1000);
 
     set({
-      baseSeconds: total,
+      baseMs: totalMs,
       startedAtMs: null,
-      displaySeconds: total,
+      displaySeconds: totalSeconds,
     });
 
-    return total;
+    return totalSeconds;
   },
 
   syncNow: (nowMs = Date.now()) => {
-    const { baseSeconds, startedAtMs, displaySeconds } = get();
-    const total = computeElapsed(baseSeconds, startedAtMs, nowMs);
+    const { baseMs, startedAtMs, displaySeconds } = get();
+    const totalSeconds = Math.floor(computeElapsedMs(baseMs, startedAtMs, nowMs) / 1000);
 
     // Avoid notifying React subscribers when the displayed whole second has not changed.
-    if (total !== displaySeconds) {
-      set({ displaySeconds: total });
+    if (totalSeconds !== displaySeconds) {
+      set({ displaySeconds: totalSeconds });
     }
 
-    return total;
+    return totalSeconds;
   },
 }));

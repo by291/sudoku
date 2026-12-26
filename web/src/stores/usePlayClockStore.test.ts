@@ -14,14 +14,14 @@ describe('usePlayClockStore (wall-clock delta timer)', () => {
   it('resets and clamps negative or fractional initial seconds', () => {
     usePlayClockStore.getState().reset(45.9);
     expect(usePlayClockStore.getState()).toMatchObject({
-      baseSeconds: 45,
+      baseMs: 45_000,
       startedAtMs: null,
       displaySeconds: 45,
     });
 
     usePlayClockStore.getState().reset(-12);
     expect(usePlayClockStore.getState()).toMatchObject({
-      baseSeconds: 0,
+      baseMs: 0,
       startedAtMs: null,
       displaySeconds: 0,
     });
@@ -38,10 +38,10 @@ describe('usePlayClockStore (wall-clock delta timer)', () => {
     expect(store.syncNow(13_500)).toBe(57);
     expect(usePlayClockStore.getState().displaySeconds).toBe(57);
 
-    // Pausing folds the 12s segment into `baseSeconds` and freezes future syncs.
+    // Pausing folds the 12.5s segment into `baseMs` (57.5s -> 57s) and freezes future syncs.
     expect(store.pause(13_500)).toBe(57);
     expect(usePlayClockStore.getState()).toMatchObject({
-      baseSeconds: 57,
+      baseMs: 57_500,
       startedAtMs: null,
       displaySeconds: 57,
     });
@@ -69,11 +69,25 @@ describe('usePlayClockStore (wall-clock delta timer)', () => {
     expect(store.syncNow(2_900)).toBe(1);
     expect(listener).toHaveBeenCalledTimes(1);
 
-    // Pause at 3.2s (+2s) then resume later for +4s -> total 6s.
+    // Pause at 3.2s (+2.2s) then resume later for +4.1s -> total 6.3s -> 6s.
     expect(store.pause(3_200)).toBe(2);
     store.start(10_000);
     expect(store.pause(14_100)).toBe(6);
 
     unsubscribe();
+  });
+
+  it('preserves sub-second milliseconds across rapid pause/resume cycles without dropping time', () => {
+    const store = usePlayClockStore.getState();
+
+    // Five consecutive 800ms active segments must accumulate to 4.0s (not 0s).
+    for (let i = 0; i < 5; i++) {
+      const startAt = i * 2_000;
+      store.start(startAt);
+      store.pause(startAt + 800);
+    }
+
+    expect(usePlayClockStore.getState().displaySeconds).toBe(4);
+    expect(store.syncNow(20_000)).toBe(4);
   });
 });
