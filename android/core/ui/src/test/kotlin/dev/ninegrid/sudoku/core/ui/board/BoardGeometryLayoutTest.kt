@@ -80,4 +80,50 @@ class BoardGeometryLayoutTest {
         // Cell 3 (region 0) and cell 4 (region 1) MUST have a vertical thick border at row=0, col=4.
         assertTrue(BoardGeometryLayout.GridEdge(isVertical = true, row = 0, col = 4) in edges)
     }
+
+    @Test
+    fun `killerCageBorders flags concave interior corners on L-shaped cages and clears them on solid rectangles`() {
+        // L-shaped cage covering cells 0 (r0,c0), 1 (r0,c1), and 9 (r1,c0); diagonal cell 10 is outside.
+        val lCage = Cage(cells = listOf(0, 1, 9), sum = 14)
+        val lBorders = BoardGeometryLayout.killerCageBorders(lCage)
+        val cell0 = lBorders.getValue(0)
+        assertTrue(cell0.concaveBottomRight)
+        assertFalse(cell0.concaveTopLeft)
+        assertFalse(cell0.concaveTopRight)
+        assertFalse(cell0.concaveBottomLeft)
+
+        // Solid 2×2 square cage covering 0, 1, 9, 10 has zero concave corners.
+        val squareCage = Cage(cells = listOf(0, 1, 9, 10), sum = 20)
+        val squareBorders = BoardGeometryLayout.killerCageBorders(squareCage)
+        assertFalse(squareBorders.getValue(0).concaveBottomRight)
+    }
+
+    @Test
+    fun `computeBoardFontSizesSp clamps rendered pixel height inside cell and sub-cell bounds at 2x fontScale`() {
+        val cellPx = 99f
+        val density = 3f
+        val fontScale = 2.0f
+
+        val sizes = BoardGeometryLayout.computeBoardFontSizesSp(cellPx = cellPx, density = density, fontScale = fontScale)
+        val spToPx = density * fontScale
+
+        val digitPx = sizes.digitSp * spToPx
+        val notePx = sizes.noteSp * spToPx
+        val sumPx = sizes.killerSumSp * spToPx
+
+        assertTrue("digitPx=$digitPx exceeded 68% of cellPx=$cellPx", digitPx <= cellPx * 0.68f + 0.01f)
+        assertTrue("notePx=$notePx exceeded 28% of cellPx=$cellPx (would overflow 33px sub-cell)", notePx <= cellPx * 0.28f + 0.01f)
+        assertTrue("sumPx=$sumPx exceeded 26% of cellPx=$cellPx", sumPx <= cellPx * 0.26f + 0.01f)
+    }
+
+    @Test
+    fun `moveCellSelection moves within 9x9 bounds and initializes to cell 0 when unselected`() {
+        assertEquals(0, BoardGeometryLayout.moveCellSelection(currentCell = null, deltaRow = 0, deltaCol = 1))
+        assertEquals(0, BoardGeometryLayout.moveCellSelection(currentCell = 0, deltaRow = -1, deltaCol = 0))
+        assertEquals(0, BoardGeometryLayout.moveCellSelection(currentCell = 0, deltaRow = 0, deltaCol = -1))
+        assertEquals(1, BoardGeometryLayout.moveCellSelection(currentCell = 0, deltaRow = 0, deltaCol = 1))
+        assertEquals(9, BoardGeometryLayout.moveCellSelection(currentCell = 0, deltaRow = 1, deltaCol = 0))
+        assertEquals(80, BoardGeometryLayout.moveCellSelection(currentCell = 80, deltaRow = 1, deltaCol = 1))
+        assertEquals(71, BoardGeometryLayout.moveCellSelection(currentCell = 80, deltaRow = -1, deltaCol = 0))
+    }
 }

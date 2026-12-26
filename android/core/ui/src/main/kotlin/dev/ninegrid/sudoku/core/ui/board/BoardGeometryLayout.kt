@@ -3,17 +3,26 @@ package dev.ninegrid.sudoku.core.ui.board
 import dev.ninegrid.sudoku.core.model.Cage
 
 /**
- * Pure pixel-to-cell hit testing and structural border extraction helpers used by [SudokuBoard].
+ * Pure pixel-to-cell hit testing, px-bounded font scaling, keyboard navigation, and structural
+ * border extraction helpers used by [SudokuBoard].
  *
  * Kept free of Android UI framework calls so every board geometry invariant runs in fast JVM tests.
  */
 object BoardGeometryLayout {
-    /** Flags denoting which sides of a Killer cage cell lie on the cage's outer perimeter. */
+    /**
+     * Flags denoting which sides of a Killer cage cell lie on the cage's outer perimeter, plus
+     * concave interior-corner flags where two orthogonal neighbors belong to the cage while the
+     * diagonal neighbor sits outside (L/T/Z/U-shaped cages).
+     */
     data class CellPerimeter(
         val top: Boolean,
         val right: Boolean,
         val bottom: Boolean,
-        val left: Boolean
+        val left: Boolean,
+        val concaveTopLeft: Boolean = false,
+        val concaveTopRight: Boolean = false,
+        val concaveBottomLeft: Boolean = false,
+        val concaveBottomRight: Boolean = false
     )
 
     /** Thick interior grid edge separating two different irregular Jigsaw regions. */
@@ -21,6 +30,13 @@ object BoardGeometryLayout {
         val isVertical: Boolean,
         val row: Int,
         val col: Int
+    )
+
+    /** Target board typography sizes expressed in `sp`, bounded in pixels against `cellPx`. */
+    data class BoardFontSizesSp(
+        val digitSp: Float,
+        val noteSp: Float,
+        val killerSumSp: Float
     )
 
     /** Maps a touch coordinate `(x, y)` inside a square board of size [boardSizePx] to `0..80`. */
@@ -38,7 +54,59 @@ object BoardGeometryLayout {
         return row * 9 + col
     }
 
-    /** Computes which sides of each cell in [cage] form the dashed outer boundary of the cage. */
+    /**
+     * Computes `sp` sizes for main digits, 3×3 pencil notes, and Killer sum badges by clamping in
+     * raw pixels first so high system `fontScale` (e.g. `1.5x`–`2.0x`) can never overflow cell or
+     * sub-cell bounds.
+     */
+    fun computeBoardFontSizesSp(
+        cellPx: Float,
+        density: Float,
+        fontScale: Float
+    ): BoardFontSizesSp {
+        val safeDensity = density.coerceAtLeast(0.5f)
+        val safeFontScale = fontScale.coerceAtLeast(0.5f)
+        val spToPx = safeDensity * safeFontScale
+
+        val digitPx =
+            (cellPx * 0.56f).coerceIn(
+                minimumValue = minOf(8f * safeDensity, cellPx * 0.68f),
+                maximumValue = minOf(26f * safeDensity, cellPx * 0.68f)
+            )
+        val notePx =
+            (cellPx * 0.23f).coerceIn(
+                minimumValue = minOf(5.5f * safeDensity, cellPx * 0.28f),
+                maximumValue = minOf(11.5f * safeDensity, cellPx * 0.28f)
+            )
+        val sumPx =
+            (cellPx * 0.21f).coerceIn(
+                minimumValue = minOf(5.5f * safeDensity, cellPx * 0.26f),
+                maximumValue = minOf(10.5f * safeDensity, cellPx * 0.26f)
+            )
+
+        return BoardFontSizesSp(
+            digitSp = digitPx / spToPx,
+            noteSp = notePx / spToPx,
+            killerSumSp = sumPx / spToPx
+        )
+    }
+
+    /**
+     * Moves hardware-keyboard/D-pad cell selection by `(deltaRow, deltaCol)` clamped within `0..8`.
+     * Initializes to cell `0` (top-left) when no cell is currently selected.
+     */
+    fun moveCellSelection(
+        currentCell: Int?,
+        deltaRow: Int,
+        deltaCol: Int
+    ): Int {
+        if (currentCell == null || currentCell !in 0..80) return 0
+        val nextRow = (currentCell / 9 + deltaRow).coerceIn(0, 8)
+        val nextCol = (currentCell % 9 + deltaCol).coerceIn(0, 8)
+        return nextRow * 9 + nextCol
+    }
+
+    /** Computes perimeter sides and concave inner-corner elbows for every cell in [cage]. */
     fun killerCageBorders(cage: Cage): Map<Int, CellPerimeter> {
         val memberSet = cage.cells.toSet()
 
@@ -52,13 +120,22 @@ object BoardGeometryLayout {
                 val hasLeft = c > 0 && (r * 9 + (c - 1)) in memberSet
                 val hasRight = c < 8 && (r * 9 + (c + 1)) in memberSet
 
+                val hasTopLeft = r > 0 && c > 0 && ((r - 1) * 9 + (c - 1)) in memberSet
+                val hasTopRight = r > 0 && c < 8 && ((r - 1) * 9 + (c + 1)) in memberSet
+                val hasBottomLeft = r < 8 && c > 0 && ((r + 1) * 9 + (c - 1)) in memberSet
+                val hasBottomRight = r < 8 && c < 8 && ((r + 1) * 9 + (c + 1)) in memberSet
+
                 put(
                     cell,
                     CellPerimeter(
                         top = !hasTop,
                         right = !hasRight,
                         bottom = !hasBottom,
-                        left = !hasLeft
+                        left = !hasLeft,
+                        concaveTopLeft = hasTop && hasLeft && !hasTopLeft,
+                        concaveTopRight = hasTop && hasRight && !hasTopRight,
+                        concaveBottomLeft = hasBottom && hasLeft && !hasBottomLeft,
+                        concaveBottomRight = hasBottom && hasRight && !hasBottomRight
                     )
                 )
             }
