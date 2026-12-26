@@ -137,7 +137,7 @@ impl SolverState {
                         continue;
                     }
 
-                    let low = combo & combo.wrapping_neg();
+                    let low = combo.isolate_lowest_one();
                     let high = combo ^ low;
 
                     if (self.cands[c0] & low) != 0 && (self.cands[c1] & high) != 0 {
@@ -340,7 +340,7 @@ fn dfs_search(
     let mut mask = state.cands[cell];
 
     while mask != 0 {
-        let bit = mask & mask.wrapping_neg();
+        let bit = mask.isolate_lowest_one();
         digits[count] = bit_to_digit(bit);
         count += 1;
         mask ^= bit;
@@ -473,15 +473,7 @@ pub fn count_solutions(board: &[u8; 81], constraints: &ConstraintSet, limit: usi
 mod tests {
     use super::{count_solutions, solve_with_stats};
     use crate::model::{Cage, ConstraintSet, VariantKind};
-
-    fn parse_board(s: &str) -> [u8; 81] {
-        let digits: Vec<u8> = s
-            .bytes()
-            .filter(|b| b.is_ascii_digit() || *b == b'.')
-            .map(|b| if b == b'.' { 0 } else { b - b'0' })
-            .collect();
-        digits.try_into().expect("board string must have 81 cells")
-    }
+    use crate::parse_board;
 
     #[test]
     fn test_exact_solver_and_uniqueness() {
@@ -515,9 +507,7 @@ mod tests {
 
         // Removing too many givens must be flagged as non-unique.
         let mut ambiguous = classic_givens;
-        for cell in 0..27 {
-            ambiguous[cell] = 0;
-        }
+        ambiguous[..27].fill(0);
         assert_eq!(count_solutions(&ambiguous, &classic, 2), 2);
 
         // Anti-Knight must reject duplicate digits at a knight's move apart.

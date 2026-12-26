@@ -18,8 +18,7 @@ use crate::solver::{compute_candidates, find_next_logic_step};
 pub fn get_hint(puzzle: &Puzzle, current_board: &[u8; 81]) -> Hint {
     // 1. Validate existing user entries against the known unique solution first.
     let mut wrong_cells = Vec::new();
-    for cell in 0..81 {
-        let val = current_board[cell];
+    for (cell, &val) in current_board.iter().enumerate() {
         if val != 0 && val != puzzle.solution[cell] {
             wrong_cells.push(cell);
         }
@@ -154,16 +153,8 @@ mod tests {
     use crate::model::{
         ConstraintSet, Difficulty, DifficultyReport, HintKind, Puzzle, VariantKind,
     };
+    use crate::parse_board;
     use crate::solver::solve_with_stats;
-
-    fn parse_board(s: &str) -> [u8; 81] {
-        let digits: Vec<u8> = s
-            .bytes()
-            .filter(|b| b.is_ascii_digit() || *b == b'.')
-            .map(|b| if b == b'.' { 0 } else { b - b'0' })
-            .collect();
-        digits.try_into().expect("board string must have 81 cells")
-    }
 
     fn make_classic_puzzle(givens_str: &str) -> Puzzle {
         let givens = parse_board(givens_str);

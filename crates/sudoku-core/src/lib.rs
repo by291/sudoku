@@ -24,3 +24,17 @@ pub use solver::{
     LogicStep, SolveStats, compute_candidates, count_solutions, find_next_logic_step,
     find_solutions, solve_with_stats,
 };
+
+/// Shared unit-test helper parsing an 81-character Sudoku string (`0` or `.` for empty cells).
+#[cfg(test)]
+pub(crate) fn parse_board(raw: &str) -> [u8; 81] {
+    let digits: Vec<u8> = raw
+        .bytes()
+        .filter(|b| b.is_ascii_digit() || *b == b'.')
+        .map(|b| if b == b'.' { 0 } else { b - b'0' })
+        .collect();
+
+    digits
+        .try_into()
+        .expect("board string must contain exactly 81 cells")
+}

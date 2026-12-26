@@ -129,15 +129,15 @@ impl ConstraintSet {
 
         // 1. Standard 9 rows and 9 columns shared by every variant.
         for r in 0..9 {
-            for c in 0..9 {
-                houses[house_count][c] = r * 9 + c;
+            for (c, slot) in houses[house_count].iter_mut().enumerate() {
+                *slot = r * 9 + c;
             }
             house_count += 1;
         }
 
         for c in 0..9 {
-            for r in 0..9 {
-                houses[house_count][r] = r * 9 + c;
+            for (r, slot) in houses[house_count].iter_mut().enumerate() {
+                *slot = r * 9 + c;
             }
             house_count += 1;
         }
@@ -184,9 +184,12 @@ impl ConstraintSet {
 
         // 3. Diagonal Sudoku adds both 9-cell main diagonals as full uniqueness houses.
         if variant == VariantKind::Diagonal {
+            let [main_diag, anti_diag] = &mut houses[house_count..house_count + 2] else {
+                unreachable!("diagonal house slice always holds two slots");
+            };
             for i in 0..9 {
-                houses[house_count][i] = i * 9 + i;
-                houses[house_count + 1][i] = i * 9 + (8 - i);
+                main_diag[i] = i * 9 + i;
+                anti_diag[i] = i * 9 + (8 - i);
             }
             house_count += 2;
         }

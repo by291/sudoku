@@ -94,7 +94,7 @@ pub fn find_next_logic_step(
 /// Expands all set bits of `mask` into `(cell, digit)` elimination entries.
 fn push_mask_eliminations(out: &mut Vec<(usize, u8)>, cell: usize, mut mask: u16) {
     while mask != 0 {
-        let bit = mask & mask.wrapping_neg();
+        let bit = mask.isolate_lowest_one();
         out.push((cell, bit_to_digit(bit)));
         mask ^= bit;
     }
@@ -141,7 +141,7 @@ fn find_hidden_single(
 
         let singles = once & !twice & !placed;
         if singles != 0 {
-            let bit = singles & singles.wrapping_neg();
+            let bit = singles.isolate_lowest_one();
             let digit = bit_to_digit(bit);
 
             for &cell in house {
@@ -254,7 +254,7 @@ fn find_killer_cage_pruning(
                 if (combo & placed_mask) != 0 || (combo & union_cands) != combo {
                     continue;
                 }
-                let low = combo & combo.wrapping_neg();
+                let low = combo.isolate_lowest_one();
                 let high = combo ^ low;
 
                 if (candidates[c0] & low) != 0 && (candidates[c1] & high) != 0 {
@@ -544,7 +544,7 @@ fn find_hidden_pair(
             }
             let mut m = candidates[cell];
             while m != 0 {
-                let bit = m & m.wrapping_neg();
+                let bit = m.isolate_lowest_one();
                 digit_pos[bit_to_digit(bit) as usize] |= 1u16 << pos;
                 m ^= bit;
             }
@@ -655,7 +655,7 @@ fn find_hidden_triple(
             }
             let mut m = candidates[cell];
             while m != 0 {
-                let bit = m & m.wrapping_neg();
+                let bit = m.isolate_lowest_one();
                 digit_pos[bit_to_digit(bit) as usize] |= 1u16 << pos;
                 m ^= bit;
             }
@@ -717,11 +717,11 @@ fn find_x_wing(board: &[u8; 81], candidates: &[u16; 81]) -> Option<LogicStep> {
 
         // 1. Row-based X-Wing.
         let mut row_masks = [0u16; 9];
-        for r in 0..9 {
+        for (r, mask) in row_masks.iter_mut().enumerate() {
             for c in 0..9 {
                 let cell = r * 9 + c;
                 if board[cell] == 0 && (candidates[cell] & bit) != 0 {
-                    row_masks[r] |= 1u16 << c;
+                    *mask |= 1u16 << c;
                 }
             }
         }
@@ -800,11 +800,11 @@ fn find_x_wing(board: &[u8; 81], candidates: &[u16; 81]) -> Option<LogicStep> {
 
         // 2. Column-based X-Wing.
         let mut col_masks = [0u16; 9];
-        for c in 0..9 {
+        for (c, mask) in col_masks.iter_mut().enumerate() {
             for r in 0..9 {
                 let cell = r * 9 + c;
                 if board[cell] == 0 && (candidates[cell] & bit) != 0 {
-                    col_masks[c] |= 1u16 << r;
+                    *mask |= 1u16 << r;
                 }
             }
         }
@@ -897,7 +897,7 @@ fn find_xy_wing(
 
     for &pivot in &bivalue {
         let p_mask = candidates[pivot];
-        let x_bit = p_mask & p_mask.wrapping_neg();
+        let x_bit = p_mask.isolate_lowest_one();
         let y_bit = p_mask ^ x_bit;
         let pivot_peers = constraints.peers(pivot);
 
@@ -1256,11 +1256,11 @@ fn find_swordfish(board: &[u8; 81], candidates: &[u16; 81]) -> Option<LogicStep>
 
         // 1. Row-based Swordfish: 3 rows whose candidates fall within at most 3 shared columns.
         let mut row_masks = [0u16; 9];
-        for r in 0..9 {
+        for (r, mask) in row_masks.iter_mut().enumerate() {
             for c in 0..9 {
                 let cell = r * 9 + c;
                 if board[cell] == 0 && (candidates[cell] & bit) != 0 {
-                    row_masks[r] |= 1u16 << c;
+                    *mask |= 1u16 << c;
                 }
             }
         }
@@ -1337,11 +1337,11 @@ fn find_swordfish(board: &[u8; 81], candidates: &[u16; 81]) -> Option<LogicStep>
 
         // 2. Column-based Swordfish: 3 columns whose candidates fall within at most 3 shared rows.
         let mut col_masks = [0u16; 9];
-        for c in 0..9 {
+        for (c, mask) in col_masks.iter_mut().enumerate() {
             for r in 0..9 {
                 let cell = r * 9 + c;
                 if board[cell] == 0 && (candidates[cell] & bit) != 0 {
-                    col_masks[c] |= 1u16 << r;
+                    *mask |= 1u16 << r;
                 }
             }
         }
@@ -1643,7 +1643,7 @@ fn find_xy_chain(
         }
 
         let mask = candidates[start];
-        let low = mask & mask.wrapping_neg();
+        let low = mask.isolate_lowest_one();
         let high = mask ^ low;
 
         for (z_bit, out_bit) in [(low, high), (high, low)] {
@@ -1661,6 +1661,11 @@ fn find_xy_chain(
 mod tests {
     use super::find_next_logic_step;
     use crate::model::{ALL_DIGITS_MASK, Cage, ConstraintSet, TechniqueId, VariantKind, digit_bit};
+
+    #[inline]
+    const fn cell(row: usize, col: usize) -> usize {
+        row * 9 + col
+    }
 
     #[test]
     fn test_l1_naked_and_hidden_singles() {
@@ -1757,8 +1762,8 @@ mod tests {
         let mut cands = [ALL_DIGITS_MASK; 81];
         for c in 0..9 {
             if c != 2 && c != 7 {
-                cands[1 * 9 + c] &= !digit_bit(6);
-                cands[5 * 9 + c] &= !digit_bit(6);
+                cands[cell(1, c)] &= !digit_bit(6);
+                cands[cell(5, c)] &= !digit_bit(6);
             }
         }
 
@@ -1801,7 +1806,7 @@ mod tests {
         let sf_step =
             find_next_logic_step(&board, &sf_cands, &classic).expect("should find Swordfish");
         assert_eq!(sf_step.technique, TechniqueId::Swordfish);
-        assert!(sf_step.eliminations.contains(&(1 * 9 + 1, 4)));
+        assert!(sf_step.eliminations.contains(&(cell(1, 1), 4)));
         assert!(!sf_step.links.is_empty());
 
         // 2. Row-based Skyscraper on digit 7: row 1 has {c1, c5}, row 4 has {c1, c4}.
@@ -1809,17 +1814,17 @@ mod tests {
         let mut sky_cands = [ALL_DIGITS_MASK; 81];
         for c in 0..9 {
             if c != 1 && c != 5 {
-                sky_cands[1 * 9 + c] &= !digit_bit(7);
+                sky_cands[cell(1, c)] &= !digit_bit(7);
             }
             if c != 1 && c != 4 {
-                sky_cands[4 * 9 + c] &= !digit_bit(7);
+                sky_cands[cell(4, c)] &= !digit_bit(7);
             }
         }
         let sky_step =
             find_next_logic_step(&board, &sky_cands, &classic).expect("should find Skyscraper");
         assert_eq!(sky_step.technique, TechniqueId::Skyscraper);
-        assert!(sky_step.eliminations.contains(&(0 * 9 + 4, 7)));
-        assert!(sky_step.eliminations.contains(&(3 * 9 + 5, 7)));
+        assert!(sky_step.eliminations.contains(&(cell(0, 4), 7)));
+        assert!(sky_step.eliminations.contains(&(cell(3, 5), 7)));
         assert_eq!(sky_step.links.len(), 3);
 
         // 2b. 2-String Kite on digit 9: row 0 has {(0,1), (0,7)}, col 2 has {(1,2), (6,2)}.
@@ -1827,16 +1832,16 @@ mod tests {
         let mut kite_cands = [ALL_DIGITS_MASK; 81];
         for i in 0..9 {
             if i != 1 && i != 7 {
-                kite_cands[0 * 9 + i] &= !digit_bit(9);
+                kite_cands[cell(0, i)] &= !digit_bit(9);
             }
             if i != 1 && i != 6 {
-                kite_cands[i * 9 + 2] &= !digit_bit(9);
+                kite_cands[cell(i, 2)] &= !digit_bit(9);
             }
         }
         let kite_step = find_next_logic_step(&board, &kite_cands, &classic)
             .expect("should find 2-String Kite");
         assert_eq!(kite_step.technique, TechniqueId::Skyscraper);
-        assert!(kite_step.eliminations.contains(&(6 * 9 + 7, 9)));
+        assert!(kite_step.eliminations.contains(&(cell(6, 7), 9)));
         assert_eq!(kite_step.links.len(), 3);
 
         // 3. Unique Rectangle Type 1 on Classic (and strictly suppressed on Diagonal).
@@ -1844,24 +1849,24 @@ mod tests {
         let mut ur_cands = [ALL_DIGITS_MASK; 81];
         let pair = digit_bit(2) | digit_bit(8);
         for i in 0..9 {
-            ur_cands[0 * 9 + i] &= !pair;
-            ur_cands[i * 9 + 0] &= !pair;
+            ur_cands[cell(0, i)] &= !pair;
+            ur_cands[cell(i, 0)] &= !pair;
         }
         for r in 0..3 {
             for c in 0..3 {
-                ur_cands[r * 9 + c] &= !pair;
+                ur_cands[cell(r, c)] &= !pair;
             }
         }
-        ur_cands[0 * 9 + 0] = pair;
-        ur_cands[0 * 9 + 4] = pair;
-        ur_cands[1 * 9 + 0] = pair;
-        ur_cands[1 * 9 + 4] = pair | digit_bit(5);
+        ur_cands[cell(0, 0)] = pair;
+        ur_cands[cell(0, 4)] = pair;
+        ur_cands[cell(1, 0)] = pair;
+        ur_cands[cell(1, 4)] = pair | digit_bit(5);
 
         let ur_step =
             find_next_logic_step(&board, &ur_cands, &classic).expect("should find UniqueRectangle");
         assert_eq!(ur_step.technique, TechniqueId::UniqueRectangle);
-        assert!(ur_step.eliminations.contains(&(1 * 9 + 4, 2)));
-        assert!(ur_step.eliminations.contains(&(1 * 9 + 4, 8)));
+        assert!(ur_step.eliminations.contains(&(cell(1, 4), 2)));
+        assert!(ur_step.eliminations.contains(&(cell(1, 4), 8)));
 
         let diagonal = ConstraintSet::from_variant(VariantKind::Diagonal, None, &[]);
         let diag_step = find_next_logic_step(&board, &ur_cands, &diagonal);
@@ -1874,10 +1879,10 @@ mod tests {
         // 4. 4-cell XY-Chain: (0,0)={1,2} -> (0,4)={2,3} -> (4,4)={3,4} -> (4,8)={4,1}
         //    Eliminates digit 1 from common peer (0,8) = cell 8.
         let mut xy_cands = [ALL_DIGITS_MASK; 81];
-        xy_cands[0 * 9 + 0] = digit_bit(1) | digit_bit(2);
-        xy_cands[0 * 9 + 4] = digit_bit(2) | digit_bit(3);
-        xy_cands[4 * 9 + 4] = digit_bit(3) | digit_bit(4);
-        xy_cands[4 * 9 + 8] = digit_bit(4) | digit_bit(1);
+        xy_cands[cell(0, 0)] = digit_bit(1) | digit_bit(2);
+        xy_cands[cell(0, 4)] = digit_bit(2) | digit_bit(3);
+        xy_cands[cell(4, 4)] = digit_bit(3) | digit_bit(4);
+        xy_cands[cell(4, 8)] = digit_bit(4) | digit_bit(1);
 
         let xy_step =
             find_next_logic_step(&board, &xy_cands, &classic).expect("should find XY-Chain");

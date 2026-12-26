@@ -186,15 +186,7 @@ fn classify_tier(
 mod tests {
     use super::grade_puzzle;
     use crate::model::{Difficulty, VariantKind};
-
-    fn parse_board(s: &str) -> [u8; 81] {
-        let digits: Vec<u8> = s
-            .bytes()
-            .filter(|b| b.is_ascii_digit() || *b == b'.')
-            .map(|b| if b == b'.' { 0 } else { b - b'0' })
-            .collect();
-        digits.try_into().expect("board string must have 81 cells")
-    }
+    use crate::parse_board;
 
     #[test]
     fn test_grader_separates_all_four_tiers() {
