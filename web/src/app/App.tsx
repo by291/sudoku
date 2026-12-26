@@ -84,7 +84,24 @@ function AppShell({ engine }: AppProps) {
   }
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    const root = document.documentElement;
+    if (root.dataset.theme === theme) {
+      return;
+    }
+
+    // Freeze hover transitions for one frame so buttons and surfaces flip light/dark in lockstep.
+    root.dataset.themeSwitching = '';
+    root.dataset.theme = theme;
+    void window.getComputedStyle(root).backgroundColor;
+
+    const rafId = window.requestAnimationFrame(() => {
+      delete root.dataset.themeSwitching;
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      delete root.dataset.themeSwitching;
+    };
   }, [theme]);
 
   useEffect(() => {

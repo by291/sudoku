@@ -11,6 +11,14 @@
   box-sizing: border-box;
 }
 
+/* Suppress hover color transitions during theme switches so every element repaints in one frame */
+:root[data-theme-switching],
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}
+
 html,
 body {
   margin: 0;
