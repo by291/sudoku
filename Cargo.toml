@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/sudoku-core",
+    "crates/sudoku-jni",
     "crates/sudoku-wasm",
 ]
 
@@ -15,3 +16,10 @@ opt-level = 3
 lto = true
 codegen-units = 1
 panic = "abort"
+
+# Dedicated Android JNI release profile preserving `panic = "unwind"` so
+# `std::panic::catch_unwind` safely converts unexpected panics into JSON errors
+# across the JNI boundary without affecting `sudoku-wasm` binary size.
+[profile.release-android]
+inherits = "release"
+panic = "unwind"

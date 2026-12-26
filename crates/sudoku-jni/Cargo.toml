@@ -1,0 +1,15 @@
+[package]
+name = "sudoku-jni"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Thin panic-safe JNI adapter exposing sudoku-core JSON dispatchers to Android."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = "0.21"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sudoku-core = { path = "../sudoku-core" }
