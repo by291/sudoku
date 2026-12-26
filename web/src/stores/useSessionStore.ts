@@ -20,14 +20,11 @@ import { createValidatedStorage } from './zodStorage';
 export const SESSION_STORE_KEY = 'ninegrid_sessions_v2';
 
 const PersistedSessionsStateSchema = z.object({
-  byVariant: z.record(VariantKindSchema, SavedSessionSchema.optional()),
+  byVariant: z.partialRecord(VariantKindSchema, SavedSessionSchema),
   daily: SavedSessionSchema.nullable(),
 });
 
-export interface PersistedSessionsState {
-  byVariant: Partial<Record<VariantKind, SavedSession>>;
-  daily: SavedSession | null;
-}
+export type PersistedSessionsState = z.infer<typeof PersistedSessionsStateSchema>;
 
 export type SaveSessionInput = Omit<SavedSession, 'version' | 'savedAt'> & {
   savedAt?: number;
@@ -143,9 +140,7 @@ export const useSessionStore = create<SessionStoreState>()(
     }),
     {
       name: SESSION_STORE_KEY,
-      storage: createValidatedStorage(
-        PersistedSessionsStateSchema as z.ZodType<PersistedSessionsState>,
-      ),
+      storage: createValidatedStorage(PersistedSessionsStateSchema),
       partialize: (state): PersistedSessionsState => ({
         byVariant: state.byVariant,
         daily: state.daily,

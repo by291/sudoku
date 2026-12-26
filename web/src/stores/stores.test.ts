@@ -141,7 +141,7 @@ describe('Zustand persisted stores', () => {
     expect(useRecordsStore.getState().history).toHaveLength(1);
   });
 
-  it('isolates daily sessions from per-variant slots and picks most recent savedAt', () => {
+  it('isolates daily sessions from per-variant slots and picks most recent savedAt', async () => {
     const classic = makePuzzle('Classic', 111);
     const daily = makePuzzle('Diagonal', 999);
     const notes = Array.from({ length: 81 }, () => 0);
@@ -181,5 +181,33 @@ describe('Zustand persisted stores', () => {
     const fallback = selectPrimarySession(state, [todayDateString()], 999);
     expect(fallback?.isDaily).toBe(false);
     expect(fallback?.puzzle.variant).toBe('Classic');
+
+    // Rehydrating a partial `byVariant` map (missing the other 4 variants) succeeds cleanly.
+    useSessionStore.getState().reset();
+    expect(useSessionStore.getState().byVariant).toEqual({});
+    localStorage.setItem(
+      SESSION_STORE_KEY,
+      JSON.stringify({
+        state: {
+          byVariant: {
+            Classic: {
+              version: 2,
+              puzzle: classic,
+              values: [...classic.givens],
+              notes,
+              elapsedSeconds: 50,
+              mistakes: 0,
+              hintsUsed: 0,
+              isDaily: false,
+              savedAt: 1_000,
+            },
+          },
+          daily: null,
+        },
+        version: 0,
+      }),
+    );
+    await useSessionStore.persist.rehydrate();
+    expect(useSessionStore.getState().byVariant.Classic?.puzzle.seed).toBe(111);
   });
 });

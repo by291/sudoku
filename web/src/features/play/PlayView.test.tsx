@@ -251,7 +251,22 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
     expect(setItemSpy).not.toHaveBeenCalled();
     expect(getItemSpy).not.toHaveBeenCalled();
 
-    // Navigating away (`isActive -> false`) flushes the exact elapsed time to session storage.
+    // Pausing flushes the exact elapsed time immediately.
+    fireEvent.click(screen.getByRole('button', { name: '暂停计时' }));
+    expect(useSessionStore.getState().byVariant.Classic?.elapsedSeconds).toBe(5);
+    fireEvent.click(screen.getByRole('button', { name: '继续做题' }));
+
+    // Advancing 3 more seconds then dispatching `pagehide` flushes elapsed time (8s).
+    await act(async () => {
+      vi.advanceTimersByTime(3000);
+    });
+    fireEvent(window, new Event('pagehide'));
+    expect(useSessionStore.getState().byVariant.Classic?.elapsedSeconds).toBe(8);
+
+    // Navigating away (`isActive -> false`) also flushes the latest elapsed time.
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+    });
     rerender(
       <PlayView
         launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
@@ -261,7 +276,54 @@ describe('PlayView (zen screen concurrency, input guards, and reactive stores)',
         engine={engine}
       />,
     );
-    expect(useSessionStore.getState().byVariant.Classic?.elapsedSeconds).toBe(5);
+    expect(useSessionStore.getState().byVariant.Classic?.elapsedSeconds).toBe(10);
+  });
+
+  it('records completion again when replaying the same seed inside a kept-alive PlayView', async () => {
+    const almostSolved = makePuzzle('Classic', 515, 5);
+    almostSolved.givens = [...almostSolved.solution];
+    almostSolved.givens[80] = 0;
+
+    const engine = {
+      generatePuzzle: vi.fn().mockResolvedValue(almostSolved),
+      getHint: vi.fn(),
+      prefetch: vi.fn(),
+      cancelPendingGeneration: vi.fn(),
+      dispose: vi.fn(),
+    } as unknown as EngineClient;
+
+    const { rerender } = render(
+      <PlayView
+        launchIntent={{ variant: 'Classic', difficulty: 'Easy', seed: 515, resumeSaved: false }}
+        launchNonce={1}
+        isActive
+        onBackHome={vi.fn()}
+        engine={engine}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
+    fireEvent.click(screen.getByTestId('cell-80'));
+    fireEvent.keyDown(document, { key: '5', code: 'Digit5' });
+    await screen.findByRole('dialog', { name: /通关/ });
+    expect(useRecordsStore.getState().history).toHaveLength(1);
+
+    // Replay the exact same seed via a new launchNonce and win a second time.
+    rerender(
+      <PlayView
+        launchIntent={{ variant: 'Classic', difficulty: 'Easy', seed: 515, resumeSaved: false }}
+        launchNonce={2}
+        isActive
+        onBackHome={vi.fn()}
+        engine={engine}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('cell-80')).toHaveTextContent(''));
+    fireEvent.click(screen.getByTestId('cell-80'));
+    fireEvent.keyDown(document, { key: '5', code: 'Digit5' });
+    await screen.findByRole('dialog', { name: /通关/ });
+    expect(useRecordsStore.getState().history).toHaveLength(2);
   });
 
   it('formats structured logical hints in Chinese and renders elimination & chain overlays on the board', async () => {

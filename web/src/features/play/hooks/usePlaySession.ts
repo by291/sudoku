@@ -99,6 +99,7 @@ export function usePlaySession({
 
     const seq = ++reqSeqRef.current;
     hintSeqRef.current++;
+    recordedWinKeyRef.current = null;
     setLoading(true);
     setHintLoading(false);
     setErrorMsg(null);
@@ -151,6 +152,7 @@ export function usePlaySession({
       if (saved && saved.puzzle.difficulty === targetDifficulty) {
         reqSeqRef.current++;
         hintSeqRef.current++;
+        recordedWinKeyRef.current = null;
         engine.cancelPendingGeneration();
 
         dispatch({
