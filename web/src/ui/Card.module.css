@@ -5,12 +5,15 @@
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
 
-.padNone {
-  padding: 0;
+.radiusMd {
+  border-radius: 15px;
+}
+
+.radiusLg {
+  border-radius: var(--radius-lg);
 }
 
 .padSm {

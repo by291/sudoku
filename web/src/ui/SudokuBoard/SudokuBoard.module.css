@@ -20,7 +20,7 @@
 }
 
 .boardFrameCompact {
-  max-width: 392px;
+  max-width: var(--board-max-width, 392px);
   border-width: 2.2px;
   border-radius: 11px;
 }

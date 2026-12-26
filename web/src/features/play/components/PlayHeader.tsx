@@ -147,6 +147,7 @@ export function PlayHeaderRight({
         <Popover
           open={confirmNewGameOpen}
           placement="bottom-end"
+          padding="sm"
           ariaLabel="确认新开一局"
           contentClassName={styles.confirmPopover}
           onOpenChange={(open) => {

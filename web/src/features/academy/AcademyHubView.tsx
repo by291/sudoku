@@ -88,7 +88,7 @@ export function AcademyHubView() {
                     key={lesson.id}
                     type="button"
                     className={clsx(
-                      cardVariants({ padding: 'none', interactive: true }),
+                      cardVariants({ padding: 'none', radius: 'md', interactive: true }),
                       styles.lessonCard,
                     )}
                     onClick={() => navigateSmooth(ROUTES.lesson(lesson.id))}

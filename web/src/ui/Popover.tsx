@@ -1,18 +1,33 @@
 /**
- * Reusable anchored popover built on `@ark-ui/react/popover`.
+ * Reusable anchored popover built on `@ark-ui/react/popover` and `cva`.
  *
- * Centralizes Portal rendering, `lazyMount unmountOnExit`, arrow styling, and enter animation
- * so screens like `PlayHeader` never duplicate popover boilerplate. Re-exports `PopoverTitle`
- * and `PopoverDescription` for accessible semantic headings inside custom content layouts.
+ * Centralizes Portal rendering, `lazyMount unmountOnExit`, arrow styling, padding presets, and
+ * enter animation so screens like `PlayHeader` never duplicate popover boilerplate or override
+ * primitive padding rules. Re-exports `PopoverTitle` and `PopoverDescription` for accessible
+ * semantic headings inside custom content layouts.
  */
 
 import type { ReactElement, ReactNode } from 'react';
 import { Popover as ArkPopover } from '@ark-ui/react/popover';
 import { Portal } from '@ark-ui/react/portal';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { clsx } from 'clsx';
 import styles from './Popover.module.css';
 
+const popoverContentVariants = cva(styles.content, {
+  variants: {
+    padding: {
+      sm: styles.padSm,
+      md: styles.padMd,
+    },
+  },
+  defaultVariants: {
+    padding: 'md',
+  },
+});
+
 export type PopoverPlacement = 'bottom-start' | 'bottom-end' | 'bottom' | 'top';
+export type PopoverPadding = NonNullable<VariantProps<typeof popoverContentVariants>['padding']>;
 
 export interface PopoverProps {
   open: boolean;
@@ -22,6 +37,7 @@ export interface PopoverProps {
   ariaLabel: string;
   placement?: PopoverPlacement;
   gutter?: number;
+  padding?: PopoverPadding;
   contentClassName?: string;
   children: ReactNode;
 }
@@ -36,6 +52,7 @@ export function Popover({
   ariaLabel,
   placement = 'bottom-start',
   gutter = 10,
+  padding = 'md',
   contentClassName,
   children,
 }: PopoverProps) {
@@ -52,7 +69,7 @@ export function Popover({
       <Portal>
         <ArkPopover.Positioner className={styles.positioner}>
           <ArkPopover.Content
-            className={clsx(styles.content, contentClassName)}
+            className={clsx(popoverContentVariants({ padding }), contentClassName)}
             aria-label={ariaLabel}
           >
             <ArkPopover.Arrow className={styles.arrow}>

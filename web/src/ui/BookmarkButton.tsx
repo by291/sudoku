@@ -1,13 +1,13 @@
 /**
  * Shared star bookmark toggle button reused across Play header, Victory dialog, and Archive history.
  *
- * Composes `IconButton` for circular header and square row variants, and `Button` for the
- * full-width modal CTA so dimensions and hover physics stay uniform across screens.
+ * Composes `IconButton` for circular header and square row variants, and renders a self-contained
+ * gold-accent button for the full-width modal appearance so hover styling never conflicts with
+ * `Button`'s semantic variants across CSS bundle chunks.
  */
 
 import { clsx } from 'clsx';
 import { Star } from 'lucide-react';
-import { Button } from './Button';
 import { IconButton } from './IconButton';
 import styles from './BookmarkButton.module.css';
 
@@ -39,10 +39,8 @@ export function BookmarkButton({
 
   if (appearance === 'wide') {
     return (
-      <Button
-        variant="subtle"
-        size="md"
-        fullWidth
+      <button
+        type="button"
         className={clsx(styles.wide, bookmarked && styles.wideActive, className)}
         aria-label={resolvedAriaLabel}
         aria-pressed={bookmarked}
@@ -51,7 +49,7 @@ export function BookmarkButton({
       >
         <Star size={14} fill={bookmarked ? 'currentColor' : 'none'} />
         {label && <span>{label}</span>}
-      </Button>
+      </button>
     );
   }
 

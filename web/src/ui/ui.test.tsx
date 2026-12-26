@@ -3,6 +3,8 @@
  * `VariantArtwork`, `ModalDialog`, `SubpageLayout`, `BookmarkButton`, `CopySeedButton`, `Badge`).
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createRef, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -22,13 +24,14 @@ import { SegmentedControl } from './SegmentedControl';
 import { SubpageLayout } from './SubpageLayout';
 import { VariantArtwork } from './VariantArtwork';
 
-function PopoverHarness() {
+function PopoverHarness({ padding }: { padding?: 'sm' | 'md' }) {
   const [open, setOpen] = useState(false);
 
   return (
     <Popover
       open={open}
       onOpenChange={setOpen}
+      padding={padding}
       ariaLabel="玩法规则"
       trigger={
         <IconButton aria-label="打开规则">
@@ -125,6 +128,26 @@ describe('Shared UI primitives', () => {
     expect(section).toHaveTextContent('卡片内容');
   });
 
+  it('omits conflicting padding classes on Card when padding="none" and supports radius="md"', () => {
+    const { container } = render(
+      <>
+        <Card padding="none" radius="md" data-testid="card-none">
+          无内边距
+        </Card>
+        <Card padding="md" data-testid="card-md">
+          默认内边距
+        </Card>
+      </>,
+    );
+
+    const cardNone = screen.getByTestId('card-none');
+    const cardMd = screen.getByTestId('card-md');
+    expect(cardNone.className).not.toContain('padNone');
+    expect(cardMd.className).toContain('padMd');
+    expect(cardNone.className).toContain('radiusMd');
+    expect(container.querySelector('[data-testid="card-none"]')).toBeInTheDocument();
+  });
+
   it('renders EmptyState with icon, title, description, and optional action', () => {
     const onReset = vi.fn();
 
@@ -204,6 +227,19 @@ describe('Shared UI primitives', () => {
       'aria-pressed',
       'true',
     );
+
+    // Wide modal appearance stays self-contained (does not inherit Button's blue `subtle` class).
+    rerender(
+      <BookmarkButton
+        bookmarked={false}
+        appearance="wide"
+        label="收藏这道题"
+        onToggle={onToggle}
+      />,
+    );
+    const wideBtn = screen.getByRole('button', { name: '收藏这道题' });
+    expect(wideBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(wideBtn.className).not.toContain('subtle');
   });
 
   it('copies puzzle seed to clipboard via Ark UI Clipboard in CopySeedButton', async () => {
@@ -222,8 +258,8 @@ describe('Shared UI primitives', () => {
     expect(writeText).toHaveBeenCalledWith('20261226');
   });
 
-  it('opens and closes Popover via an IconButton asChild trigger and unmounts content on close', async () => {
-    render(<PopoverHarness />);
+  it('opens and closes Popover via an IconButton asChild trigger and supports compact padding="sm"', async () => {
+    render(<PopoverHarness padding="sm" />);
     await act(async () => {});
 
     expect(screen.queryByText('每行每列每宫填入 1-9 不重复。')).not.toBeInTheDocument();
@@ -232,6 +268,7 @@ describe('Shared UI primitives', () => {
     fireEvent.click(trigger);
     expect(await screen.findByText('每行每列每宫填入 1-9 不重复。')).toBeInTheDocument();
     expect(screen.getByText('经典数独')).toBeInTheDocument();
+    expect(screen.getByLabelText('玩法规则').className).toContain('padSm');
 
     fireEvent.click(trigger);
     await waitFor(() => {
@@ -239,7 +276,7 @@ describe('Shared UI primitives', () => {
     });
   });
 
-  it('exposes radiogroup semantics in SegmentedControl and ignores redundant active-option clicks', async () => {
+  it('exposes radiogroup semantics, keyboard navigation, and focus-visible rules in SegmentedControl', async () => {
     const onChange = vi.fn();
 
     render(
@@ -258,7 +295,13 @@ describe('Shared UI primitives', () => {
     await act(async () => {});
 
     expect(screen.getByRole('radiogroup', { name: '按状态筛选' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: '全部' })).toBeChecked();
+    const allRadio = screen.getByRole('radio', { name: '全部' });
+    expect(allRadio).toBeChecked();
+
+    // Keyboard focus and ArrowRight navigation work on the hidden radio input.
+    fireEvent.focus(allRadio);
+    fireEvent.keyDown(allRadio, { key: 'ArrowRight' });
+    await act(async () => {});
 
     fireEvent.click(screen.getByText('全部'));
     await act(async () => {});
@@ -293,5 +336,24 @@ describe('Shared UI primitives', () => {
     const clampedLow = screen.getByRole('progressbar', { name: '负值测试' });
     expect(clampedLow).toHaveAttribute('aria-valuenow', '0');
     expect(clampedLow).toHaveAttribute('aria-valuemax', '20');
+  });
+
+  it('defines keyboard focus-visible rings on SegmentedControl and avoids fragile CSS overrides in feature modules', () => {
+    const segmentedCss = readFileSync(
+      resolve(import.meta.dirname, 'SegmentedControl.module.css'),
+      'utf8',
+    );
+    const playCss = readFileSync(
+      resolve(import.meta.dirname, '../features/play/PlayView.module.css'),
+      'utf8',
+    );
+    const modesCss = readFileSync(
+      resolve(import.meta.dirname, '../features/modes/ModesView.module.css'),
+      'utf8',
+    );
+
+    expect(segmentedCss).toContain('[data-focus-visible]');
+    expect(playCss).not.toMatch(/\.confirmPopover\s*\{[^}]*padding:/);
+    expect(modesCss).toContain('--board-max-width');
   });
 });

@@ -69,8 +69,8 @@
 }
 
 .previewBoard {
+  --board-max-width: 392px;
   width: 100%;
-  max-width: 392px;
   height: auto;
   display: block;
 }
@@ -262,7 +262,7 @@
   }
 
   .previewBoard {
-    max-width: 340px;
+    --board-max-width: 340px;
   }
 
   .variantList {

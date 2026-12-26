@@ -23,6 +23,12 @@
     border-color 0.14s ease;
 }
 
+/* Visible keyboard focus ring since radio semantics use a visually hidden native input */
+.item[data-focus-visible] {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
 /* Compact borderless filter pills (used in Match Archive filter bars) */
 
 .pill {

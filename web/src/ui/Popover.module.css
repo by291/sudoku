@@ -28,7 +28,6 @@
 }
 
 .content {
-  padding: 14px 16px;
   border-radius: 14px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -38,4 +37,12 @@
   gap: 10px;
   outline: none;
   animation: popoverEnter 0.14s ease-out;
+}
+
+.padSm {
+  padding: 12px 14px;
+}
+
+.padMd {
+  padding: 14px 16px;
 }
