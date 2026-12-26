@@ -10,21 +10,27 @@ import type { Difficulty, VariantKind } from './schemas';
 export type {
   BookmarkedPuzzle,
   Cage,
+  DailySavedSession,
   Difficulty,
   DifficultyReport,
+  DifficultyStatsMap,
   Hint,
   HintElimination,
   HintKind,
   HintLink,
+  LessonId,
   MatchOutcome,
   MatchRecord,
   Puzzle,
+  PuzzleRef,
+  SavedBoardSession,
   SavedSession,
   StatBucket,
   StatsMap,
   TechniqueId,
   ThemeMode,
   VariantKind,
+  VariantStatsMap,
 } from './schemas';
 
 /** Parameters describing how a screen intends to launch or resume a Play session. */

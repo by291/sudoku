@@ -1,16 +1,25 @@
 /**
- * Reusable Zustand `PersistStorage` adapter backed by `localStorage` and Zod runtime validation.
+ * Reusable Zustand `PersistStorage` adapter backed by `localStorage` and `zod/v4-mini`
+ * runtime validation with strict storage-envelope version checking.
  *
- * Guarantees that missing, corrupted, or schema-mismatched payloads in `localStorage` never
- * crash hydration — invalid entries silently return `null` so the store falls back cleanly to
- * its initial state.
+ * Guarantees that missing, corrupted, version-mismatched, or schema-invalid payloads in
+ * `localStorage` never crash hydration — invalid entries silently return `null` so the store
+ * falls back cleanly to its initial state.
  */
 
+import type * as z from 'zod/v4-mini';
 import type { PersistStorage, StorageValue } from 'zustand/middleware';
-import type { z } from 'zod';
 
-/** Creates a Zod-validated `PersistStorage` adapter for a persisted Zustand state slice. */
-export function createValidatedStorage<T>(stateSchema: z.ZodType<T>): PersistStorage<T> {
+/**
+ * Creates a Zod-validated `PersistStorage` adapter for a persisted Zustand state slice.
+ *
+ * When `expectedVersion` is provided, envelopes with a missing or different `version` field
+ * are rejected cleanly so stale storage schemas are dropped without legacy migration shims.
+ */
+export function createValidatedStorage<T>(
+  stateSchema: z.ZodMiniType<T>,
+  expectedVersion?: number,
+): PersistStorage<T> {
   return {
     getItem(name: string): StorageValue<T> | null {
       try {
@@ -25,6 +34,12 @@ export function createValidatedStorage<T>(stateSchema: z.ZodType<T>): PersistSto
         }
 
         const envelope = parsed as { state: unknown; version?: unknown };
+        const envelopeVersion = typeof envelope.version === 'number' ? envelope.version : null;
+
+        if (expectedVersion !== undefined && envelopeVersion !== expectedVersion) {
+          return null;
+        }
+
         const validated = stateSchema.safeParse(envelope.state);
         if (!validated.success) {
           return null;
@@ -32,7 +47,7 @@ export function createValidatedStorage<T>(stateSchema: z.ZodType<T>): PersistSto
 
         return {
           state: validated.data,
-          version: typeof envelope.version === 'number' ? envelope.version : 0,
+          version: envelopeVersion ?? 0,
         };
       } catch {
         return null;

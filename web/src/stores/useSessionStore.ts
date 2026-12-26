@@ -5,7 +5,7 @@
  * overwrites a player's normal per-variant auto-save slot (`byVariant`).
  */
 
-import { z } from 'zod';
+import * as z from 'zod/v4-mini';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { computeDailySeed, getDailyFeaturedVariant } from '@/lib/dailySeed';
@@ -22,7 +22,7 @@ export const SESSION_STORE_KEY = 'ninegrid_sessions_v2';
 
 const PersistedSessionsStateSchema = z.object({
   byVariant: z.partialRecord(VariantKindSchema, SavedSessionSchema),
-  daily: SavedSessionSchema.nullable(),
+  daily: z.nullable(SavedSessionSchema),
 });
 
 export type PersistedSessionsState = z.infer<typeof PersistedSessionsStateSchema>;

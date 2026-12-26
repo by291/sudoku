@@ -6,7 +6,7 @@
  * - Completed Daily Challenge calendar dates.
  */
 
-import { z } from 'zod';
+import * as z from 'zod/v4-mini';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { todayDateString } from '@/lib/date';

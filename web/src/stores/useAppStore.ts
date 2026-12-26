@@ -2,7 +2,7 @@
  * Persisted global application preferences and Techniques Academy mastery store.
  */
 
-import { z } from 'zod';
+import * as z from 'zod/v4-mini';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { ThemeModeSchema, type ThemeMode } from '@/lib/schemas';
@@ -12,7 +12,7 @@ export const APP_STORE_KEY = 'ninegrid_app_v2';
 
 const PersistedAppStateSchema = z.object({
   theme: ThemeModeSchema,
-  completedLessons: z.array(z.string().min(1)),
+  completedLessons: z.array(z.string().check(z.minLength(1))),
 });
 
 type PersistedAppState = z.infer<typeof PersistedAppStateSchema>;
