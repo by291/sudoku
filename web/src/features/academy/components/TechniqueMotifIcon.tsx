@@ -8,8 +8,18 @@
  */
 
 import type { LessonId } from '../data/catalog';
-import { CLASSIC_MOTIFS, type MotifRenderer } from './motifs/classicMotifs';
-import { VARIANT_MOTIFS } from './motifs/variantMotifs';
+import { CLASSIC_MOTIFS, type ClassicLessonId, type MotifRenderer } from './motifs/classicMotifs';
+import { VARIANT_MOTIFS, type VariantLessonId } from './motifs/variantMotifs';
+
+// Compile-time exact-key assertion catching both missing canonical IDs and extra/stale motif keys.
+type AssertTrue<T extends true> = T;
+export type MotifKeysExact = AssertTrue<
+  Exclude<ClassicLessonId | VariantLessonId, LessonId> extends never
+    ? Exclude<LessonId, ClassicLessonId | VariantLessonId> extends never
+      ? true
+      : never
+    : never
+>;
 
 const MOTIF_RENDERERS: Record<LessonId, MotifRenderer> = {
   ...CLASSIC_MOTIFS,

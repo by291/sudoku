@@ -149,6 +149,33 @@ describe('Academy catalog helpers & per-tier lazy loader', () => {
     expect(getCachedLesson('pointing')).toEqual(pointing);
   });
 
+  it('ignores stale tier settlements that complete after resetLessonLoaderCache', async () => {
+    const stalePointing = makeStubLesson('pointing');
+    let resolveStale!: (lessons: readonly TechniqueLesson[]) => void;
+
+    const staleImporters: TierImporterMap = {
+      beginner: vi.fn(),
+      intermediate: vi.fn(
+        () =>
+          new Promise<readonly TechniqueLesson[]>((resolve) => {
+            resolveStale = resolve;
+          }),
+      ),
+      advanced: vi.fn(),
+      master: vi.fn(),
+      variant: vi.fn(),
+    };
+
+    const inFlight = loadLessonById('pointing', staleImporters);
+    resetLessonLoaderCache();
+
+    resolveStale([stalePointing]);
+    await inFlight;
+
+    // Settlement from before the reset must not pollute the fresh post-reset cache.
+    expect(getCachedLesson('pointing')).toBeNull();
+  });
+
   it('loads real solver-verified lessons dynamically from all 5 curriculum tiers', async () => {
     const sampleIds: readonly LessonId[] = [
       'hidden-single-box',

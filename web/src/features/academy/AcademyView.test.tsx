@@ -217,5 +217,6 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + lazy tier
     // Clicking Retry reloads lesson B cleanly.
     fireEvent.click(screen.getByRole('button', { name: '重试' }));
     expect(await screen.findByText(lessonB.steps[0].explanation)).toBeInTheDocument();
+    expect(loadLesson.mock.calls.map(([id]) => id)).toEqual([lessonA.id, lessonB.id, lessonB.id]);
   });
 });

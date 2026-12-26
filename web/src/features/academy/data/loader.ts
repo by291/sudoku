@@ -23,6 +23,7 @@ const DEFAULT_TIER_IMPORTERS: TierImporterMap = {
 
 const tierPromiseCache = new Map<LessonTier, Promise<readonly TechniqueLesson[]>>();
 const lessonCache = new Map<LessonId, TechniqueLesson>();
+let cacheEpoch = 0;
 
 /** Synchronously returns a previously loaded `TechniqueLesson`, or `null` on a cold cache miss. */
 export function getCachedLesson(id: LessonId): TechniqueLesson | null {
@@ -42,16 +43,23 @@ export function loadLessonTier(
     return existing;
   }
 
+  const epoch = cacheEpoch;
+
   const pending = importers[tier]()
     .then((lessons) => {
-      for (const lesson of lessons) {
-        lessonCache.set(lesson.id, lesson);
+      // Ignore settlements from before `resetLessonLoaderCache()` so stale promises never pollute fresh state.
+      if (epoch === cacheEpoch) {
+        for (const lesson of lessons) {
+          lessonCache.set(lesson.id, lesson);
+        }
       }
       return lessons;
     })
     .catch((err: unknown) => {
-      // Evict rejected promise so subsequent retries trigger a fresh chunk fetch.
-      tierPromiseCache.delete(tier);
+      // Evict only this promise if still current so subsequent retries trigger a fresh chunk fetch.
+      if (epoch === cacheEpoch && tierPromiseCache.get(tier) === pending) {
+        tierPromiseCache.delete(tier);
+      }
       throw err;
     });
 
@@ -90,6 +98,7 @@ export function preloadLessonTier(tier: LessonTier): void {
 
 /** Clears both tier and lesson caches between unit tests for deterministic cold-start assertions. */
 export function resetLessonLoaderCache(): void {
+  cacheEpoch += 1;
   tierPromiseCache.clear();
   lessonCache.clear();
 }
