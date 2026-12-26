@@ -10,6 +10,8 @@ import { Collapsible } from '@ark-ui/react/collapsible';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { computeCandidateMasks } from '@/lib/conflicts';
 import type { Cage } from '@/lib/types';
+import { Button } from '@/ui/Button';
+import { IconButton } from '@/ui/IconButton';
 import { SudokuBoard, type BoardOverlaySpec } from '@/ui/SudokuBoard';
 import { parseBoardString, type TechniqueLesson } from '../data/types';
 import styles from '../AcademyView.module.css';
@@ -106,35 +108,34 @@ export function LessonPlayer({ lesson }: LessonPlayerProps) {
         <div className={styles.stepCaption}>{step.explanation}</div>
 
         <div className={styles.stepperControls}>
-          <button
-            type="button"
-            className="secondary-btn"
+          <Button
+            variant="secondary"
             disabled={stepIdx === 0}
             onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
           >
             <ChevronLeft size={15} />
             上一步
-          </button>
+          </Button>
 
-          <button
-            type="button"
-            className="primary-btn"
+          <Button
+            variant="primary"
             disabled={stepIdx >= lesson.steps.length - 1}
             onClick={() => setStepIdx((i) => Math.min(lesson.steps.length - 1, i + 1))}
           >
             下一步
             <ChevronRight size={15} />
-          </button>
+          </Button>
 
-          <button
-            type="button"
-            className="icon-btn"
+          <IconButton
+            shape="square"
+            size="sm"
+            tone="neutral"
             aria-label="重置演示"
             title="重置演示"
             onClick={() => setStepIdx(0)}
           >
             <RotateCcw size={14} />
-          </button>
+          </IconButton>
         </div>
 
         <Collapsible.Root className={styles.notesCollapsible}>

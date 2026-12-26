@@ -9,6 +9,7 @@ import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { computeCandidateMasks } from '@/lib/conflicts';
 import type { Cage, LessonId } from '@/lib/types';
 import { Badge } from '@/ui/Badge';
+import { Button } from '@/ui/Button';
 import { SudokuBoard, type BoardOverlaySpec } from '@/ui/SudokuBoard';
 import { parseBoardString, type TechniqueLesson } from '../data/types';
 import styles from '../AcademyView.module.css';
@@ -154,9 +155,8 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
         )}
 
         <div>
-          <button
-            type="button"
-            className="secondary-btn"
+          <Button
+            variant="secondary"
             onClick={() => {
               setSolved(false);
               setFeedback(null);
@@ -165,7 +165,7 @@ export function PracticeDrill({ lesson, completed, onComplete }: PracticeDrillPr
           >
             <RotateCcw size={14} />
             重来
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -2,8 +2,9 @@
  * Focused single-lesson study page (`#/academy/:lessonId`).
  *
  * Reads `:lessonId` directly from React Router (`useParams`), keys inner study state by
- * `activeLesson.id` so prev/next navigation cleanly resets demo/drill tabs without wrapper
- * components in `App.tsx`, and persists mastered drills via `useRecordsStore`.
+ * `activeLesson.id` so prev/next navigation cleanly resets demo/drill tabs, and wraps both
+ * `<Tabs.List>` (in the header) and `<Tabs.Content>` (in the main card) under one `<Tabs.Root>`
+ * so WAI-ARIA `tablist` / `tab` / `tabpanel` associations remain valid.
  */
 
 import { useState } from 'react';
@@ -14,6 +15,8 @@ import { ROUTES, useSmoothNavigate } from '@/app/routes';
 import { getVariantMeta } from '@/lib/variants';
 import { useRecordsStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { LessonPlayer } from './components/LessonPlayer';
 import { PracticeDrill } from './components/PracticeDrill';
@@ -37,28 +40,31 @@ function LessonDetailContent({ lessonIdx }: LessonDetailContentProps) {
   const isCompleted = completedLessons.includes(activeLesson.id);
 
   return (
-    <SubpageLayout
-      backLabel="目录"
-      onBack={() => navigateSmooth(ROUTES.academy)}
-      centered
-      headerLeft={
-        <>
-          <Badge size="md">{LESSON_TIER_META[activeLesson.tier].shortLabel}</Badge>
-          {activeLesson.variant !== 'Classic' && (
-            <Badge size="md" tone="gold">
-              {getVariantMeta(activeLesson.variant).name}
-            </Badge>
-          )}
-          <h1 className={styles.lessonHeading}>{activeLesson.name}</h1>
-          <span className={styles.lessonEnglish}>{activeLesson.englishName}</span>
-        </>
-      }
-      headerRight={
-        <Tabs.Root
-          value={modeTab}
-          activationMode="manual"
-          onValueChange={(details) => setModeTab(details.value as 'demo' | 'drill')}
-        >
+    <Tabs.Root
+      value={modeTab}
+      lazyMount
+      unmountOnExit
+      activationMode="manual"
+      className={styles.lessonTabsRoot}
+      onValueChange={(details) => setModeTab(details.value as 'demo' | 'drill')}
+    >
+      <SubpageLayout
+        backLabel="目录"
+        onBack={() => navigateSmooth(ROUTES.academy)}
+        centered
+        headerLeft={
+          <>
+            <Badge size="md">{LESSON_TIER_META[activeLesson.tier].shortLabel}</Badge>
+            {activeLesson.variant !== 'Classic' && (
+              <Badge size="md" tone="gold">
+                {getVariantMeta(activeLesson.variant).name}
+              </Badge>
+            )}
+            <h1 className={styles.lessonHeading}>{activeLesson.name}</h1>
+            <span className={styles.lessonEnglish}>{activeLesson.englishName}</span>
+          </>
+        }
+        headerRight={
           <Tabs.List className={styles.modeTabsList} aria-label="学习模式切换">
             <Tabs.Trigger value="demo" className={styles.modeTabTrigger}>
               <BookOpen size={15} />
@@ -69,48 +75,45 @@ function LessonDetailContent({ lessonIdx }: LessonDetailContentProps) {
               练习
             </Tabs.Trigger>
           </Tabs.List>
-        </Tabs.Root>
-      }
-    >
-      <div className={`panel-card ${styles.stageCard}`}>
-        {modeTab === 'demo' ? (
-          <LessonPlayer key={activeLesson.id} lesson={activeLesson} />
-        ) : (
-          <PracticeDrill
-            key={activeLesson.id}
-            lesson={activeLesson}
-            completed={isCompleted}
-            onComplete={markLessonCompleted}
-          />
-        )}
-      </div>
+        }
+      >
+        <Card padding="lg">
+          <Tabs.Content value="demo" className={styles.tabPanel}>
+            <LessonPlayer key={activeLesson.id} lesson={activeLesson} />
+          </Tabs.Content>
 
-      <div className={styles.footerNav}>
-        {prevLesson ? (
-          <button
-            type="button"
-            className="secondary-btn"
-            onClick={() => navigateSmooth(ROUTES.lesson(prevLesson.id))}
-          >
-            <ChevronLeft size={15} />
-            {prevLesson.name}
-          </button>
-        ) : (
-          <span />
-        )}
+          <Tabs.Content value="drill" className={styles.tabPanel}>
+            <PracticeDrill
+              key={activeLesson.id}
+              lesson={activeLesson}
+              completed={isCompleted}
+              onComplete={markLessonCompleted}
+            />
+          </Tabs.Content>
+        </Card>
 
-        {nextLesson && (
-          <button
-            type="button"
-            className="primary-btn"
-            onClick={() => navigateSmooth(ROUTES.lesson(nextLesson.id))}
-          >
-            {nextLesson.name}
-            <ChevronRight size={15} />
-          </button>
-        )}
-      </div>
-    </SubpageLayout>
+        <div className={styles.footerNav}>
+          {prevLesson ? (
+            <Button
+              variant="secondary"
+              onClick={() => navigateSmooth(ROUTES.lesson(prevLesson.id))}
+            >
+              <ChevronLeft size={15} />
+              {prevLesson.name}
+            </Button>
+          ) : (
+            <span />
+          )}
+
+          {nextLesson && (
+            <Button variant="primary" onClick={() => navigateSmooth(ROUTES.lesson(nextLesson.id))}>
+              {nextLesson.name}
+              <ChevronRight size={15} />
+            </Button>
+          )}
+        </div>
+      </SubpageLayout>
+    </Tabs.Root>
   );
 }
 

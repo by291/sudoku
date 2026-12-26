@@ -1,9 +1,9 @@
 /**
  * Atomic Paper & Ink button primitive powered by `class-variance-authority`.
  *
- * Replaces global `.primary-btn`, `.secondary-btn`, `.icon-btn`, `.text-link-btn`, and ad-hoc
- * page button classes while preserving full React 19 `ref` and native `<button>` attribute
- * forwarding so Ark UI `asChild` triggers work transparently.
+ * Provides the single source of truth for primary, secondary, subtle, ghost, and text-link
+ * button actions across NineGrid while forwarding React 19 `ref` and all native `<button>`
+ * attributes so Ark UI `asChild` triggers work transparently.
  */
 
 import type { ButtonHTMLAttributes, Ref } from 'react';

@@ -1,67 +1,72 @@
 /**
  * Techniques Academy Curriculum Hub (`#/academy`).
  *
- * Uses `SubpageLayout`, `@ark-ui/react/tabs` for accessible tier filtering, and Zustand
- * (`useRecordsStore`) for reactive mastery progress across all 23 solver-verified techniques.
+ * Uses `SubpageLayout`, `SegmentedControl` (valid `radiogroup` tier filtering), `Progress`
+ * (accessible `progressbar`), and `useRecordsStore` for reactive mastery progress across all
+ * 23 solver-verified techniques.
  */
 
 import { useState } from 'react';
-import { Tabs } from '@ark-ui/react/tabs';
+import { clsx } from 'clsx';
 import { CheckCircle2 } from 'lucide-react';
 import { ROUTES, useSmoothNavigate } from '@/app/routes';
 import { getVariantMeta } from '@/lib/variants';
 import { useRecordsStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
+import { cardVariants } from '@/ui/Card';
+import { Progress } from '@/ui/Progress';
+import { SegmentedControl, type SegmentedOption } from '@/ui/SegmentedControl';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { TechniqueMotifIcon } from './components/TechniqueMotifIcon';
 import { ACADEMY_LESSONS } from './data';
 import { LESSON_TIER_META, LESSON_TIER_ORDER, type LessonTier } from './data/types';
 import styles from './AcademyView.module.css';
 
+type TierFilter = LessonTier | 'all';
+
+const TIER_FILTER_OPTIONS: readonly SegmentedOption<TierFilter>[] = [
+  { value: 'all', label: '全部' },
+  ...LESSON_TIER_ORDER.map((tier) => ({
+    value: tier,
+    label: LESSON_TIER_META[tier].shortLabel,
+  })),
+];
+
 export function AcademyHubView() {
   const navigateSmooth = useSmoothNavigate();
-  const [filterTier, setFilterTier] = useState<LessonTier | 'all'>('all');
+  const [filterTier, setFilterTier] = useState<TierFilter>('all');
   const completedLessons = useRecordsStore((s) => s.completedLessons);
   const completedSet = new Set(completedLessons);
 
   const visibleTiers =
     filterTier === 'all' ? LESSON_TIER_ORDER : LESSON_TIER_ORDER.filter((t) => t === filterTier);
-  const progressPct = Math.round((completedSet.size / ACADEMY_LESSONS.length) * 100);
 
   return (
     <SubpageLayout
       title="技巧学院"
       onBack={() => navigateSmooth(ROUTES.home)}
       headerLeft={
-        <div
-          className={styles.progressInline}
-          aria-label={`已完成 ${completedSet.size} / ${ACADEMY_LESSONS.length}`}
-        >
+        <div className={styles.progressInline}>
           <span className={styles.progressCount}>
             {completedSet.size} / {ACADEMY_LESSONS.length}
           </span>
-          <div className={styles.progressTrack}>
-            <div className={styles.progressFill} style={{ width: `${progressPct}%` }} />
-          </div>
+          <Progress
+            variant="linear"
+            value={completedSet.size}
+            max={ACADEMY_LESSONS.length}
+            tone="jade"
+            ariaLabel={`已完成 ${completedSet.size} / ${ACADEMY_LESSONS.length}`}
+          />
         </div>
       }
       headerRight={
-        <Tabs.Root
+        <SegmentedControl
+          ariaLabel="按阶段筛选"
+          appearance="surface"
+          options={TIER_FILTER_OPTIONS}
           value={filterTier}
-          activationMode="manual"
-          onValueChange={(details) => setFilterTier(details.value as LessonTier | 'all')}
-        >
-          <Tabs.List className={styles.filterList} aria-label="按阶段筛选">
-            <Tabs.Trigger value="all" className={styles.filterTrigger}>
-              全部
-            </Tabs.Trigger>
-            {LESSON_TIER_ORDER.map((tier) => (
-              <Tabs.Trigger key={tier} value={tier} className={styles.filterTrigger}>
-                {LESSON_TIER_META[tier].shortLabel}
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
-        </Tabs.Root>
+          onChange={setFilterTier}
+        />
       }
     >
       {visibleTiers.map((tier) => {
@@ -69,6 +74,7 @@ export function AcademyHubView() {
         if (lessons.length === 0) {
           return null;
         }
+
         return (
           <section key={tier} className={styles.tierSection}>
             <h2 className={styles.tierTitle}>{LESSON_TIER_META[tier].label}</h2>
@@ -76,11 +82,15 @@ export function AcademyHubView() {
             <div className={styles.lessonGrid}>
               {lessons.map((lesson) => {
                 const isDone = completedSet.has(lesson.id);
+
                 return (
                   <button
                     key={lesson.id}
                     type="button"
-                    className={styles.lessonCard}
+                    className={clsx(
+                      cardVariants({ padding: 'none', interactive: true }),
+                      styles.lessonCard,
+                    )}
                     onClick={() => navigateSmooth(ROUTES.lesson(lesson.id))}
                   >
                     <TechniqueMotifIcon lessonId={lesson.id} />

@@ -2,12 +2,11 @@
  * Match Archive screen (`#/archive`, 「对局档案」).
  *
  * Isolates `<BookmarksTab>` (with per-card local note editing in `<BookmarkCard>`) and
- * `<HistoryTab>` (with local variant/status filters) so typing a bookmark note never re-filters
- * 100 history rows or rebuilds sibling cards/tabs.
+ * `<HistoryTab>` (with `SegmentedControl` variant/status filters) so typing a bookmark note never
+ * re-filters 100 history rows or rebuilds sibling cards/tabs.
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { RadioGroup } from '@ark-ui/react/radio-group';
 import { Tabs } from '@ark-ui/react/tabs';
 import { clsx } from 'clsx';
 import { History, Pencil, Play, RotateCcw, Star, Trash2 } from 'lucide-react';
@@ -19,7 +18,12 @@ import { DIFFICULTY_META, VARIANT_LIST, getVariantMeta } from '@/lib/variants';
 import { useRecordsStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
 import { BookmarkButton } from '@/ui/BookmarkButton';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
 import { CopySeedButton } from '@/ui/CopySeedButton';
+import { EmptyState } from '@/ui/EmptyState';
+import { IconButton } from '@/ui/IconButton';
+import { SegmentedControl, type SegmentedOption } from '@/ui/SegmentedControl';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { VariantArtwork } from '@/ui/VariantArtwork';
 import styles from './ArchiveView.module.css';
@@ -32,11 +36,16 @@ interface ArchiveViewProps {
   initialTab?: ArchiveTab;
 }
 
-const STATUS_FILTER_OPTIONS: ReadonlyArray<{ id: StatusFilter; label: string }> = [
-  { id: 'all', label: '全部状态' },
-  { id: 'won', label: '已通关' },
-  { id: 'abandoned', label: '未完成' },
-  { id: 'daily', label: '每日挑战' },
+const VARIANT_FILTER_OPTIONS: readonly SegmentedOption<VariantFilter>[] = [
+  { value: 'all', label: '全部玩法' },
+  ...VARIANT_LIST.map((v) => ({ value: v.kind, label: v.shortName })),
+];
+
+const STATUS_FILTER_OPTIONS: readonly SegmentedOption<StatusFilter>[] = [
+  { value: 'all', label: '全部状态' },
+  { value: 'won', label: '已通关' },
+  { value: 'abandoned', label: '未完成' },
+  { value: 'daily', label: '每日挑战' },
 ];
 
 interface BookmarkCardProps {
@@ -81,11 +90,9 @@ function BookmarkCard({ item, onUpdateNote, onRemove, onStartSeed }: BookmarkCar
   };
 
   return (
-    <article className={styles.bookmarkCard}>
+    <Card as="article" className={styles.bookmarkCard}>
       <div className={styles.bookmarkHeader}>
-        <div className={styles.variantIcon}>
-          <VariantArtwork variant={item.variant} />
-        </div>
+        <VariantArtwork variant={item.variant} size={44} />
 
         <div className={styles.bookmarkTitleBlock}>
           <div className={styles.tagRow}>
@@ -98,15 +105,16 @@ function BookmarkCard({ item, onUpdateNote, onRemove, onStartSeed }: BookmarkCar
           <div className={styles.seedMeta}>#{item.seed}</div>
         </div>
 
-        <button
-          type="button"
-          className={styles.removeBtn}
+        <IconButton
+          shape="square"
+          size="sm"
+          tone="danger"
           aria-label={`取消收藏 #${item.seed}`}
           title="取消收藏"
           onClick={() => onRemove(ref)}
         >
           <Trash2 size={14} />
-        </button>
+        </IconButton>
       </div>
 
       <div className={styles.noteSlot}>
@@ -146,16 +154,16 @@ function BookmarkCard({ item, onUpdateNote, onRemove, onStartSeed }: BookmarkCar
       <div className={styles.bookmarkActions}>
         <CopySeedButton seed={item.seed} appearance="subtle" />
 
-        <button
-          type="button"
-          className={`primary-btn ${styles.playActionBtn}`}
+        <Button
+          variant="primary"
+          size="sm"
           onClick={() => onStartSeed(item.variant, item.difficulty, item.seed)}
         >
           <Play size={13} />
           <span>开始挑战</span>
-        </button>
+        </Button>
       </div>
-    </article>
+    </Card>
   );
 }
 
@@ -169,15 +177,11 @@ interface BookmarksTabProps {
 function BookmarksTab({ bookmarks, onUpdateNote, onRemove, onStartSeed }: BookmarksTabProps) {
   if (bookmarks.length === 0) {
     return (
-      <div className={styles.emptyCard}>
-        <div className={styles.emptyIcon} aria-hidden="true">
-          <Star size={22} />
-        </div>
-        <div className={styles.emptyTitle}>还没有收藏的题目</div>
-        <p className={styles.emptyDesc}>
-          在对局顶栏、通关弹窗或历史记录中点一下星标，就能把好题收进这里随时重刷。
-        </p>
-      </div>
+      <EmptyState
+        icon={<Star size={22} />}
+        title="还没有收藏的题目"
+        description="在对局顶栏、通关弹窗或历史记录中点一下星标，就能把好题收进这里随时重刷。"
+      />
     );
   }
 
@@ -240,76 +244,49 @@ function HistoryTab({ history, bookmarks, onToggleBookmark, onStartSeed }: Histo
 
   return (
     <>
-      <div className={styles.filterBar} aria-label="历史记录筛选">
-        <RadioGroup.Root
-          className={styles.filterGroup}
+      <Card padding="sm" className={styles.filterBar} aria-label="历史记录筛选">
+        <SegmentedControl
+          ariaLabel="按玩法筛选"
+          appearance="pill"
+          options={VARIANT_FILTER_OPTIONS}
           value={variantFilter}
-          onValueChange={(details) => {
-            if (details.value) {
-              setVariantFilter(details.value as VariantFilter);
-            }
-          }}
-          aria-label="按玩法筛选"
-        >
-          <RadioGroup.Item value="all" className={styles.filterPill}>
-            <RadioGroup.ItemHiddenInput />
-            <RadioGroup.ItemText>全部玩法</RadioGroup.ItemText>
-          </RadioGroup.Item>
-          {VARIANT_LIST.map((v) => (
-            <RadioGroup.Item key={v.kind} value={v.kind} className={styles.filterPill}>
-              <RadioGroup.ItemHiddenInput />
-              <RadioGroup.ItemText>{v.shortName}</RadioGroup.ItemText>
-            </RadioGroup.Item>
-          ))}
-        </RadioGroup.Root>
+          onChange={setVariantFilter}
+        />
 
-        <RadioGroup.Root
-          className={styles.filterGroup}
+        <SegmentedControl
+          ariaLabel="按状态筛选"
+          appearance="pill"
+          options={STATUS_FILTER_OPTIONS}
           value={statusFilter}
-          onValueChange={(details) => {
-            if (details.value) {
-              setStatusFilter(details.value as StatusFilter);
-            }
-          }}
-          aria-label="按状态筛选"
-        >
-          {STATUS_FILTER_OPTIONS.map((opt) => (
-            <RadioGroup.Item key={opt.id} value={opt.id} className={styles.filterPill}>
-              <RadioGroup.ItemHiddenInput />
-              <RadioGroup.ItemText>{opt.label}</RadioGroup.ItemText>
-            </RadioGroup.Item>
-          ))}
-        </RadioGroup.Root>
-      </div>
+          onChange={setStatusFilter}
+        />
+      </Card>
 
       {filteredHistory.length === 0 ? (
-        <div className={styles.emptyCard}>
-          <div className={styles.emptyIcon} aria-hidden="true">
-            <History size={22} />
-          </div>
-          <div className={styles.emptyTitle}>
-            {hasActiveFilter ? '当前筛选下没有对局记录' : '还没有历史对局'}
-          </div>
-          <p className={styles.emptyDesc}>
-            {hasActiveFilter
+        <EmptyState
+          icon={<History size={22} />}
+          title={hasActiveFilter ? '当前筛选下没有对局记录' : '还没有历史对局'}
+          description={
+            hasActiveFilter
               ? '换个玩法或状态条件看看，或重置全部筛选。'
-              : '通关后的对局以及中途放弃的有进度对局，都会自动归档在这里。'}
-          </p>
-          {hasActiveFilter && (
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={() => {
-                setVariantFilter('all');
-                setStatusFilter('all');
-              }}
-            >
-              重置筛选
-            </button>
-          )}
-        </div>
+              : '通关后的对局以及中途放弃的有进度对局，都会自动归档在这里。'
+          }
+          action={
+            hasActiveFilter ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setVariantFilter('all');
+                  setStatusFilter('all');
+                }}
+              >
+                重置筛选
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
-        <div className={styles.historyList}>
+        <Card padding="none" className={styles.historyList}>
           {filteredHistory.map((match) => {
             const variantName = getVariantMeta(match.variant).name;
             const starred = bookmarkedRefSet.has(
@@ -319,9 +296,7 @@ function HistoryTab({ history, bookmarks, onToggleBookmark, onStartSeed }: Histo
             return (
               <div key={match.id} className={styles.historyRow}>
                 <div className={styles.historyMain}>
-                  <div className={styles.variantIconSmall}>
-                    <VariantArtwork variant={match.variant} />
-                  </div>
+                  <VariantArtwork variant={match.variant} size={38} />
 
                   <div className={styles.historyCopy}>
                     <div className={styles.tagRow}>
@@ -361,19 +336,19 @@ function HistoryTab({ history, bookmarks, onToggleBookmark, onStartSeed }: Histo
 
                   <CopySeedButton seed={match.seed} appearance="icon" />
 
-                  <button
-                    type="button"
-                    className={styles.replayBtn}
+                  <Button
+                    variant="subtle"
+                    size="sm"
                     onClick={() => onStartSeed(match.variant, match.difficulty, match.seed)}
                   >
                     <RotateCcw size={13} />
                     <span>重玩</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
             );
           })}
-        </div>
+        </Card>
       )}
     </>
   );

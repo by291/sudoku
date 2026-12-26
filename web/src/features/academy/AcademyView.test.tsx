@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ROUTES } from '@/app/routes';
 import { RECORDS_STORE_KEY, usePreferencesStore, useRecordsStore } from '@/stores';
 import { AcademyHubView } from './AcademyHubView';
@@ -39,8 +39,27 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     expect(screen.getByRole('heading', { name: '大师之路' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '变体专项' })).toBeInTheDocument();
 
+    // Hub tier filter uses accessible radiogroup semantics (never orphaned `role="tab"`).
+    expect(screen.getByRole('radiogroup', { name: '按阶段筛选' })).toBeInTheDocument();
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+
+    const progressBar = screen.getByRole('progressbar', { name: /已完成/ });
+    expect(progressBar).toHaveAttribute('aria-valuemax', String(ACADEMY_LESSONS.length));
+
     const motifs = document.querySelectorAll('.lesson-motif-svg g');
     expect(motifs.length).toBe(ACADEMY_LESSONS.length);
+
+    // Filtering by tier hides unrelated tier headings cleanly.
+    fireEvent.click(screen.getByText('变体'));
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: '入门基础' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('heading', { name: '变体专项' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('全部'));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: '大师之路' })).toBeInTheDocument();
+    });
 
     fireEvent.click(screen.getByRole('button', { name: /XY-Chain/ }));
     expect(screen.getByTestId('lesson-route')).toHaveTextContent('xy-chain');
@@ -88,6 +107,7 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
       </MemoryRouter>,
     );
 
+    expect(screen.getByRole('tabpanel', { name: /图解/ })).toBeInTheDocument();
     expect(screen.getByText(pointingLesson.steps[0].explanation)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
     expect(screen.getByText(pointingLesson.steps[1].explanation)).toBeInTheDocument();
@@ -95,6 +115,9 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     expect(screen.getByText(pointingLesson.steps[0].explanation)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: /练习/ }));
+    expect(await screen.findByRole('tabpanel', { name: /练习/ })).toBeInTheDocument();
+    expect(screen.queryByRole('tabpanel', { name: /图解/ })).not.toBeInTheDocument();
+
     const wrongCand = await screen.findByTestId('cand-0-1');
     fireEvent.click(wrongCand);
     expect(screen.getByText(/不是可删项/)).toBeInTheDocument();
@@ -105,9 +128,10 @@ describe('AcademyHubView & LessonDetailView (two-page curriculum map + centered 
     expect(useRecordsStore.getState().completedLessons).toContain(pointingLesson.id);
     expect(localStorage.getItem(RECORDS_STORE_KEY)).toContain(pointingLesson.id);
 
-    // Clicking next lesson navigates directly to the next lesson route and resets to demo mode.
+    // Clicking next lesson navigates directly to the next lesson route and resets to demo tabpanel.
     fireEvent.click(screen.getByRole('button', { name: claimingLesson.name }));
     expect(await screen.findByRole('heading', { name: claimingLesson.name })).toBeInTheDocument();
+    expect(screen.getByRole('tabpanel', { name: /图解/ })).toBeInTheDocument();
     expect(screen.getByText(claimingLesson.steps[0].explanation)).toBeInTheDocument();
   });
 });

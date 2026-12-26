@@ -1,8 +1,8 @@
 /**
  * Visual Personal Records & Mastery Ledger (`#/records`).
  *
- * Displays dual SVG mastery rings, a 28-day daily challenge ink-stamp grid, and 5×4 visual
- * conquest tiles backed reactively by `useRecordsStore`.
+ * Displays dual Ark UI `Progress` mastery rings, a 28-day daily challenge ink-stamp grid,
+ * and 5×4 visual conquest tiles backed reactively by `useRecordsStore`.
  */
 
 import { clsx } from 'clsx';
@@ -14,40 +14,11 @@ import type { VariantKind } from '@/lib/types';
 import { DIFFICULTY_LIST, DIFFICULTY_META, VARIANT_LIST, getVariantMeta } from '@/lib/variants';
 import { getStatBucket, useRecordsStore } from '@/stores';
 import { Badge } from '@/ui/Badge';
+import { Card, cardVariants } from '@/ui/Card';
+import { Progress } from '@/ui/Progress';
 import { SubpageLayout } from '@/ui/SubpageLayout';
 import { VariantArtwork } from '@/ui/VariantArtwork';
 import styles from './RecordsView.module.css';
-
-function ProgressRing({ ratio, color }: { ratio: number; color: string }) {
-  const clamped = Math.max(0, Math.min(1, ratio));
-  const radius = 21;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference * (1 - clamped);
-
-  return (
-    <svg className={styles.ring} viewBox="0 0 54 54" width={54} height={54} aria-hidden="true">
-      <circle
-        cx={27}
-        cy={27}
-        r={radius}
-        fill="none"
-        stroke="var(--bg-surface-alt)"
-        strokeWidth={5}
-      />
-      <circle
-        cx={27}
-        cy={27}
-        r={radius}
-        fill="none"
-        stroke={color}
-        strokeWidth={5}
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={offset}
-      />
-    </svg>
-  );
-}
 
 export function RecordsView() {
   const navigateSmooth = useSmoothNavigate();
@@ -91,8 +62,14 @@ export function RecordsView() {
     <SubpageLayout title="我的纪录" onBack={() => navigateSmooth(ROUTES.home)}>
       <section className={styles.heroGrid} aria-label="成就概览">
         <div className={styles.kpiGrid}>
-          <div className={clsx(styles.card, styles.ringCard)}>
-            <ProgressRing ratio={conqueredSlots / 20} color="var(--accent-primary)" />
+          <Card className={styles.ringCard}>
+            <Progress
+              variant="ring"
+              value={conqueredSlots}
+              max={20}
+              tone="primary"
+              ariaLabel={`模式征服 ${conqueredSlots} / 20`}
+            />
             <div>
               <div className={styles.ringValue}>
                 {conqueredSlots}
@@ -100,16 +77,23 @@ export function RecordsView() {
               </div>
               <div className={styles.cardLabel}>模式征服</div>
             </div>
-          </div>
+          </Card>
 
           <button
             type="button"
-            className={clsx(styles.card, styles.ringCard, styles.interactiveCard)}
+            className={clsx(
+              cardVariants({ padding: 'md', interactive: true }),
+              styles.ringCard,
+              styles.interactiveCard,
+            )}
             onClick={() => navigateSmooth(ROUTES.academy)}
           >
-            <ProgressRing
-              ratio={masteredLessons / ACADEMY_LESSON_COUNT}
-              color="var(--accent-jade)"
+            <Progress
+              variant="ring"
+              value={masteredLessons}
+              max={ACADEMY_LESSON_COUNT}
+              tone="jade"
+              ariaLabel={`技巧掌握 ${masteredLessons} / ${ACADEMY_LESSON_COUNT}`}
             />
             <div>
               <div className={styles.ringValue}>
@@ -120,7 +104,7 @@ export function RecordsView() {
             </div>
           </button>
 
-          <div className={clsx(styles.card, styles.metricCard)}>
+          <Card className={styles.metricCard}>
             <div>
               <div className={styles.cardLabel}>累计通关</div>
               <div className={styles.metricNum}>{totalSolved}</div>
@@ -131,9 +115,9 @@ export function RecordsView() {
               <span style={{ height: '55%' }} />
               <span className={styles.miniBarAccent} style={{ height: '100%' }} />
             </div>
-          </div>
+          </Card>
 
-          <div className={clsx(styles.card, styles.metricCard)}>
+          <Card className={styles.metricCard}>
             <div>
               <div className={styles.cardLabel}>最快通关</div>
               <div className={styles.metricNum}>
@@ -141,10 +125,10 @@ export function RecordsView() {
               </div>
             </div>
             {fastestVariantName && <Badge tone="gold">{fastestVariantName}</Badge>}
-          </div>
+          </Card>
         </div>
 
-        <div className={clsx(styles.card, styles.stampCard)}>
+        <Card className={styles.stampCard}>
           <div className={styles.stampHead}>
             <div>
               <div className={styles.sectionTitle}>每日挑战足迹</div>
@@ -174,10 +158,10 @@ export function RecordsView() {
               );
             })}
           </div>
-        </div>
+        </Card>
       </section>
 
-      <section className={clsx(styles.card, styles.matrixCard)} aria-label="五变体征服图鉴">
+      <Card as="section" className={styles.matrixCard} aria-label="五变体征服图鉴">
         <div className={styles.matrixHead}>
           <h2 className={styles.sectionTitle}>五变体征服图鉴</h2>
           <div className={styles.diffHeaders} aria-hidden="true">
@@ -196,9 +180,7 @@ export function RecordsView() {
             return (
               <div key={v.kind} className={styles.matrixRow}>
                 <div className={styles.variantInfo}>
-                  <div className={styles.variantIcon}>
-                    <VariantArtwork variant={v.kind} />
-                  </div>
+                  <VariantArtwork variant={v.kind} size={40} />
                   <div>
                     <div className={styles.variantName}>{v.name}</div>
                     <div className={styles.variantPips}>
@@ -250,7 +232,7 @@ export function RecordsView() {
             );
           })}
         </div>
-      </section>
+      </Card>
     </SubpageLayout>
   );
 }

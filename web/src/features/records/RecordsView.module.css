@@ -1,5 +1,5 @@
 /**
- * Scoped CSS Module for the visual Personal Records page (`RecordsView`).
+ * Scoped layout CSS Module for the visual Personal Records page (`RecordsView`).
  */
 
 .heroGrid {
@@ -15,35 +15,14 @@
   gap: 14px;
 }
 
-.card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 18px;
-  padding: 20px;
-  box-shadow: var(--shadow-card);
-}
-
 .interactiveCard {
   text-align: left;
-  transition:
-    transform 0.14s ease,
-    border-color 0.14s ease;
-}
-
-.interactiveCard:hover {
-  transform: translateY(-2px);
-  border-color: var(--ink-primary);
 }
 
 .ringCard {
   display: flex;
   align-items: center;
   gap: 14px;
-}
-
-.ring {
-  flex-shrink: 0;
-  transform: rotate(-90deg);
 }
 
 .ringValue {
@@ -203,11 +182,6 @@
   align-items: center;
   gap: 12px;
   min-width: 170px;
-}
-
-.variantIcon :global(.variant-artwork) {
-  width: 40px;
-  height: 40px;
 }
 
 .variantName {
