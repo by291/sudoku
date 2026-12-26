@@ -7,8 +7,7 @@
 use sudoku_core::{
     Cage, DailyChallengeInfo, Difficulty, DifficultyReport, GenerateRequest, Hint, HintElimination,
     HintKind, HintLink, Puzzle, SolveRequest, SolveResponse, TechniqueId, VariantKind,
-    compute_daily_info as core_compute_daily_info, dispatch_generate, dispatch_hint,
-    dispatch_solve,
+    dispatch_generate, dispatch_hint, dispatch_solve, try_compute_daily_info,
 };
 use thiserror::Error;
 
@@ -293,9 +292,14 @@ impl From<Puzzle> for FfiPuzzle {
 }
 
 fn to_board_array(bytes: Vec<u8>, field_name: &str) -> Result<[u8; 81], FfiError> {
-    bytes.try_into().map_err(|v: Vec<u8>| FfiError::InvalidInput {
-        reason: format!("{field_name} must contain exactly 81 cells, got {}", v.len()),
-    })
+    bytes
+        .try_into()
+        .map_err(|v: Vec<u8>| FfiError::InvalidInput {
+            reason: format!(
+                "{field_name} must contain exactly 81 cells, got {}",
+                v.len()
+            ),
+        })
 }
 
 impl TryFrom<FfiPuzzle> for Puzzle {
@@ -415,11 +419,7 @@ impl From<DailyChallengeInfo> for FfiDailyChallengeInfo {
 
 /// Generates a uniquely solvable puzzle matching `(variant, difficulty, seed)`.
 #[uniffi::export]
-pub fn generate_puzzle(
-    variant: FfiVariantKind,
-    difficulty: FfiDifficulty,
-    seed: u64,
-) -> FfiPuzzle {
+pub fn generate_puzzle(variant: FfiVariantKind, difficulty: FfiDifficulty, seed: u64) -> FfiPuzzle {
     dispatch_generate(GenerateRequest {
         variant: variant.into(),
         difficulty: difficulty.into(),
@@ -475,22 +475,9 @@ pub fn solve_puzzle(
 /// Computes deterministic Daily Challenge metadata for an ISO calendar date (`YYYY-MM-DD`).
 #[uniffi::export]
 pub fn compute_daily_info(date_str: String) -> Result<FfiDailyChallengeInfo, FfiError> {
-    let trimmed = date_str.trim();
-    let bytes = trimmed.as_bytes();
-    let valid_format = bytes.len() == 10
-        && bytes[4] == b'-'
-        && bytes[7] == b'-'
-        && bytes[0..4].iter().all(u8::is_ascii_digit)
-        && bytes[5..7].iter().all(u8::is_ascii_digit)
-        && bytes[8..10].iter().all(u8::is_ascii_digit);
-
-    if !valid_format {
-        return Err(FfiError::InvalidInput {
-            reason: format!("invalid date format (expected YYYY-MM-DD): {trimmed}"),
-        });
-    }
-
-    Ok(core_compute_daily_info(trimmed).into())
+    let info =
+        try_compute_daily_info(&date_str).map_err(|reason| FfiError::InvalidInput { reason })?;
+    Ok(info.into())
 }
 
 #[cfg(test)]
@@ -524,7 +511,8 @@ mod tests {
         assert_eq!(daily.difficulty, FfiDifficulty::Medium);
         assert_eq!(daily.seed, 448_607_352_125_436);
 
-        let err = compute_daily_info("abcd-ef-gh".to_string()).expect_err("non-digit date rejected");
+        let err =
+            compute_daily_info("abcd-ef-gh".to_string()).expect_err("non-digit date rejected");
         assert!(matches!(err, FfiError::InvalidInput { .. }));
     }
 

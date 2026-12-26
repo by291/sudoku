@@ -1,4 +1,4 @@
-//! Core serializable data models shared across Web WASM and future Android FFI.
+//! Core serializable data models shared across Web WASM (`sudoku-wasm`) and Android UniFFI (`sudoku-ffi`).
 //!
 //! All public structs are kept flat and value-oriented so they map cleanly to both
 //! JSON wire payloads and UniFFI records.
@@ -178,7 +178,7 @@ pub enum HintKind {
     AlreadySolved,
     /// L1–L3 logical deduction (optionally chaining prerequisite eliminations) unlocked a placement.
     ///
-    /// Kept strictly language-neutral so Web and future Android clients can localize hint prose
+    /// Kept strictly language-neutral so Web and Android clients can localize hint prose
     /// and render visual elimination / chain overlays from structured fields.
     LogicalPlacement {
         primary_technique: TechniqueId,

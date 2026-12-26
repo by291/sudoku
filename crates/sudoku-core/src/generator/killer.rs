@@ -157,6 +157,34 @@ pub fn generate_killer_cages(
     cages
 }
 
+/// Detaches `peel_cell` from `cages[cage_idx]` into a standalone 1-cell cage and keeps
+/// `cages` sorted deterministically by top-left anchor cell.
+fn peel_cell_from_cage(
+    solution: &[u8; 81],
+    cages: &mut Vec<Cage>,
+    cage_idx: usize,
+    peel_cell: usize,
+) {
+    let mut remain_cells: Vec<usize> = cages[cage_idx]
+        .cells
+        .iter()
+        .copied()
+        .filter(|&c| c != peel_cell)
+        .collect();
+    remain_cells.sort_unstable();
+
+    let remain_sum: u8 = remain_cells.iter().map(|&c| solution[c]).sum();
+    cages[cage_idx] = Cage {
+        cells: remain_cells,
+        sum: remain_sum,
+    };
+    cages.push(Cage {
+        cells: vec![peel_cell],
+        sum: solution[peel_cell],
+    });
+    cages.sort_by_key(|c| c.cells[0]);
+}
+
 /// Resolves multi-solution Killer layouts by splitting cages that contain differing cells.
 pub(crate) fn ensure_unique_killer_cages(
     solution: &[u8; 81],
@@ -182,11 +210,9 @@ pub(crate) fn ensure_unique_killer_cages(
             .enumerate()
             .filter(|(_, cage)| cage.cells.len() >= 2)
             .filter_map(|(idx, cage)| {
-                let peel = cage
-                    .cells
-                    .iter()
-                    .copied()
-                    .find(|c| diff_cells.contains(c) && remains_connected_without(&cage.cells, *c))?;
+                let peel = cage.cells.iter().copied().find(|c| {
+                    diff_cells.contains(c) && remains_connected_without(&cage.cells, *c)
+                })?;
                 Some((idx, cage.cells.len(), peel))
             })
             .max_by_key(|&(_, len, _)| len);
@@ -195,24 +221,7 @@ pub(crate) fn ensure_unique_killer_cages(
             return false;
         };
 
-        let mut remain_cells: Vec<usize> = cages[cage_idx]
-            .cells
-            .iter()
-            .copied()
-            .filter(|&c| c != peel_cell)
-            .collect();
-        remain_cells.sort_unstable();
-
-        let remain_sum: u8 = remain_cells.iter().map(|&c| solution[c]).sum();
-        cages[cage_idx] = Cage {
-            cells: remain_cells,
-            sum: remain_sum,
-        };
-        cages.push(Cage {
-            cells: vec![peel_cell],
-            sum: solution[peel_cell],
-        });
-        cages.sort_by_key(|c| c.cells[0]);
+        peel_cell_from_cage(solution, cages, cage_idx, peel_cell);
     }
 
     let cs = ConstraintSet::from_variant(VariantKind::Killer, None, cages);
@@ -239,24 +248,7 @@ pub(crate) fn split_largest_cage(solution: &[u8; 81], cages: &mut Vec<Cage>) -> 
         return false;
     };
 
-    let mut remain: Vec<usize> = cages[idx]
-        .cells
-        .iter()
-        .copied()
-        .filter(|&c| c != peel_cell)
-        .collect();
-    remain.sort_unstable();
-    let remain_sum: u8 = remain.iter().map(|&c| solution[c]).sum();
-
-    cages[idx] = Cage {
-        cells: remain,
-        sum: remain_sum,
-    };
-    cages.push(Cage {
-        cells: vec![peel_cell],
-        sum: solution[peel_cell],
-    });
-    cages.sort_by_key(|c| c.cells[0]);
+    peel_cell_from_cage(solution, cages, idx, peel_cell);
     true
 }
 
@@ -268,15 +260,9 @@ mod tests {
     #[test]
     fn test_killer_cages_partition_and_unique_digits() {
         let solution: [u8; 81] = [
-            5, 3, 4, 6, 7, 8, 9, 1, 2,
-            6, 7, 2, 1, 9, 5, 3, 4, 8,
-            1, 9, 8, 3, 4, 2, 5, 6, 7,
-            8, 5, 9, 7, 6, 1, 4, 2, 3,
-            4, 2, 6, 8, 5, 3, 7, 9, 1,
-            7, 1, 3, 9, 2, 4, 8, 5, 6,
-            9, 6, 1, 5, 3, 7, 2, 8, 4,
-            2, 8, 7, 4, 1, 9, 6, 3, 5,
-            3, 4, 5, 2, 8, 6, 7, 1, 9,
+            5, 3, 4, 6, 7, 8, 9, 1, 2, 6, 7, 2, 1, 9, 5, 3, 4, 8, 1, 9, 8, 3, 4, 2, 5, 6, 7, 8, 5,
+            9, 7, 6, 1, 4, 2, 3, 4, 2, 6, 8, 5, 3, 7, 9, 1, 7, 1, 3, 9, 2, 4, 8, 5, 6, 9, 6, 1, 5,
+            3, 7, 2, 8, 4, 2, 8, 7, 4, 1, 9, 6, 3, 5, 3, 4, 5, 2, 8, 6, 7, 1, 9,
         ];
         let mut rng = SeededRng::new(99);
 

@@ -2,7 +2,7 @@
 //!
 //! Generation never relies on wall-clock timeouts; instead it combines fixed deterministic
 //! attempt budgets, fail-fast Jigsaw geometry filtering, 180° rotational symmetry digging,
-//! binary-search tier calibration, and a pre-verified fallback pool so `wasm32` and future
+//! binary-search tier calibration, and a pre-verified fallback pool so `wasm32` and
 //! `aarch64-linux-android` targets emit byte-identical puzzles.
 
 pub mod fallback;

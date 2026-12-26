@@ -1,7 +1,7 @@
 //! Cross-platform deterministic PRNG backed by `rand_xoshiro::Xoshiro256PlusPlus`.
 //!
 //! Uses `rand` with `default-features = false` (zero OS-RNG dependency) so identical `u64`
-//! seeds produce byte-identical boards and layouts across `wasm32` and future Android targets.
+//! seeds produce byte-identical boards and layouts across `wasm32` and Android targets.
 
 use rand::{Rng, SeedableRng, seq::SliceRandom};
 use rand_xoshiro::Xoshiro256PlusPlus;

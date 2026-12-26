@@ -17,9 +17,9 @@ lto = true
 codegen-units = 1
 panic = "abort"
 
-# Dedicated Android JNI release profile preserving `panic = "unwind"` so
-# `std::panic::catch_unwind` safely converts unexpected panics into JSON errors
-# across the JNI boundary without affecting `sudoku-wasm` binary size.
+# Dedicated Android native release profile preserving `panic = "unwind"` so
+# UniFFI's Rust scaffolding safely converts unexpected panics into Kotlin
+# `InternalException`s without inflating `sudoku-wasm` binary size.
 [profile.release-android]
 inherits = "release"
 panic = "unwind"

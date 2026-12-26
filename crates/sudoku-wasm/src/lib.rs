@@ -4,7 +4,7 @@
 //! All exported JS functions carry concrete generated TypeScript declarations in
 //! `pkg/sudoku_wasm.d.ts` (zero `any` / `JsValue` payloads) and strictly use `camelCase`.
 
-use sudoku_core::compute_daily_info as core_compute_daily_info;
+use sudoku_core::try_compute_daily_info;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::*;
 
@@ -50,21 +50,8 @@ pub fn solve_puzzle(request: Ts<WasmSolveRequest>) -> Result<Ts<WasmSolveRespons
 /// Computes deterministic Daily Challenge metadata (`variant`, `difficulty`, `seed`) for `dateStr`.
 #[wasm_bindgen(js_name = computeDailyInfo)]
 pub fn compute_daily_info(date_str: String) -> Result<Ts<WasmDailyChallengeInfo>, JsError> {
-    let trimmed = date_str.trim();
-    let bytes = trimmed.as_bytes();
-    let valid = bytes.len() == 10
-        && bytes[4] == b'-'
-        && bytes[7] == b'-'
-        && bytes[0..4].iter().all(u8::is_ascii_digit)
-        && bytes[5..7].iter().all(u8::is_ascii_digit)
-        && bytes[8..10].iter().all(u8::is_ascii_digit);
-
-    if !valid {
-        return Err(JsError::new(&format!(
-            "invalid date format (expected YYYY-MM-DD): {trimmed}"
-        )));
-    }
-
-    let info: WasmDailyChallengeInfo = core_compute_daily_info(trimmed).into();
+    let info: WasmDailyChallengeInfo = try_compute_daily_info(&date_str)
+        .map_err(|e| JsError::new(&e))?
+        .into();
     Ok(info.into_ts()?)
 }

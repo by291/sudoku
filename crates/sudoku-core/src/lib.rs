@@ -3,8 +3,7 @@
 //! This crate intentionally avoids any browser or Android platform bindings
 //! (`wasm-bindgen`, `js-sys`, `web-sys`, wall-clock timers, or OS randomness) so
 //! the exact same solver, hybrid difficulty grader, hint engine, and deterministic
-//! generators can power both WebAssembly (`sudoku-wasm`) and future Android native
-//! integrations via UniFFI or JNI.
+//! generators power both WebAssembly (`sudoku-wasm`) and Android native (`sudoku-ffi`).
 
 pub mod analysis;
 pub mod daily;
@@ -17,7 +16,7 @@ pub mod solver;
 pub use analysis::{get_hint, grade_puzzle, grade_puzzle_with_constraints};
 pub use daily::{
     DAILY_VARIANT_ORDER, DailyChallengeInfo, compute_daily_info, compute_daily_seed,
-    daily_featured_variant,
+    daily_featured_variant, try_compute_daily_info,
 };
 pub use dispatch::{
     GenerateRequest, HintRequest, SolveRequest, SolveResponse, dispatch_generate, dispatch_hint,

@@ -1,7 +1,7 @@
 //! Stateless, placement-oriented smart hint engine.
 //!
 //! Every call takes only the immutable `Puzzle` and the player's current placed digits and returns
-//! strictly language-neutral structured records (free of localized prose) so Web and future Android
+//! strictly language-neutral structured records (free of localized prose) so Web and Android
 //! clients can format copy in any locale and render visual elimination/chain overlays directly:
 //! 1. Reports `MistakeFound` immediately if any user entry contradicts the unique solution.
 //! 2. Returns `AlreadySolved` when all 81 cells are filled accurately.
