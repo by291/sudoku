@@ -102,7 +102,7 @@ fun PlayScreen(
         }
     }
 
-    // Auto-pause clock and flush Room on backgrounding or navigation exit.
+    // Auto-pause clock on app backgrounding; stop clock & flush cleanly without flashing pause on exit.
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
@@ -112,7 +112,7 @@ fun PlayScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            viewModel.onAppBackgrounded()
+            viewModel.onExitPlay()
         }
     }
 
@@ -144,7 +144,7 @@ fun PlayScreen(
                 isBookmarked = uiState.isBookmarked,
                 canInteract = !uiState.loading && puzzle != null,
                 onBack = {
-                    viewModel.onAppBackgrounded()
+                    viewModel.onExitPlay()
                     onNavigateBack()
                 },
                 onOpenInfoSheet = { showInfoSheet = true },

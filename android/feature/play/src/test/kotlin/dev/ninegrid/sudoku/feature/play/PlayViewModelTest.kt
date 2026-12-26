@@ -224,6 +224,29 @@ class PlayViewModelTest {
         assertEquals(3, harness.viewModel.uiState.value.game.elapsedSeconds)
     }
 
+    @Test
+    fun `onExitPlay stops clock and flushes session without flipping paused overlay`() = runTest(mainDispatcher) {
+        val harness = createHarness(backgroundScope)
+        harness.viewModel.launch(PlayLaunchIntent(VariantKind.Classic, Difficulty.Easy, seed = 77L))
+        runCurrent()
+
+        advanceTimeBy(4_100L)
+        runCurrent()
+        assertEquals(4, harness.viewModel.uiState.value.game.elapsedSeconds)
+
+        val savesBeforeExit = harness.sessionDao.upsertCount
+        harness.viewModel.onExitPlay()
+        runCurrent()
+
+        // Must persist progress and freeze the clock, while keeping `paused == false` during exit animation.
+        assertFalse(harness.viewModel.uiState.value.game.paused)
+        assertTrue(harness.sessionDao.upsertCount > savesBeforeExit)
+
+        advanceTimeBy(5_000L)
+        runCurrent()
+        assertEquals(4, harness.viewModel.uiState.value.game.elapsedSeconds)
+    }
+
     private fun createHarness(
         scope: kotlinx.coroutines.CoroutineScope,
         engineOverride: SudokuEngine? = null,

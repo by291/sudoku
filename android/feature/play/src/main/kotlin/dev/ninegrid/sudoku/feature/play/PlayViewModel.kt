@@ -277,7 +277,7 @@ class PlayViewModel @Inject constructor(
         }
     }
 
-    /** Called when Activity pauses/stops or navigates away: auto-pauses clock and flushes Room. */
+    /** Called when Activity pauses/stops: auto-pauses clock, obscures board, and flushes Room. */
     fun onAppBackgrounded() {
         stopClockLoop()
         val current = _uiState.value.game
@@ -286,6 +286,18 @@ class PlayViewModel @Inject constructor(
         if (!current.paused) {
             _uiState.update { it.copy(game = GameReducer.reduce(it.game, GameAction.SetPaused(true))) }
         }
+        flushSessionNow()
+    }
+
+    /**
+     * Called when navigating away from `PlayScreen`: stops the clock and flushes Room without
+     * flipping `paused = true`, preventing a momentary pause-overlay flash during exit transitions.
+     */
+    fun onExitPlay() {
+        stopClockLoop()
+        val current = _uiState.value.game
+        if (current.puzzle == null || current.status != GameStatus.Playing) return
+
         flushSessionNow()
     }
 
