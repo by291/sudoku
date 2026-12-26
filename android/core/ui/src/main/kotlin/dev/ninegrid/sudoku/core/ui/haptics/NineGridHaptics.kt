@@ -44,11 +44,12 @@ private class ComposeNineGridHaptics(
     private val hapticFeedback: HapticFeedback
 ) : NineGridHaptics {
     override fun tick() {
-        hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        // SegmentFrequentTick maps to CLOCK_TICK on API < 34 for subtle selection clicks.
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
     }
 
     override fun click() {
-        hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.KeyboardTap)
     }
 
     override fun reject() {

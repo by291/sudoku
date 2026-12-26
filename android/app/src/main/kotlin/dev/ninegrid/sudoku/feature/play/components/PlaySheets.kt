@@ -211,31 +211,26 @@ fun VictoryBottomSheet(
             VictoryStat("提示", hintsUsed.toString())
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedButton(
-                onClick = onToggleBookmark,
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    painter = if (isBookmarked) rememberVectorPainter(Icons.Rounded.Star) else painterResource(NineGridIcons.StarOutline),
-                    contentDescription = null,
-                    tint = if (isBookmarked) colors.accentGold else colors.inkSecondary,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.size(4.dp))
-                Text(if (isBookmarked) "已收藏" else "收藏")
+        SeedShareActions(
+            onCopy = onCopySeed,
+            onShare = onShareSeed,
+            compact = true,
+            leadingAction = {
+                OutlinedButton(
+                    onClick = onToggleBookmark,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        painter = if (isBookmarked) rememberVectorPainter(Icons.Rounded.Star) else painterResource(NineGridIcons.StarOutline),
+                        contentDescription = null,
+                        tint = if (isBookmarked) colors.accentGold else colors.inkSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.size(4.dp))
+                    Text(if (isBookmarked) "已收藏" else "收藏")
+                }
             }
-
-            SeedShareActions(
-                onCopy = onCopySeed,
-                onShare = onShareSeed,
-                compact = true,
-                modifier = Modifier.weight(2f)
-            )
-        }
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),

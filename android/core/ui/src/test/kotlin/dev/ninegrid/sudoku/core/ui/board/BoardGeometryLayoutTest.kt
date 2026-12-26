@@ -96,6 +96,22 @@ class BoardGeometryLayoutTest {
         val squareCage = Cage(cells = listOf(0, 1, 9, 10), sum = 20)
         val squareBorders = BoardGeometryLayout.killerCageBorders(squareCage)
         assertFalse(squareBorders.getValue(0).concaveBottomRight)
+
+        // T-shaped cage covering cells 1 (r0,c1), 9 (r1,c0), 10 (r1,c1), 11 (r1,c2):
+        // Center cell 10 has both concaveTopLeft (0 outside) and concaveTopRight (2 outside).
+        val tCage = Cage(cells = listOf(1, 9, 10, 11), sum = 22)
+        val tCenter = BoardGeometryLayout.killerCageBorders(tCage).getValue(10)
+        assertTrue(tCenter.concaveTopLeft)
+        assertTrue(tCenter.concaveTopRight)
+        assertFalse(tCenter.concaveBottomLeft)
+        assertFalse(tCenter.concaveBottomRight)
+
+        // Z-shaped cage covering cells 0 (r0,c0), 1 (r0,c1), 10 (r1,c1), 11 (r1,c2):
+        // Cell 1 has concaveBottomLeft (9 outside); cell 10 has concaveTopRight (2 outside).
+        val zCage = Cage(cells = listOf(0, 1, 10, 11), sum = 19)
+        val zBorders = BoardGeometryLayout.killerCageBorders(zCage)
+        assertTrue(zBorders.getValue(1).concaveBottomLeft)
+        assertTrue(zBorders.getValue(10).concaveTopRight)
     }
 
     @Test
@@ -112,7 +128,7 @@ class BoardGeometryLayoutTest {
         val sumPx = sizes.killerSumSp * spToPx
 
         assertTrue("digitPx=$digitPx exceeded 68% of cellPx=$cellPx", digitPx <= cellPx * 0.68f + 0.01f)
-        assertTrue("notePx=$notePx exceeded 28% of cellPx=$cellPx (would overflow 33px sub-cell)", notePx <= cellPx * 0.28f + 0.01f)
+        assertTrue("notePx=$notePx exceeded 26% of cellPx=$cellPx (would crowd 33px sub-cell)", notePx <= cellPx * 0.26f + 0.01f)
         assertTrue("sumPx=$sumPx exceeded 26% of cellPx=$cellPx", sumPx <= cellPx * 0.26f + 0.01f)
     }
 

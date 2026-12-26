@@ -15,8 +15,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 
@@ -33,12 +35,20 @@ fun NineGridSubpageScaffold(
     backContentDescription: String = "返回大厅",
     actions: @Composable RowScope.() -> Unit = {},
     snackbarHostState: SnackbarHostState? = null,
+    scrollBehavior: TopAppBarScrollBehavior? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
     val colors = LocalPaperInkColors.current
 
     Scaffold(
-        modifier = modifier,
+        modifier =
+            modifier.then(
+                if (scrollBehavior != null) {
+                    Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                } else {
+                    Modifier
+                }
+            ),
         containerColor = colors.bgCanvas,
         snackbarHost = {
             if (snackbarHostState != null) {
@@ -77,6 +87,7 @@ fun NineGridSubpageScaffold(
                     }
                 },
                 actions = actions,
+                scrollBehavior = scrollBehavior,
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = colors.bgCanvas,

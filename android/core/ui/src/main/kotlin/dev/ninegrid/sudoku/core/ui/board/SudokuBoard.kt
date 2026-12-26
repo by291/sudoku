@@ -12,12 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -76,6 +79,7 @@ fun SudokuBoard(
     val textMeasurer = rememberTextMeasurer(cacheSize = 0)
     val latestOnSelectCell by rememberUpdatedState(onSelectCell)
     val latestSelectedCell by rememberUpdatedState(selectedCell)
+    var isKeyboardFocused by remember { mutableStateOf(false) }
 
     // Precompute the 81-entry exclusion peer table once per puzzle geometry.
     val peerTable =
@@ -183,7 +187,7 @@ fun SudokuBoard(
         }
 
     val a11yState =
-        remember(selectedCell, givens, values, notes, conflicts, readOnly, obscureDigits, decorativeDescription) {
+        remember(selectedCell, givens, values, notes, conflicts, wrongHintCells, readOnly, obscureDigits, decorativeDescription) {
             when {
                 readOnly || decorativeDescription != null -> null
 
@@ -201,7 +205,7 @@ fun SudokuBoard(
                                 if (noteCount > 0) "空格，含 $noteCount 个候选笔记" else "空格"
                             }
 
-                            selectedCell in conflicts -> "数字 $value，存在规则冲突"
+                            selectedCell in conflicts || selectedCell in wrongHintCells -> "数字 $value，存在规则冲突或错误"
 
                             isGiven -> "已知数字 $value"
 
@@ -219,6 +223,7 @@ fun SudokuBoard(
             Modifier
         } else {
             Modifier
+                .onFocusChanged { isKeyboardFocused = it.isFocused }
                 .focusable()
                 .onPreviewKeyEvent { keyEvent ->
                     if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -309,7 +314,11 @@ fun SudokuBoard(
                 .aspectRatio(1f)
                 .shadow(elevation = if (readOnly) 2.dp else 6.dp, shape = boardShape, clip = false)
                 .clip(boardShape)
-                .border(width = outerBorderWidth, color = colors.gridThick, shape = boardShape)
+                .border(
+                    width = if (isKeyboardFocused) outerBorderWidth + 0.8.dp else outerBorderWidth,
+                    color = if (isKeyboardFocused) colors.accentPrimary else colors.gridThick,
+                    shape = boardShape
+                )
                 .semantics {
                     contentDescription = a11yDescription
                     if (a11yState != null) {

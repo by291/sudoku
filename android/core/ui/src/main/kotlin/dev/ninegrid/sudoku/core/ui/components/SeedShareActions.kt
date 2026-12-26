@@ -2,6 +2,7 @@ package dev.ninegrid.sudoku.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -24,7 +25,8 @@ fun SeedShareActions(
     onCopy: () -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
-    compact: Boolean = false
+    compact: Boolean = false,
+    leadingAction: (@Composable RowScope.() -> Unit)? = null
 ) {
     val iconSize = if (compact) 15.dp else 16.dp
     val spacing = if (compact) 4.dp else 6.dp
@@ -33,6 +35,8 @@ fun SeedShareActions(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
     ) {
+        leadingAction?.invoke(this)
+
         OutlinedButton(
             onClick = onCopy,
             modifier = Modifier.weight(1f)

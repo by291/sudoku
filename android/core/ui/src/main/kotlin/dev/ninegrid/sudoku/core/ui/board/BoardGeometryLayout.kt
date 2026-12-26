@@ -74,9 +74,9 @@ object BoardGeometryLayout {
                 maximumValue = minOf(26f * safeDensity, cellPx * 0.68f)
             )
         val notePx =
-            (cellPx * 0.23f).coerceIn(
-                minimumValue = minOf(5.5f * safeDensity, cellPx * 0.28f),
-                maximumValue = minOf(11.5f * safeDensity, cellPx * 0.28f)
+            (cellPx * 0.22f).coerceIn(
+                minimumValue = minOf(5.5f * safeDensity, cellPx * 0.26f),
+                maximumValue = minOf(11f * safeDensity, cellPx * 0.26f)
             )
         val sumPx =
             (cellPx * 0.21f).coerceIn(

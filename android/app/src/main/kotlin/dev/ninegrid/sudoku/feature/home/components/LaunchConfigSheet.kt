@@ -72,6 +72,7 @@ import dev.ninegrid.sudoku.core.ui.components.VariantArtwork
 import dev.ninegrid.sudoku.core.ui.icons.NineGridIcons
 import dev.ninegrid.sudoku.core.ui.theme.LocalPaperInkColors
 import dev.ninegrid.sudoku.core.ui.theme.MonoTabularStyle
+import kotlinx.coroutines.flow.drop
 
 /**
  * All-in-one Mode & Difficulty Bottom Sheet opened from the Home screen's primary CTA.
@@ -105,11 +106,13 @@ fun LaunchConfigBottomSheet(
     var seedError by rememberSaveable { mutableStateOf<String?>(null) }
     val latestValidateCustomSeed by rememberUpdatedState(validateCustomSeed)
 
-    // Keep validation feedback synchronized with live TextFieldState edits.
+    // Keep validation feedback synchronized with subsequent edits without wiping saved paste errors on rotation.
     LaunchedEffect(seedFieldState) {
-        snapshotFlow { seedFieldState.text.toString() }.collect { draft ->
-            seedError = if (draft.isEmpty()) null else latestValidateCustomSeed(draft).error
-        }
+        snapshotFlow { seedFieldState.text.toString() }
+            .drop(1)
+            .collect { draft ->
+                seedError = if (draft.isEmpty()) null else latestValidateCustomSeed(draft).error
+            }
     }
 
     val submitLaunch: () -> Unit = {
@@ -119,6 +122,7 @@ fun LaunchConfigBottomSheet(
             seedError = checked.error
             showSeedInput = true
         } else {
+            seedError = null
             onDismiss()
             onLaunch(
                 if (checked.seed != null) {
