@@ -5,9 +5,9 @@
  * the 5-variant menu, live 9×9 board preview, and optional custom-seed form.
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RadioGroup } from '@ark-ui/react/radio-group';
-import { ArrowLeft, ArrowRight, Hash } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Hash, X } from 'lucide-react';
 import type { PlayLaunchIntent } from '@/features/home';
 import { formatClock } from '@/features/play/model/dailySeed';
 import { loadAllSavedGames, loadStats, statKey } from '@/features/play/model/storage';
@@ -27,8 +27,15 @@ interface ModesViewProps {
 export function ModesView({ theme, onToggleTheme, onBackHome, onLaunchPlay }: ModesViewProps) {
   const [selectedVariant, setSelectedVariant] = useState<VariantKind>('Classic');
   const [selectedDiff, setSelectedDiff] = useState<Difficulty>('Medium');
-  const [showSeedForm, setShowSeedForm] = useState(false);
+  const [seedEditing, setSeedEditing] = useState(false);
   const [seedText, setSeedText] = useState('');
+  const seedInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (seedEditing) {
+      seedInputRef.current?.focus();
+    }
+  }, [seedEditing]);
 
   const [stats] = useState(() => loadStats());
   const [savedByVariant] = useState(() => loadAllSavedGames());
@@ -37,10 +44,18 @@ export function ModesView({ theme, onToggleTheme, onBackHome, onLaunchPlay }: Mo
   const savedForVariant = savedByVariant.get(selectedVariant) ?? null;
   const activeBucket = stats[statKey(selectedVariant, selectedDiff)];
 
+  // Parse a positive safe integer seed from the sanitized digits-only input.
+  const parsedSeed = /^\d+$/.test(seedText) ? Number.parseInt(seedText, 10) : null;
+  const validSeed =
+    parsedSeed !== null && Number.isSafeInteger(parsedSeed) && parsedSeed > 0
+      ? parsedSeed
+      : undefined;
+
   const handleStartSelected = () => {
     onLaunchPlay({
       variant: selectedVariant,
       difficulty: selectedDiff,
+      ...(validSeed !== undefined ? { seed: validSeed } : {}),
       resumeSaved: false,
     });
   };
@@ -54,20 +69,9 @@ export function ModesView({ theme, onToggleTheme, onBackHome, onLaunchPlay }: Mo
     });
   };
 
-  const handleSeedSubmit = (ev: React.FormEvent) => {
-    ev.preventDefault();
-    if (!/^\d+$/.test(seedText.trim())) {
-      return;
-    }
-    const parsed = Number.parseInt(seedText.trim(), 10);
-    if (Number.isSafeInteger(parsed) && parsed > 0) {
-      onLaunchPlay({
-        variant: selectedVariant,
-        difficulty: selectedDiff,
-        seed: parsed,
-        resumeSaved: false,
-      });
-    }
+  const handleCloseSeed = () => {
+    setSeedText('');
+    setSeedEditing(false);
   };
 
   return (
@@ -151,53 +155,81 @@ export function ModesView({ theme, onToggleTheme, onBackHome, onLaunchPlay }: Mo
                 className={`primary-btn ${styles.startBtn}`}
                 onClick={handleStartSelected}
               >
-                开始 · {DIFFICULTY_META[selectedDiff].label}
+                <span className={styles.startLabel}>
+                  <span>开始 · {DIFFICULTY_META[selectedDiff].label}</span>
+                  {validSeed !== undefined && (
+                    <>
+                      {' '}
+                      <span className={styles.startSeedTag}>· #{validSeed}</span>
+                    </>
+                  )}
+                </span>
                 <ArrowRight size={16} />
               </button>
 
-              <div className={styles.footerLinks}>
-                {savedForVariant ? (
-                  <button type="button" className={styles.resumeLink} onClick={handleResumeVariant}>
-                    继续未完成对局（{DIFFICULTY_META[savedForVariant.puzzle.difficulty].label} ·{' '}
-                    {formatClock(savedForVariant.elapsedSeconds)}）→
-                  </button>
+              <div className={styles.footerSlot}>
+                {seedEditing ? (
+                  <div className={styles.seedBar}>
+                    <Hash size={14} className={styles.seedPrefix} aria-hidden="true" />
+                    <input
+                      ref={seedInputRef}
+                      className={styles.seedInput}
+                      type="text"
+                      inputMode="numeric"
+                      aria-label="自定义种子码"
+                      placeholder="输入种子码，回车直接开局"
+                      value={seedText}
+                      onChange={(e) => setSeedText(e.target.value.replace(/\D/g, '').slice(0, 15))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          e.preventDefault();
+                          handleCloseSeed();
+                        } else if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleStartSelected();
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className={styles.seedClearBtn}
+                      aria-label="取消指定种子"
+                      title="取消指定种子 (Esc)"
+                      onClick={handleCloseSeed}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
                 ) : (
-                  <span className={styles.footerStat}>
-                    {activeBucket && activeBucket.completedCount > 0
-                      ? `最佳 ${formatClock(activeBucket.bestSeconds ?? 0)}`
-                      : '尚未通关'}
-                  </span>
+                  <div className={styles.footerLinks}>
+                    {savedForVariant ? (
+                      <button
+                        type="button"
+                        className={styles.resumeLink}
+                        onClick={handleResumeVariant}
+                      >
+                        继续未完成对局（{DIFFICULTY_META[savedForVariant.puzzle.difficulty].label} ·{' '}
+                        {formatClock(savedForVariant.elapsedSeconds)}）→
+                      </button>
+                    ) : (
+                      <span className={styles.footerStat}>
+                        {activeBucket && activeBucket.completedCount > 0
+                          ? `最佳 ${formatClock(activeBucket.bestSeconds ?? 0)}`
+                          : '尚未通关'}
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      className="text-link-btn"
+                      onClick={() => setSeedEditing(true)}
+                    >
+                      <Hash size={13} />
+                      指定种子
+                    </button>
+                  </div>
                 )}
-
-                <button
-                  type="button"
-                  className="text-link-btn"
-                  onClick={() => setShowSeedForm((prev) => !prev)}
-                >
-                  <Hash size={13} />
-                  种子开局
-                </button>
               </div>
-
-              {showSeedForm && (
-                <form className={styles.seedForm} onSubmit={handleSeedSubmit}>
-                  <input
-                    className={styles.seedInput}
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="输入正整数种子码"
-                    value={seedText}
-                    onChange={(e) => setSeedText(e.target.value)}
-                  />
-                  <button
-                    type="submit"
-                    className="primary-btn"
-                    disabled={!/^\d+$/.test(seedText.trim())}
-                  >
-                    开局
-                  </button>
-                </form>
-              )}
             </div>
           </div>
         </div>

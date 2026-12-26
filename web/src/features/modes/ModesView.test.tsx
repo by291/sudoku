@@ -30,7 +30,7 @@ describe('ModesView (dedicated 5-variant & difficulty selector)', () => {
     });
   });
 
-  it('supports launching a custom numeric seed', async () => {
+  it('supports inline seed entry unified with the primary start button and Escape cancel', async () => {
     const onLaunchPlay = vi.fn();
     render(
       <ModesView
@@ -44,11 +44,15 @@ describe('ModesView (dedicated 5-variant & difficulty selector)', () => {
     // Flush Ark UI RadioGroup's initial Zag.js microtask state sync cleanly inside act.
     await act(async () => {});
 
-    fireEvent.click(screen.getByRole('button', { name: /种子开局/ }));
-    fireEvent.change(screen.getByPlaceholderText(/正整数种子码/), {
-      target: { value: '20261225' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '开局' }));
+    fireEvent.click(screen.getByRole('button', { name: /指定种子/ }));
+    const input = screen.getByLabelText('自定义种子码');
+
+    // Non-numeric characters are stripped automatically and reflected on the single primary button.
+    fireEvent.change(input, { target: { value: 'abc20261225!' } });
+    expect(input).toHaveValue('20261225');
+
+    const startWithSeedBtn = screen.getByRole('button', { name: /开始 · 进阶 · #20261225/ });
+    fireEvent.click(startWithSeedBtn);
 
     expect(onLaunchPlay).toHaveBeenCalledWith({
       variant: 'Classic',
@@ -56,5 +60,10 @@ describe('ModesView (dedicated 5-variant & difficulty selector)', () => {
       seed: 20261225,
       resumeSaved: false,
     });
+
+    // Pressing Escape closes the inline seed bar and clears the seed tag from the primary button.
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByLabelText('自定义种子码')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '开始 · 进阶' })).toBeInTheDocument();
   });
 });
