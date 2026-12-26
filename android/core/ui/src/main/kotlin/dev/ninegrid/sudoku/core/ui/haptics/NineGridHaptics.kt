@@ -1,20 +1,18 @@
 package dev.ninegrid.sudoku.core.ui.haptics
 
-import android.os.Build
-import android.view.HapticFeedbackConstants
-import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 
 /**
  * Layered Android tactile feedback controller respecting the user's `hapticsEnabled` preference.
  *
- * Uses native Android `HapticFeedbackConstants` so vibrations feel crisp and hardware-calibrated
- * across Pixel, Samsung, and other OEM linear-resonant actuators without requiring `VIBRATE`
- * runtime permissions.
+ * Delegates directly to Compose's [LocalHapticFeedback] (`HapticFeedbackType`) so vibrations feel
+ * hardware-calibrated across OEMs without touching raw Android `View` or API-level switches.
  */
 @Immutable
 interface NineGridHaptics {
@@ -42,55 +40,32 @@ object NoOpNineGridHaptics : NineGridHaptics {
     override fun confirm() = Unit
 }
 
-private class ViewNineGridHaptics(
-    private val view: View,
-    private val enabled: Boolean
+private class ComposeNineGridHaptics(
+    private val hapticFeedback: HapticFeedback
 ) : NineGridHaptics {
     override fun tick() {
-        if (!enabled) return
-        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
     }
 
     override fun click() {
-        if (!enabled) return
-        val constant =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                HapticFeedbackConstants.KEYBOARD_PRESS
-            } else {
-                HapticFeedbackConstants.VIRTUAL_KEY
-            }
-        view.performHapticFeedback(constant)
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
     }
 
     override fun reject() {
-        if (!enabled) return
-        val constant =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                HapticFeedbackConstants.REJECT
-            } else {
-                HapticFeedbackConstants.LONG_PRESS
-            }
-        view.performHapticFeedback(constant)
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.Reject)
     }
 
     override fun confirm() {
-        if (!enabled) return
-        val constant =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                HapticFeedbackConstants.CONFIRM
-            } else {
-                HapticFeedbackConstants.LONG_PRESS
-            }
-        view.performHapticFeedback(constant)
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
     }
 }
 
-/** Remembers a [NineGridHaptics] controller bound to the current Compose host [View]. */
+/** Remembers a [NineGridHaptics] controller backed by Compose's [LocalHapticFeedback]. */
 @Composable
 fun rememberNineGridHaptics(enabled: Boolean): NineGridHaptics {
-    val view = LocalView.current
-    return remember(view, enabled) {
-        if (enabled) ViewNineGridHaptics(view, enabled = true) else NoOpNineGridHaptics
+    val hapticFeedback = LocalHapticFeedback.current
+    return remember(hapticFeedback, enabled) {
+        if (enabled) ComposeNineGridHaptics(hapticFeedback) else NoOpNineGridHaptics
     }
 }
 
