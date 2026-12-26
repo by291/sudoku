@@ -3,11 +3,12 @@
  * paired with a crisp 3×3 numeric keypad.
  */
 
+import { clsx } from 'clsx';
 import { Eraser, Lightbulb, Pencil, Redo2, Undo2 } from 'lucide-react';
 import styles from '../PlayView.module.css';
 
 interface ControlPanelProps {
-  values: number[];
+  values: readonly number[];
   notesMode: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -76,7 +77,7 @@ export function ControlPanel({
 
         <button
           type="button"
-          className={`${styles.toolBtn} ${notesMode ? styles.toolBtnActive : ''}`}
+          className={clsx(styles.toolBtn, notesMode && styles.toolBtnActive)}
           disabled={disabled}
           onClick={onToggleNotes}
         >
@@ -86,7 +87,7 @@ export function ControlPanel({
 
         <button
           type="button"
-          className={`${styles.toolBtn} ${hintActive ? styles.toolBtnHint : ''}`}
+          className={clsx(styles.toolBtn, hintActive && styles.toolBtnHint)}
           disabled={disabled || hintLoading}
           onClick={onRequestHint}
         >
@@ -103,7 +104,7 @@ export function ControlPanel({
               key={digit}
               type="button"
               disabled={disabled}
-              className={`${styles.numBtn} ${left === 0 ? styles.numBtnDone : ''}`}
+              className={clsx(styles.numBtn, left === 0 && styles.numBtnDone)}
               onClick={() => onInputDigit(digit)}
             >
               <span className={styles.numDigit}>{digit}</span>

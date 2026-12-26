@@ -1,9 +1,9 @@
 /**
  * Pure reducer managing Play Mode board values, pencil notes, bounded undo/redo history,
- * two-stage smart hints, timer ticks, and victory detection.
+ * stateless logical hints, timer ticks, and victory detection.
  */
 
-import { getPeerCells } from '@/lib/conflicts';
+import { computeCandidateMasks, getPeerCells } from '@/lib/conflicts';
 import type { HintKind, Puzzle } from '@/lib/types';
 
 const MAX_HISTORY = 200;
@@ -11,11 +11,6 @@ const MAX_HISTORY = 200;
 export interface BoardSnapshot {
   values: number[];
   notes: number[];
-}
-
-export interface ActiveHint {
-  detail: HintKind;
-  stage: 'direction' | 'revealed';
 }
 
 export interface GameState {
@@ -31,7 +26,7 @@ export interface GameState {
   status: 'idle' | 'playing' | 'won';
   mistakes: number;
   hintsUsed: number;
-  activeHint: ActiveHint | null;
+  activeHint: HintKind | null;
   isDaily: boolean;
 }
 
@@ -51,7 +46,6 @@ export type GameAction =
   | { type: 'INPUT_DIGIT'; digit: number; asNote?: boolean }
   | { type: 'ERASE_CELL' }
   | { type: 'TOGGLE_NOTES_MODE' }
-  | { type: 'AUTO_FILL_NOTES' }
   | { type: 'TOGGLE_ALL_NOTES' }
   | { type: 'UNDO' }
   | { type: 'REDO' }
@@ -90,19 +84,20 @@ function pushHistory(state: GameState): BoardSnapshot[] {
   return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
 }
 
-function isSolved(puzzle: Puzzle, values: number[]): boolean {
+function isSolved(puzzle: Puzzle, values: readonly number[]): boolean {
   for (let i = 0; i < 81; i++) {
     if (values[i] !== puzzle.solution[i]) {
       return false;
     }
   }
+
   return true;
 }
 
 function applyDigitPlacement(
   puzzle: Puzzle,
-  values: number[],
-  notes: number[],
+  values: readonly number[],
+  notes: readonly number[],
   cell: number,
   digit: number,
 ): { nextValues: number[]; nextNotes: number[] } {
@@ -181,6 +176,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         if (state.values[cell] !== 0) {
           return state;
         }
+
         const nextNotes = [...state.notes];
         nextNotes[cell] ^= bit;
         return {
@@ -260,7 +256,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       };
     }
 
-    case 'AUTO_FILL_NOTES':
     case 'TOGGLE_ALL_NOTES': {
       if (!state.puzzle || state.status !== 'playing' || state.paused) {
         return state;
@@ -270,32 +265,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const allEmptyHaveNotes =
         hasEmpty && state.values.every((v, idx) => v !== 0 || state.notes[idx] !== 0);
 
-      // When toggling and every empty cell already carries notes, clear all notes cleanly.
-      if (action.type === 'TOGGLE_ALL_NOTES' && allEmptyHaveNotes) {
-        return {
-          ...state,
-          notes: Array.from({ length: 81 }, () => 0),
-          history: pushHistory(state),
-          future: [],
-        };
-      }
-
-      const nextNotes = [...state.notes];
-      for (let cell = 0; cell < 81; cell++) {
-        if (state.values[cell] !== 0) {
-          nextNotes[cell] = 0;
-          continue;
-        }
-
-        let blocked = 0;
-        for (const peer of getPeerCells(state.puzzle, cell)) {
-          const pv = state.values[peer];
-          if (pv !== 0) {
-            blocked |= 1 << (pv - 1);
-          }
-        }
-        nextNotes[cell] = 0b1_1111_1111 & ~blocked;
-      }
+      // Clear all candidate notes when every empty cell already carries notes; otherwise fill legal candidates.
+      const nextNotes = allEmptyHaveNotes
+        ? Array.from({ length: 81 }, () => 0)
+        : computeCandidateMasks(state.puzzle, state.values);
 
       return {
         ...state,
@@ -346,7 +319,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return {
         ...state,
         hintsUsed: state.hintsUsed + 1,
-        activeHint: { detail: action.detail, stage: 'direction' },
+        activeHint: action.detail,
       };
 
     case 'REVEAL_HINT': {
@@ -354,7 +327,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         return state;
       }
 
-      const { detail } = state.activeHint;
+      const detail = state.activeHint;
       if (detail.kind !== 'LogicalPlacement' && detail.kind !== 'RevealCell') {
         return { ...state, activeHint: null };
       }
@@ -363,7 +336,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         state.puzzle,
         state.values,
         state.notes,
-        detail.target_cell,
+        detail.targetCell,
         detail.value,
       );
       const won = isSolved(state.puzzle, nextValues);
@@ -372,7 +345,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...state,
         values: nextValues,
         notes: nextNotes,
-        selectedCell: detail.target_cell,
+        selectedCell: detail.targetCell,
         history: pushHistory(state),
         future: [],
         status: won ? 'won' : 'playing',
@@ -387,6 +360,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (state.status !== 'playing' || state.paused) {
         return state;
       }
+
       return { ...state, elapsedSeconds: state.elapsedSeconds + 1 };
 
     case 'SET_PAUSED':

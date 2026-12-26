@@ -1,9 +1,9 @@
 /**
  * Client-side hint localization and visual board overlay builder.
  *
- * Keeps `sudoku-core` strictly language-neutral while turning structured Rust hint payloads
- * (`primary_technique`, `prerequisite_techniques`, `eliminations`, `links`) into concise Chinese
- * guidance and rich `SudokuBoard` elimination/chain overlays.
+ * Keeps `sudoku-core` strictly language-neutral while turning structured camelCase Rust hint
+ * payloads (`primaryTechnique`, `prerequisiteTechniques`, `eliminations`, `links`) into concise
+ * Chinese guidance and rich `SudokuBoard` elimination/chain overlays.
  */
 
 import type { BoardOverlaySpec } from '@/ui/SudokuBoard';
@@ -42,14 +42,14 @@ export function formatCellCoord(cell: number): string {
 export function formatLogicalHintSummary(
   detail: Extract<HintKind, { kind: 'LogicalPlacement' }>,
 ): string {
-  const primary = getTechniqueLabel(detail.primary_technique);
-  const coord = formatCellCoord(detail.target_cell);
+  const primary = getTechniqueLabel(detail.primaryTechnique);
+  const coord = formatCellCoord(detail.targetCell);
 
-  if (detail.prerequisite_techniques.length === 0) {
+  if (detail.prerequisiteTechniques.length === 0) {
     return `观察高亮区域，利用「${primary}」可以直接确定${coord}的数字。`;
   }
 
-  const firstPre = getTechniqueLabel(detail.prerequisite_techniques[0]);
+  const firstPre = getTechniqueLabel(detail.prerequisiteTechniques[0]);
   if (detail.eliminations.length > 0) {
     return `先结合「${firstPre}」删去 ${detail.eliminations.length} 处候选数，再用「${primary}」即可确定${coord}的数字。`;
   }
@@ -58,7 +58,7 @@ export function formatLogicalHintSummary(
 }
 
 /** Converts structured hint eliminations and chain links into a `SudokuBoard` SVG/candidate overlay. */
-export function buildHintOverlay(detail: HintKind | undefined): BoardOverlaySpec | undefined {
+export function buildHintOverlay(detail: HintKind | null): BoardOverlaySpec | undefined {
   if (!detail || detail.kind !== 'LogicalPlacement') {
     return undefined;
   }
@@ -76,10 +76,10 @@ export function buildHintOverlay(detail: HintKind | undefined): BoardOverlaySpec
       tone: 'eliminate' as const,
     })),
     links: detail.links.map((link) => ({
-      fromCell: link.from_cell,
-      fromDigit: link.from_digit ?? undefined,
-      toCell: link.to_cell,
-      toDigit: link.to_digit ?? undefined,
+      fromCell: link.fromCell,
+      fromDigit: link.fromDigit ?? undefined,
+      toCell: link.toCell,
+      toDigit: link.toDigit ?? undefined,
       style: link.strong ? ('strong' as const) : ('weak' as const),
     })),
   };

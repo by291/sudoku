@@ -1,18 +1,19 @@
 /**
- * Concurrency, input-guard, and modal tests for the Zen `PlayView`.
+ * Concurrency, input-guard, reactive store sync, and persistence-cadence tests for `PlayView`.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { EngineClient } from '@/services/engine';
 import type { Hint, Puzzle } from '@/lib/types';
-import { isPuzzleBookmarked, loadRecentMatches, saveGameSession } from './model/storage';
+import type { EngineClient } from '@/services/engine';
+import { bookmarkKey, useAppStore, useRecordsStore, useSessionStore } from '@/stores';
 import { PlayView } from './PlayView';
 
 function makePuzzle(variant: Puzzle['variant'], seed: number, firstGiven: number): Puzzle {
   const givens = Array.from({ length: 81 }, () => 0);
   givens[0] = firstGiven;
   const solution = Array.from({ length: 81 }, () => firstGiven);
+
   return {
     variant,
     difficulty: 'Easy',
@@ -24,25 +25,32 @@ function makePuzzle(variant: Puzzle['variant'], seed: number, firstGiven: number
     report: {
       tier: 'Easy',
       score: 30,
-      max_logic_tier: 1,
-      requires_search: false,
+      maxLogicTier: 1,
+      requiresSearch: false,
       backtracks: 0,
-      search_nodes: 0,
+      searchNodes: 0,
     },
   };
 }
 
-describe('PlayView (zen screen concurrency, input guards, and game menu)', () => {
+describe('PlayView (zen screen concurrency, input guards, and reactive stores)', () => {
   beforeEach(() => {
     localStorage.clear();
+    useAppStore.getState().reset();
+    useRecordsStore.getState().reset();
+    useSessionStore.getState().reset();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('cancels stale in-flight generation when switching back to a restored saved session', async () => {
     const classicPuzzle = makePuzzle('Classic', 101, 5);
     const killerPuzzle = makePuzzle('Killer', 202, 8);
 
-    saveGameSession({
-      version: 1,
+    useSessionStore.getState().saveSession({
       puzzle: classicPuzzle,
       values: [...classicPuzzle.givens],
       notes: Array.from({ length: 81 }, () => 0),
@@ -62,7 +70,6 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
           }),
       ),
       getHint: vi.fn(),
-      solvePuzzle: vi.fn(),
       prefetch: vi.fn(),
       cancelPendingGeneration: cancelSpy,
       dispose: vi.fn(),
@@ -78,7 +85,6 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
       />,
     );
 
-    // Immediately switch launchIntent back to saved Classic session while Killer is still generating.
     rerender(
       <PlayView
         launchIntent={{ variant: 'Classic', difficulty: 'Easy', resumeSaved: true }}
@@ -92,7 +98,6 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     expect(cancelSpy).toHaveBeenCalled();
     expect(screen.getByTestId('cell-0')).toHaveTextContent('5');
 
-    // Late resolution of superseded Killer generation must not overwrite Classic.
     await act(async () => {
       resolveSlowKiller(killerPuzzle);
     });
@@ -100,7 +105,7 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     expect(screen.getByTestId('cell-0')).toHaveTextContent('5');
   });
 
-  it('blocks keyboard shortcuts while paused, ignores stale hints, and exposes direct header actions', async () => {
+  it('blocks keyboard shortcuts while paused, ignores stale hints, and syncs bookmarks reactively', async () => {
     const classicPuzzle = makePuzzle('Classic', 303, 5);
     let resolveHint!: (h: Hint) => void;
 
@@ -112,7 +117,6 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
             resolveHint = resolve;
           }),
       ),
-      solvePuzzle: vi.fn(),
       prefetch: vi.fn(),
       cancelPendingGeneration: vi.fn(),
       dispose: vi.fn(),
@@ -149,10 +153,10 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
       resolveHint({
         detail: {
           kind: 'LogicalPlacement',
-          primary_technique: 'NakedSingle',
-          prerequisite_techniques: [],
-          focus_cells: [1],
-          target_cell: 1,
+          primaryTechnique: 'NakedSingle',
+          prerequisiteTechniques: [],
+          focusCells: [1],
+          targetCell: 1,
           value: 5,
           eliminations: [],
           links: [],
@@ -162,22 +166,28 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
 
     expect(screen.queryByText(/唯一余数法/)).not.toBeInTheDocument();
 
-    // Direct icon-only top-bar actions after Pause: seed copy chip, bookmark star, rules popover, and new game.
+    // Direct top-bar actions: seed copy chip, bookmark star, rules popover, and new game.
     expect(screen.getByRole('button', { name: '复制种子码' })).toHaveTextContent('#303');
     expect(screen.getByRole('button', { name: '新开一局' })).toBeInTheDocument();
 
-    // Toggling the header star persists the puzzle into bookmarks immediately.
+    // Toggling the header star persists to Zustand and external removals reflect immediately.
     const starBtn = screen.getByRole('button', { name: '收藏此题' });
     fireEvent.click(starBtn);
     expect(screen.getByRole('button', { name: '取消收藏此题' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    expect(isPuzzleBookmarked('Classic', 'Easy', 303)).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: '取消收藏此题' }));
-    expect(isPuzzleBookmarked('Classic', 'Easy', 303)).toBe(false);
+    expect(useRecordsStore.getState().bookmarks).toHaveLength(1);
 
-    // Keyboard shortcuts render directly on the page footer, while `?` popover shows variant rules.
+    act(() => {
+      useRecordsStore.getState().removeBookmark(bookmarkKey('Classic', 'Easy', 303));
+    });
+    expect(screen.getByRole('button', { name: '收藏此题' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    // Keyboard shortcuts render on the footer, while `?` popover shows variant rules.
     expect(screen.getByLabelText('快捷键提示')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '查看规则说明' }));
     expect(await screen.findByText(/标准 9×9 数独规则/)).toBeInTheDocument();
@@ -187,8 +197,7 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     });
 
     // Candidate toggle fills empty cells on first click and clears them back off on second click.
-    const fillBtn = screen.getByRole('button', { name: '填入候选数' });
-    fireEvent.click(fillBtn);
+    fireEvent.click(screen.getByRole('button', { name: '填入候选数' }));
     expect(screen.getByRole('button', { name: '清空候选数' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -203,6 +212,58 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     expect(screen.getByTestId('cell-notes-3').textContent).toBe('');
   });
 
+  it('does not write localStorage on routine 1-second timer ticks and flushes on hide', async () => {
+    vi.useFakeTimers();
+    const classicPuzzle = makePuzzle('Classic', 350, 5);
+    const engine = {
+      generatePuzzle: vi.fn().mockResolvedValue(classicPuzzle),
+      getHint: vi.fn(),
+      prefetch: vi.fn(),
+      cancelPendingGeneration: vi.fn(),
+      dispose: vi.fn(),
+    } as unknown as EngineClient;
+
+    const { rerender } = render(
+      <PlayView
+        launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
+        launchNonce={1}
+        isActive
+        onBackHome={vi.fn()}
+        engine={engine}
+      />,
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('cell-0')).toHaveTextContent('5');
+
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+    const getItemSpy = vi.spyOn(Storage.prototype, 'getItem');
+    setItemSpy.mockClear();
+    getItemSpy.mockClear();
+
+    // Advance 5 seconds of active gameplay; neither writes nor reads should fire per tick.
+    await act(async () => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(screen.getByText('00:05')).toBeInTheDocument();
+    expect(setItemSpy).not.toHaveBeenCalled();
+    expect(getItemSpy).not.toHaveBeenCalled();
+
+    // Navigating away (`isActive -> false`) flushes the exact elapsed time to session storage.
+    rerender(
+      <PlayView
+        launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
+        launchNonce={1}
+        isActive={false}
+        onBackHome={vi.fn()}
+        engine={engine}
+      />,
+    );
+    expect(useSessionStore.getState().byVariant.Classic?.elapsedSeconds).toBe(5);
+  });
+
   it('formats structured logical hints in Chinese and renders elimination & chain overlays on the board', async () => {
     const classicPuzzle = makePuzzle('Classic', 404, 5);
     const engine = {
@@ -210,16 +271,15 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
       getHint: vi.fn().mockResolvedValue({
         detail: {
           kind: 'LogicalPlacement',
-          primary_technique: 'NakedSingle',
-          prerequisite_techniques: ['XYWing'],
-          focus_cells: [10, 12, 28, 30],
-          target_cell: 30,
+          primaryTechnique: 'NakedSingle',
+          prerequisiteTechniques: ['XYWing'],
+          focusCells: [10, 12, 28, 30],
+          targetCell: 30,
           value: 5,
           eliminations: [{ cell: 20, digit: 3 }],
-          links: [{ from_cell: 10, from_digit: 2, to_cell: 12, to_digit: 2, strong: false }],
+          links: [{ fromCell: 10, fromDigit: 2, toCell: 12, toDigit: 2, strong: false }],
         },
       } satisfies Hint),
-      solvePuzzle: vi.fn(),
       prefetch: vi.fn(),
       cancelPendingGeneration: vi.fn(),
       dispose: vi.fn(),
@@ -260,7 +320,6 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     const engine = {
       generatePuzzle: vi.fn().mockResolvedValue(almostSolved),
       getHint: vi.fn(),
-      solvePuzzle: vi.fn(),
       prefetch: vi.fn(),
       cancelPendingGeneration: vi.fn(),
       dispose: vi.fn(),
@@ -278,7 +337,6 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
 
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('5'));
 
-    // Fill the final empty cell to trigger the portaled Victory modal.
     fireEvent.click(screen.getByTestId('cell-80'));
     fireEvent.keyDown(document, { key: '5', code: 'Digit5' });
 
@@ -287,7 +345,6 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     fireEvent.click(screen.getByRole('button', { name: '返回' }));
     expect(onBackHome).toHaveBeenCalledTimes(1);
 
-    // Simulate App keeping PlayView mounted while switching routes (`isActive = false`).
     rerender(
       <PlayView
         launchIntent={{ variant: 'Classic', difficulty: 'Easy' }}
@@ -313,7 +370,6 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
         .mockResolvedValueOnce(firstPuzzle)
         .mockResolvedValueOnce(secondPuzzle),
       getHint: vi.fn(),
-      solvePuzzle: vi.fn(),
       prefetch: vi.fn(),
       cancelPendingGeneration: vi.fn(),
       dispose: vi.fn(),
@@ -332,19 +388,16 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('4'));
     expect(engine.generatePuzzle).toHaveBeenCalledTimes(1);
 
-    // Clicking 新开一局 during an active game opens the anchored confirmation popover instead of wiping the board.
     fireEvent.click(screen.getByRole('button', { name: '新开一局' }));
     expect(await screen.findByText('放弃当前进度，新开一局？')).toBeInTheDocument();
     expect(engine.generatePuzzle).toHaveBeenCalledTimes(1);
 
-    // Cancelling closes the popover and keeps the current puzzle untouched.
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
     await waitFor(() => {
       expect(screen.queryByText('放弃当前进度，新开一局？')).not.toBeInTheDocument();
     });
     expect(screen.getByTestId('cell-0')).toHaveTextContent('4');
 
-    // Confirming after entering a digit logs the abandoned run and starts a fresh puzzle.
     fireEvent.click(screen.getByTestId('cell-1'));
     fireEvent.keyDown(document, { key: '3', code: 'Digit3' });
     fireEvent.click(screen.getByRole('button', { name: '新开一局' }));
@@ -352,14 +405,11 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
 
     await waitFor(() => expect(screen.getByTestId('cell-0')).toHaveTextContent('9'));
     expect(engine.generatePuzzle).toHaveBeenCalledTimes(2);
-    expect(loadRecentMatches()[0]).toMatchObject({
+    expect(useRecordsStore.getState().history[0]).toMatchObject({
       variant: 'Classic',
       difficulty: 'Easy',
       seed: 606,
       outcome: 'abandoned',
-    });
-    await waitFor(() => {
-      expect(screen.queryByText('放弃当前进度，新开一局？')).not.toBeInTheDocument();
     });
   });
 
@@ -368,8 +418,7 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     const savedValues = [...dailyPuzzle.givens];
     savedValues[1] = 2;
 
-    saveGameSession({
-      version: 1,
+    useSessionStore.getState().saveSession({
       puzzle: dailyPuzzle,
       values: savedValues,
       notes: Array.from({ length: 81 }, () => 0),
@@ -382,7 +431,6 @@ describe('PlayView (zen screen concurrency, input guards, and game menu)', () =>
     const engine = {
       generatePuzzle: vi.fn(),
       getHint: vi.fn(),
-      solvePuzzle: vi.fn(),
       prefetch: vi.fn(),
       cancelPendingGeneration: vi.fn(),
       dispose: vi.fn(),

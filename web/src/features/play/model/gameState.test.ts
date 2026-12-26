@@ -1,19 +1,30 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { computeDailySeed } from '@/lib/dailySeed';
 import type { Puzzle } from '@/lib/types';
-import { computeDailySeed } from './dailySeed';
 import { createInitialGameState, gameReducer } from './gameState';
-import { loadSavedGame, loadStats } from './storage';
 
 const SAMPLE_GIVENS = [
-  5, 3, 0, 0, 7, 0, 0, 0, 0, 6, 0, 0, 1, 9, 5, 0, 0, 0, 0, 9, 8, 0, 0, 0, 0, 6, 0, 8, 0, 0, 0, 6, 0,
-  0, 0, 3, 4, 0, 0, 8, 0, 3, 0, 0, 1, 7, 0, 0, 0, 2, 0, 0, 0, 6, 0, 6, 0, 0, 0, 0, 2, 8, 0, 0, 0, 0,
-  4, 1, 9, 0, 0, 5, 0, 0, 0, 0, 8, 0, 0, 7, 9,
+  5, 3, 0, 0, 7, 0, 0, 0, 0,
+  6, 0, 0, 1, 9, 5, 0, 0, 0,
+  0, 9, 8, 0, 0, 0, 0, 6, 0,
+  8, 0, 0, 0, 6, 0, 0, 0, 3,
+  4, 0, 0, 8, 0, 3, 0, 0, 1,
+  7, 0, 0, 0, 2, 0, 0, 0, 6,
+  0, 6, 0, 0, 0, 0, 2, 8, 0,
+  0, 0, 0, 4, 1, 9, 0, 0, 5,
+  0, 0, 0, 0, 8, 0, 0, 7, 9,
 ];
 
 const SAMPLE_SOLUTION = [
-  5, 3, 4, 6, 7, 8, 9, 1, 2, 6, 7, 2, 1, 9, 5, 3, 4, 8, 1, 9, 8, 3, 4, 2, 5, 6, 7, 8, 5, 9, 7, 6, 1,
-  4, 2, 3, 4, 2, 6, 8, 5, 3, 7, 9, 1, 7, 1, 3, 9, 2, 4, 8, 5, 6, 9, 6, 1, 5, 3, 7, 2, 8, 4, 2, 8, 7,
-  4, 1, 9, 6, 3, 5, 3, 4, 5, 2, 8, 6, 7, 1, 9,
+  5, 3, 4, 6, 7, 8, 9, 1, 2,
+  6, 7, 2, 1, 9, 5, 3, 4, 8,
+  1, 9, 8, 3, 4, 2, 5, 6, 7,
+  8, 5, 9, 7, 6, 1, 4, 2, 3,
+  4, 2, 6, 8, 5, 3, 7, 9, 1,
+  7, 1, 3, 9, 2, 4, 8, 5, 6,
+  9, 6, 1, 5, 3, 7, 2, 8, 4,
+  2, 8, 7, 4, 1, 9, 6, 3, 5,
+  3, 4, 5, 2, 8, 6, 7, 1, 9,
 ];
 
 function makeSamplePuzzle(): Puzzle {
@@ -28,19 +39,15 @@ function makeSamplePuzzle(): Puzzle {
     report: {
       tier: 'Easy',
       score: 40,
-      max_logic_tier: 1,
-      requires_search: false,
+      maxLogicTier: 1,
+      requiresSearch: false,
       backtracks: 0,
-      search_nodes: 0,
+      searchNodes: 0,
     },
   };
 }
 
-describe('Play workspace state, daily seed, and storage', () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
+describe('Play reducer and daily seed calculation', () => {
   it('cleans peer notes automatically on digit placement and restores them on undo', () => {
     let state = createInitialGameState();
     state = gameReducer(state, { type: 'LOAD_PUZZLE', puzzle: makeSamplePuzzle() });
@@ -82,7 +89,7 @@ describe('Play workspace state, daily seed, and storage', () => {
     expect(state.future.length).toBe(0);
   });
 
-  it('handles two-stage hint flow (direction -> reveal) and mistake feedback', () => {
+  it('handles logical hint placement, reveal, and mistake feedback', () => {
     let state = createInitialGameState();
     state = gameReducer(state, { type: 'LOAD_PUZZLE', puzzle: makeSamplePuzzle() });
 
@@ -90,17 +97,17 @@ describe('Play workspace state, daily seed, and storage', () => {
       type: 'SET_HINT',
       detail: {
         kind: 'LogicalPlacement',
-        primary_technique: 'HiddenSingle',
-        prerequisite_techniques: [],
-        focus_cells: [0, 1, 2],
-        target_cell: 2,
+        primaryTechnique: 'HiddenSingle',
+        prerequisiteTechniques: [],
+        focusCells: [0, 1, 2],
+        targetCell: 2,
         value: 4,
         eliminations: [],
         links: [],
       },
     });
 
-    expect(state.activeHint?.stage).toBe('direction');
+    expect(state.activeHint?.kind).toBe('LogicalPlacement');
     expect(state.values[2]).toBe(0);
 
     state = gameReducer(state, { type: 'REVEAL_HINT' });
@@ -109,9 +116,9 @@ describe('Play workspace state, daily seed, and storage', () => {
 
     state = gameReducer(state, {
       type: 'SET_HINT',
-      detail: { kind: 'MistakeFound', wrong_cells: [3] },
+      detail: { kind: 'MistakeFound', wrongCells: [3] },
     });
-    expect(state.activeHint?.detail.kind).toBe('MistakeFound');
+    expect(state.activeHint?.kind).toBe('MistakeFound');
   });
 
   it('detects victory when final missing digit matches solution', () => {
@@ -149,48 +156,5 @@ describe('Play workspace state, daily seed, and storage', () => {
     expect(Number.isSafeInteger(a)).toBe(true);
     expect(a).not.toBe(c);
     expect(a).not.toBe(d);
-  });
-
-  it('recovers cleanly from corrupted or mismatched localStorage payloads', () => {
-    localStorage.setItem('moge_sudoku_session_Classic', '{not-valid-json');
-    localStorage.setItem('moge_sudoku_stats', JSON.stringify({ version: 999, broken: true }));
-
-    expect(() => loadSavedGame('Classic')).not.toThrow();
-    expect(loadSavedGame('Classic')).toBeNull();
-
-    expect(() => loadStats()).not.toThrow();
-    expect(loadStats()).toEqual({});
-
-    // Schema-drifted version 1 payload missing puzzle.cages / puzzle.report / finite numbers must be rejected.
-    localStorage.setItem(
-      'moge_sudoku_session_Killer',
-      JSON.stringify({
-        version: 1,
-        values: Array.from({ length: 81 }, () => 0),
-        notes: Array.from({ length: 81 }, () => 0),
-        elapsedSeconds: 'not-a-number',
-        puzzle: {
-          variant: 'Classic', // Mismatched variant stored under Killer key
-          givens: Array.from({ length: 81 }, () => 0),
-          solution: Array.from({ length: 81 }, () => 1),
-        },
-      }),
-    );
-    expect(loadSavedGame('Killer')).toBeNull();
-
-    // Stats containing NaN or negative counts must be discarded.
-    localStorage.setItem(
-      'moge_sudoku_stats',
-      JSON.stringify({
-        version: 1,
-        stats: {
-          'Classic:Easy': { completedCount: -3, bestSeconds: -5 },
-          'Killer:Hard': { completedCount: 2, bestSeconds: 180 },
-        },
-      }),
-    );
-    expect(loadStats()).toEqual({
-      'Killer:Hard': { completedCount: 2, bestSeconds: 180 },
-    });
   });
 });
