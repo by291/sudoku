@@ -1,0 +1,537 @@
+/**
+ * Scoped CSS Module for the Match Archive (`#/archive`) Bookmarks & History screen.
+ */
+
+.tabsRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tabList {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  align-self: flex-start;
+}
+
+.tabTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.tabTrigger:not([data-selected]):hover {
+  color: var(--ink-primary);
+  background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
+}
+
+.tabTrigger[data-selected] {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-card);
+}
+
+.tabTrigger[data-selected]:hover {
+  background: var(--bg-board);
+}
+
+.tabCount {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-surface-alt);
+  color: var(--ink-muted);
+}
+
+.tabTrigger[data-selected] .tabCount {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
+.tabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  outline: none;
+}
+
+.tabPanel[hidden] {
+  display: none;
+}
+
+/* Shared badges & icons */
+
+.variantIcon :global(.variant-artwork) {
+  width: 44px;
+  height: 44px;
+}
+
+.variantIconSmall :global(.variant-artwork) {
+  width: 38px;
+  height: 38px;
+}
+
+.tagRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.variantName {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.diffChip {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-surface-alt);
+  color: var(--ink-secondary);
+}
+
+.goldPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold);
+}
+
+.jadePill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--accent-jade-soft);
+  color: var(--accent-jade);
+}
+
+.abandonedPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--bg-surface-alt);
+  color: var(--ink-muted);
+}
+
+/* Empty state card */
+
+.emptyCard {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 44px 24px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.emptyIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--bg-surface-alt);
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.emptyTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.emptyDesc {
+  margin: 0;
+  max-width: 420px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+/* Bookmarks grid */
+
+.bookmarkGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bookmarkCard {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bookmarkHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.bookmarkTitleBlock {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.seedMeta {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.removeBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition:
+    background 0.14s ease,
+    color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.removeBtn:hover {
+  background: var(--accent-crimson-soft);
+  border-color: var(--accent-crimson);
+  color: var(--accent-crimson);
+}
+
+/* Inline note editor */
+
+.noteSlot {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.noteButton {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-subtle);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  text-align: left;
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease,
+    color 0.14s ease;
+}
+
+.noteButton:hover {
+  border-color: var(--ink-primary);
+  background: var(--bg-surface-alt);
+  color: var(--ink-primary);
+}
+
+.noteButtonFilled {
+  border-style: solid;
+  background: var(--bg-surface-alt);
+  color: var(--ink-primary);
+}
+
+.noteIcon {
+  flex-shrink: 0;
+  opacity: 0.65;
+}
+
+.noteInput {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-primary);
+  background: var(--bg-board);
+  color: var(--ink-primary);
+  font-size: 12.5px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent-primary-soft);
+}
+
+.bookmarkActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.subtleActionBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-board);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease,
+    color 0.14s ease;
+}
+
+.subtleActionBtn:not(.copiedActionBtn):hover {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+  background: var(--bg-surface-alt);
+}
+
+.playActionBtn {
+  padding: 8px 15px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+
+/* History filters & list */
+
+.filterBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.filterGroup {
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filterPill {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition:
+    background 0.14s ease,
+    color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.filterPill:not(.filterPillActive):hover {
+  background: var(--bg-surface-alt);
+  color: var(--ink-primary);
+}
+
+.filterPillActive {
+  background: var(--ink-primary);
+  color: var(--bg-board);
+}
+
+.filterPillActive:hover {
+  background: color-mix(in srgb, var(--ink-primary) 82%, var(--bg-surface));
+}
+
+.historyList {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 6px 18px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+}
+
+.historyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.historyRow:last-child {
+  border-bottom: none;
+}
+
+.historyMain {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.historyCopy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.historyMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.seedInline {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.historyActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.iconActionBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-board);
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.iconActionBtn:not(.starActionActive):not(.copiedActionBtn):hover {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+  background: var(--bg-surface-alt);
+}
+
+.starActionActive {
+  border-color: var(--accent-gold);
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold);
+}
+
+.starActionActive:hover {
+  background: color-mix(in srgb, var(--accent-gold) 26%, var(--bg-surface));
+  box-shadow: 0 0 0 1px var(--accent-gold);
+}
+
+.copiedActionBtn {
+  border-color: var(--accent-jade);
+  background: var(--accent-jade-soft);
+  color: var(--accent-jade);
+}
+
+.copiedActionBtn:hover {
+  background: color-mix(in srgb, var(--accent-jade) 26%, var(--bg-surface));
+}
+
+.replayBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-board);
+  color: var(--ink-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease,
+    color 0.14s ease;
+}
+
+.replayBtn:hover {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
+@media (max-width: 860px) {
+  .bookmarkGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .historyRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .historyActions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
