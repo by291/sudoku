@@ -3,6 +3,7 @@
  * seed copy chip, timer/mistake metrics, pause, candidate toggle, confirm-new-game popover, and bookmark.
  */
 
+import { useSyncExternalStore } from 'react';
 import { Popover } from '@ark-ui/react/popover';
 import { Portal } from '@ark-ui/react/portal';
 import { clsx } from 'clsx';
@@ -14,6 +15,7 @@ import { Badge } from '@/ui/Badge';
 import { BookmarkButton } from '@/ui/BookmarkButton';
 import { CopySeedButton } from '@/ui/CopySeedButton';
 import { VariantArtwork } from '@/ui/VariantArtwork';
+import type { PlayClockStore } from '../hooks/usePlaySession';
 import styles from '../PlayView.module.css';
 
 interface PlayHeaderLeftProps {
@@ -93,7 +95,7 @@ export function PlayHeaderLeft({
 
 interface PlayHeaderRightProps {
   mistakes: number;
-  elapsedSeconds: number;
+  clock: PlayClockStore;
   paused: boolean;
   loading: boolean;
   isPlaying: boolean;
@@ -111,9 +113,15 @@ interface PlayHeaderRightProps {
   onToggleBookmark: () => void;
 }
 
+/** Leaf component subscribed to 1s timer ticks so clock updates never re-render the header or board. */
+function PlayClock({ clock }: { clock: PlayClockStore }) {
+  const seconds = useSyncExternalStore(clock.subscribe, clock.getSeconds, clock.getSeconds);
+  return <span className={styles.clock}>{formatClock(seconds)}</span>;
+}
+
 export function PlayHeaderRight({
   mistakes,
-  elapsedSeconds,
+  clock,
   paused,
   loading,
   isPlaying,
@@ -134,7 +142,7 @@ export function PlayHeaderRight({
     <>
       <div className={styles.metrics}>
         <span className={styles.mistakes}>失误 {mistakes}</span>
-        <span className={styles.clock}>{formatClock(elapsedSeconds)}</span>
+        <PlayClock clock={clock} />
       </div>
 
       <button

@@ -1,12 +1,15 @@
 /**
  * Core Play session lifecycle hook coordinating puzzle generation, request cancellation,
- * event-driven Zustand session persistence, 1-second timer ticks, reactive bookmarks, and hints.
+ * debounced Zustand session persistence, an isolated 1-second timer channel, reactive bookmarks,
+ * and logical hints.
  *
- * Persistence discipline:
- * - Saves immediately on meaningful board/game edits (`puzzle`, `values`, `notes`, `mistakes`,
- *   `hintsUsed`, `paused`), when navigating away (`isActive` -> `false`), and on `pagehide` /
- *   `visibilitychange` (hidden), flushing the exact latest `elapsedSeconds` via ref.
- * - Never touches `localStorage` on routine 1-second `TICK` updates.
+ * Performance & persistence discipline:
+ * - No `try/finally` blocks so `babel-plugin-react-compiler` compiles this hook cleanly;
+ * - Keeps the 1-second ticking clock in a lightweight external store (`clock`) subscribed only
+ *   by the tiny `<PlayClock>` leaf, so ticks never re-render `PlayView`, `ControlPanel`, or popovers;
+ * - Saves immediately on new puzzle load, pause, victory, route exit, and `pagehide` /
+ *   `visibilitychange`, while debouncing rapid board edits (`450ms`) to avoid synchronous
+ *   `localStorage` `JSON.stringify` stalls on every keystroke.
  */
 
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
@@ -15,6 +18,49 @@ import type { Difficulty, PlayLaunchIntent, VariantKind } from '@/lib/types';
 import { sharedEngineClient, type EngineClient } from '@/services/engine';
 import { bookmarkKey, selectDailySession, useRecordsStore, useSessionStore } from '@/stores';
 import { createInitialGameState, gameReducer } from '../model/gameState';
+
+/** Lightweight external clock store subscribed exclusively by `<PlayClock>` to isolate 1s ticks. */
+export interface PlayClockStore {
+  getSeconds: () => number;
+  subscribe: (listener: () => void) => () => void;
+}
+
+interface MutablePlayClock extends PlayClockStore {
+  setSeconds: (next: number) => void;
+  tick: () => void;
+}
+
+function createPlayClock(): MutablePlayClock {
+  let seconds = 0;
+  const listeners = new Set<() => void>();
+
+  const notify = () => {
+    for (const listener of listeners) {
+      listener();
+    }
+  };
+
+  return {
+    getSeconds: () => seconds,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    setSeconds: (next) => {
+      const clamped = Math.max(0, Math.floor(next));
+      if (seconds !== clamped) {
+        seconds = clamped;
+        notify();
+      }
+    },
+    tick: () => {
+      seconds += 1;
+      notify();
+    },
+  };
+}
 
 interface UsePlaySessionOptions {
   launchIntent: PlayLaunchIntent | null;
@@ -39,24 +85,41 @@ export function usePlaySession({
   const [loading, setLoading] = useState(true);
   const [hintLoading, setHintLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [clock] = useState<MutablePlayClock>(createPlayClock);
 
   const reqSeqRef = useRef(0);
   const hintSeqRef = useRef(0);
   const prefetchTimerRef = useRef<number | null>(null);
+  const saveDebounceTimerRef = useRef<number | null>(null);
+  const skipNextEditSaveRef = useRef(false);
+  const saveImmediatelyNextRef = useRef(false);
   const recordedWinKeyRef = useRef<string | null>(null);
   const lastLaunchNonceRef = useRef(-1);
   const wasActiveRef = useRef(isActive);
 
-  // Keep refs to the latest state so async hint guards and blur/pagehide flushes never read stale values.
+  // Keep ref to the latest state so async hint guards and blur/pagehide flushes never read stale values.
   const latestStateRef = useRef(state);
-  const valuesKeyRef = useRef('');
 
   useEffect(() => {
     latestStateRef.current = state;
-    valuesKeyRef.current = state.values.join('');
   }, [state]);
 
+  const clearSaveTimer = () => {
+    if (saveDebounceTimerRef.current !== null) {
+      window.clearTimeout(saveDebounceTimerRef.current);
+      saveDebounceTimerRef.current = null;
+    }
+  };
+
+  const clearPrefetchTimer = () => {
+    if (prefetchTimerRef.current !== null) {
+      window.clearTimeout(prefetchTimerRef.current);
+      prefetchTimerRef.current = null;
+    }
+  };
+
   const flushActiveSession = useEffectEvent(() => {
+    clearSaveTimer();
     const cur = latestStateRef.current;
     if (!cur.puzzle || cur.status !== 'playing') {
       return;
@@ -66,19 +129,12 @@ export function usePlaySession({
       puzzle: cur.puzzle,
       values: cur.values,
       notes: cur.notes,
-      elapsedSeconds: cur.elapsedSeconds,
+      elapsedSeconds: clock.getSeconds(),
       mistakes: cur.mistakes,
       hintsUsed: cur.hintsUsed,
       isDaily: cur.isDaily,
     });
   });
-
-  const clearPrefetchTimer = () => {
-    if (prefetchTimerRef.current !== null) {
-      window.clearTimeout(prefetchTimerRef.current);
-      prefetchTimerRef.current = null;
-    }
-  };
 
   useEffect(() => {
     return () => {
@@ -86,8 +142,24 @@ export function usePlaySession({
         window.clearTimeout(prefetchTimerRef.current);
         prefetchTimerRef.current = null;
       }
+      if (saveDebounceTimerRef.current !== null) {
+        window.clearTimeout(saveDebounceTimerRef.current);
+        saveDebounceTimerRef.current = null;
+      }
     };
   }, []);
+
+  const schedulePrefetch = (
+    targetVariant: VariantKind,
+    targetDifficulty: Difficulty,
+    delayMs: number,
+  ) => {
+    clearPrefetchTimer();
+    prefetchTimerRef.current = window.setTimeout(() => {
+      prefetchTimerRef.current = null;
+      engine.prefetch(targetVariant, targetDifficulty);
+    }, delayMs);
+  };
 
   const startNewGame = async (
     targetVariant: VariantKind,
@@ -95,6 +167,7 @@ export function usePlaySession({
     opts?: { seed?: number; isDaily?: boolean },
   ) => {
     clearPrefetchTimer();
+    clearSaveTimer();
     onBeforeResetPopovers();
 
     const seq = ++reqSeqRef.current;
@@ -110,13 +183,15 @@ export function usePlaySession({
         return;
       }
 
+      clock.setSeconds(0);
+      skipNextEditSaveRef.current = false;
+      saveImmediatelyNextRef.current = true;
       dispatch({ type: 'LOAD_PUZZLE', puzzle, isDaily: opts?.isDaily });
       setLoading(false);
 
-      prefetchTimerRef.current = window.setTimeout(() => {
-        prefetchTimerRef.current = null;
-        engine.prefetch(targetVariant, targetDifficulty);
-      }, 120);
+      if (!opts?.isDaily && opts?.seed === undefined) {
+        schedulePrefetch(targetVariant, targetDifficulty, 600);
+      }
     } catch (err) {
       if (reqSeqRef.current !== seq) {
         return;
@@ -136,6 +211,7 @@ export function usePlaySession({
     opts?: { forceNew?: boolean; seed?: number; isDaily?: boolean },
   ) => {
     clearPrefetchTimer();
+    clearSaveTimer();
     onBeforeResetPopovers();
     setVariant(targetVariant);
     setDifficulty(targetDifficulty);
@@ -155,6 +231,11 @@ export function usePlaySession({
         recordedWinKeyRef.current = null;
         engine.cancelPendingGeneration();
 
+        clock.setSeconds(saved.elapsedSeconds);
+        // Avoid redundant synchronous localStorage rewrite immediately after restoring the exact saved board.
+        skipNextEditSaveRef.current = true;
+        saveImmediatelyNextRef.current = false;
+
         dispatch({
           type: 'RESTORE_SESSION',
           puzzle: saved.puzzle,
@@ -168,7 +249,10 @@ export function usePlaySession({
         setLoading(false);
         setHintLoading(false);
         setErrorMsg(null);
-        engine.prefetch(targetVariant, targetDifficulty);
+
+        if (!saved.isDaily) {
+          schedulePrefetch(targetVariant, targetDifficulty, 800);
+        }
         return;
       }
     }
@@ -220,36 +304,75 @@ export function usePlaySession({
     handleLaunchIntent(launchIntent);
   }, [launchIntent, launchNonce]);
 
-  // 1-second game clock (pure in-memory state update; zero localStorage I/O).
+  // Isolated 1-second game clock: notifies only `<PlayClock>` without re-rendering PlayView.
   useEffect(() => {
     if (!isActive || state.status !== 'playing' || state.paused || loading || timerBlocked) {
       return;
     }
 
     const timer = window.setInterval(() => {
-      dispatch({ type: 'TICK' });
+      clock.tick();
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [isActive, state.status, state.paused, loading, timerBlocked]);
+  }, [isActive, state.status, state.paused, loading, timerBlocked, clock]);
 
-  // Persist session on meaningful board/game edits and handle victory settlement (never on 1s TICK).
+  // Persist session on meaningful board/game edits (debounced) and handle victory settlement immediately.
   useEffect(() => {
     if (!state.puzzle) {
       return;
     }
 
     if (state.status === 'playing') {
-      useSessionStore.getState().saveSession({
-        puzzle: state.puzzle,
-        values: state.values,
-        notes: state.notes,
-        elapsedSeconds: latestStateRef.current.elapsedSeconds,
-        mistakes: state.mistakes,
-        hintsUsed: state.hintsUsed,
-        isDaily: state.isDaily,
-      });
+      if (skipNextEditSaveRef.current) {
+        skipNextEditSaveRef.current = false;
+        return;
+      }
+
+      if (saveImmediatelyNextRef.current) {
+        saveImmediatelyNextRef.current = false;
+        if (saveDebounceTimerRef.current !== null) {
+          window.clearTimeout(saveDebounceTimerRef.current);
+          saveDebounceTimerRef.current = null;
+        }
+        useSessionStore.getState().saveSession({
+          puzzle: state.puzzle,
+          values: state.values,
+          notes: state.notes,
+          elapsedSeconds: clock.getSeconds(),
+          mistakes: state.mistakes,
+          hintsUsed: state.hintsUsed,
+          isDaily: state.isDaily,
+        });
+        return;
+      }
+
+      if (saveDebounceTimerRef.current !== null) {
+        window.clearTimeout(saveDebounceTimerRef.current);
+        saveDebounceTimerRef.current = null;
+      }
+      saveDebounceTimerRef.current = window.setTimeout(() => {
+        saveDebounceTimerRef.current = null;
+        const cur = latestStateRef.current;
+        if (!cur.puzzle || cur.status !== 'playing') {
+          return;
+        }
+
+        useSessionStore.getState().saveSession({
+          puzzle: cur.puzzle,
+          values: cur.values,
+          notes: cur.notes,
+          elapsedSeconds: clock.getSeconds(),
+          mistakes: cur.mistakes,
+          hintsUsed: cur.hintsUsed,
+          isDaily: cur.isDaily,
+        });
+      }, 450);
     } else if (state.status === 'won') {
+      if (saveDebounceTimerRef.current !== null) {
+        window.clearTimeout(saveDebounceTimerRef.current);
+        saveDebounceTimerRef.current = null;
+      }
       const winKey = `${state.puzzle.variant}:${state.puzzle.difficulty}:${state.puzzle.seed}`;
       if (recordedWinKeyRef.current !== winKey) {
         recordedWinKeyRef.current = winKey;
@@ -263,18 +386,13 @@ export function usePlaySession({
 
         useRecordsStore
           .getState()
-          .recordCompletion(
-            state.puzzle.variant,
-            state.puzzle.difficulty,
-            latestStateRef.current.elapsedSeconds,
-            {
-              seed: state.puzzle.seed,
-              mistakes: state.mistakes,
-              hintsUsed: state.hintsUsed,
-              isDaily: state.isDaily,
-              dateStr: todayDateString(),
-            },
-          );
+          .recordCompletion(state.puzzle.variant, state.puzzle.difficulty, clock.getSeconds(), {
+            seed: state.puzzle.seed,
+            mistakes: state.mistakes,
+            hintsUsed: state.hintsUsed,
+            isDaily: state.isDaily,
+            dateStr: todayDateString(),
+          });
       }
     }
   }, [
@@ -285,6 +403,7 @@ export function usePlaySession({
     state.hintsUsed,
     state.status,
     state.isDaily,
+    clock,
   ]);
 
   // Flush the latest elapsed time whenever pausing, leaving PlayView, or hiding/closing the tab.
@@ -333,26 +452,26 @@ export function usePlaySession({
 
     const hintSeq = ++hintSeqRef.current;
     const reqSeq = reqSeqRef.current;
-    const expectedValuesKey = state.values.join('');
+    const expectedValues = state.values;
 
     setHintLoading(true);
-    try {
-      const hint = await engine.getHint(state.puzzle, state.values);
-      if (
-        hintSeqRef.current !== hintSeq ||
-        reqSeqRef.current !== reqSeq ||
-        valuesKeyRef.current !== expectedValuesKey
-      ) {
-        return;
-      }
 
-      dispatch({ type: 'SET_HINT', detail: hint.detail });
+    // Avoid `try/finally` so React Compiler compiles this hook without bailing out.
+    try {
+      const hint = await engine.getHint(state.puzzle, expectedValues);
+      if (
+        hintSeqRef.current === hintSeq &&
+        reqSeqRef.current === reqSeq &&
+        latestStateRef.current.values === expectedValues
+      ) {
+        dispatch({ type: 'SET_HINT', detail: hint.detail });
+      }
     } catch {
       // Ignore superseded or cancelled hint calls.
-    } finally {
-      if (hintSeqRef.current === hintSeq) {
-        setHintLoading(false);
-      }
+    }
+
+    if (hintSeqRef.current === hintSeq) {
+      setHintLoading(false);
     }
   };
 
@@ -365,7 +484,7 @@ export function usePlaySession({
         .getState()
         .recordAbandonedGame(state.puzzle.variant, state.puzzle.difficulty, {
           seed: state.puzzle.seed,
-          seconds: state.elapsedSeconds,
+          seconds: clock.getSeconds(),
           mistakes: state.mistakes,
           hintsUsed: state.hintsUsed,
           givens: state.puzzle.givens,
@@ -406,6 +525,7 @@ export function usePlaySession({
     variant,
     difficulty,
     state,
+    clock,
     dispatch,
     loading,
     hintLoading,

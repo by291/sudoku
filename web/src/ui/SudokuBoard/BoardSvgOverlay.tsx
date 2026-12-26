@@ -14,13 +14,13 @@ import styles from './SudokuBoard.module.css';
 
 interface BoardSvgOverlayProps {
   variant: VariantKind;
-  regions?: number[] | null;
-  cages?: Cage[];
-  links?: ChainLink[];
+  regions?: readonly number[] | null;
+  cages?: readonly Cage[];
+  links?: readonly ChainLink[];
 }
 
 /** Builds an inset SVG path tracing arbitrary connected Killer cage polygons seamlessly. */
-function buildKillerCagePath(cells: number[]): string {
+function buildKillerCagePath(cells: readonly number[]): string {
   const cellSet = new Set(cells);
   const inset = 8;
   const segments: string[] = [];
@@ -82,7 +82,7 @@ function buildKillerCagePath(cells: number[]): string {
 }
 
 /** Traces thick divider segments strictly along seams where adjacent Jigsaw region IDs differ. */
-function buildJigsawBorderPath(regions: number[]): string {
+function buildJigsawBorderPath(regions: readonly number[]): string {
   const segs: string[] = [];
 
   for (let r = 0; r < 9; r++) {

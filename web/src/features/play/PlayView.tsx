@@ -7,7 +7,7 @@
 
 import { useState } from 'react';
 import { computeConflicts } from '@/lib/conflicts';
-import type { PlayLaunchIntent } from '@/lib/types';
+import type { Cage, PlayLaunchIntent } from '@/lib/types';
 import { getVariantMeta } from '@/lib/variants';
 import type { EngineClient } from '@/services/engine';
 import { SubpageLayout } from '@/ui/SubpageLayout';
@@ -22,6 +22,8 @@ import { buildHintOverlay } from './model/hintFormatter';
 import styles from './PlayView.module.css';
 
 const EMPTY_GRID: readonly number[] = Array.from({ length: 81 }, () => 0);
+const EMPTY_CAGES: readonly Cage[] = [];
+const EMPTY_SET: Set<number> = new Set();
 
 const SHORTCUT_LEGEND: ReadonlyArray<{ key: string; label: string }> = [
   { key: '↑↓←→ / WASD', label: '移动' },
@@ -62,7 +64,21 @@ export function PlayView({
     engine,
   });
 
-  const { state, dispatch, loading, hintLoading, errorMsg } = session;
+  const {
+    variant,
+    difficulty,
+    state,
+    clock,
+    dispatch,
+    loading,
+    hintLoading,
+    errorMsg,
+    isBookmarked,
+    toggleBookmark,
+    startNewGame,
+    confirmNewGame,
+    requestHint,
+  } = session;
 
   usePlayHotkeys({
     enabled:
@@ -74,7 +90,7 @@ export function PlayView({
       !confirmNewGameOpen,
     selectedCell: state.selectedCell,
     dispatch,
-    onRequestHint: () => void session.requestHint(),
+    onRequestHint: () => void requestHint(),
   });
 
   // Compute live rule conflicts and layer mistake hints on top when active.
@@ -107,8 +123,8 @@ export function PlayView({
   }
 
   const hintOverlay = buildHintOverlay(activeHint);
-  const displayedVariant = state.puzzle?.variant ?? session.variant;
-  const displayedDifficulty = state.puzzle?.difficulty ?? session.difficulty;
+  const displayedVariant = state.puzzle?.variant ?? variant;
+  const displayedDifficulty = state.puzzle?.difficulty ?? difficulty;
   const activeVariantMeta = getVariantMeta(displayedVariant);
   const currentSeed = state.puzzle?.seed ?? null;
 
@@ -136,24 +152,22 @@ export function PlayView({
         headerRight={
           <PlayHeaderRight
             mistakes={state.mistakes}
-            elapsedSeconds={state.elapsedSeconds}
+            clock={clock}
             paused={state.paused}
             loading={loading}
             isPlaying={state.status === 'playing'}
             isDaily={state.isDaily}
             allNotesFilled={allNotesFilled}
             seed={currentSeed}
-            isBookmarked={session.isBookmarked}
+            isBookmarked={isBookmarked}
             isActive={isActive}
             confirmNewGameOpen={confirmNewGameOpen}
             onTogglePause={() => dispatch({ type: 'SET_PAUSED', paused: !state.paused })}
             onToggleAllNotes={() => dispatch({ type: 'TOGGLE_ALL_NOTES' })}
             onConfirmNewGameOpenChange={setConfirmNewGameOpen}
-            onConfirmNewGame={session.confirmNewGame}
-            onStartImmediateNewGame={() =>
-              void session.startNewGame(displayedVariant, displayedDifficulty)
-            }
-            onToggleBookmark={session.toggleBookmark}
+            onConfirmNewGame={confirmNewGame}
+            onStartImmediateNewGame={() => void startNewGame(displayedVariant, displayedDifficulty)}
+            onToggleBookmark={toggleBookmark}
           />
         }
         footer={
@@ -175,10 +189,10 @@ export function PlayView({
               values={state.paused ? EMPTY_GRID : state.values}
               notes={state.paused ? EMPTY_GRID : state.notes}
               regions={state.puzzle?.regions ?? null}
-              cages={state.puzzle?.cages ?? []}
+              cages={state.puzzle?.cages ?? EMPTY_CAGES}
               selectedCell={state.paused ? null : state.selectedCell}
-              conflicts={state.paused ? new Set() : conflicts}
-              hintFocusCells={state.paused ? new Set() : hintFocusCells}
+              conflicts={state.paused ? EMPTY_SET : conflicts}
+              hintFocusCells={state.paused ? EMPTY_SET : hintFocusCells}
               hintTargetCell={state.paused ? null : hintTargetCell}
               overlay={state.paused ? undefined : hintOverlay}
               onSelectCell={(cell) => dispatch({ type: 'SELECT_CELL', cell })}
@@ -217,7 +231,7 @@ export function PlayView({
             onUndo={() => dispatch({ type: 'UNDO' })}
             onRedo={() => dispatch({ type: 'REDO' })}
             onToggleNotes={() => dispatch({ type: 'TOGGLE_NOTES_MODE' })}
-            onRequestHint={() => void session.requestHint()}
+            onRequestHint={() => void requestHint()}
           />
 
           {isActive && !state.paused && activeHint && (
@@ -238,12 +252,12 @@ export function PlayView({
         open={isActive && state.status === 'won' && Boolean(state.puzzle)}
         variantName={activeVariantMeta.name}
         difficulty={state.puzzle?.difficulty ?? displayedDifficulty}
-        elapsedSeconds={state.elapsedSeconds}
+        elapsedSeconds={clock.getSeconds()}
         mistakes={state.mistakes}
         hintsUsed={state.hintsUsed}
-        isBookmarked={session.isBookmarked}
-        onToggleBookmark={session.toggleBookmark}
-        onPlayAgain={() => void session.startNewGame(displayedVariant, displayedDifficulty)}
+        isBookmarked={isBookmarked}
+        onToggleBookmark={toggleBookmark}
+        onPlayAgain={() => void startNewGame(displayedVariant, displayedDifficulty)}
         onBackHome={onBackHome}
       />
     </>
