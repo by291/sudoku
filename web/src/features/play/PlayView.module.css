@@ -254,7 +254,7 @@
 .hintHud {
   position: absolute;
   left: 50%;
-  top: calc(100% + 22px);
+  top: calc(100% + 40px);
   transform: translateX(-50%);
   z-index: 30;
   width: max-content;
