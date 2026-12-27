@@ -3,6 +3,8 @@
  * ktlint / Compose Rules across all Kotlin and Gradle Kotlin DSL sources.
  * Individual modules apply internal `ninegrid.*` convention plugins from `build-logic`.
  */
+import com.diffplug.spotless.LineEnding
+
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
@@ -15,6 +17,9 @@ plugins {
 }
 
 spotless {
+    // Enforce LF deterministically across macOS/Linux/Windows regardless of Git attributes or ZIP checkouts.
+    lineEndings = LineEnding.UNIX
+
     val ktlintVersion = libs.versions.ktlint.get()
     val composeRulesCoordinate = "io.nlopez.compose.rules:ktlint:${libs.versions.composeRules.get()}"
     val editorConfig = rootProject.file(".editorconfig")
