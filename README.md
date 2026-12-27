@@ -49,7 +49,8 @@ cd android
 | Document | Description |
 |---|---|
 | [System Architecture](docs/architecture.md) | Monorepo topology, cross-platform determinism contracts, Daily Challenge parity, and Paper & Ink design tokens |
-| [Rust Engine, WASM & UniFFI](docs/rust-engine.md) | Unified constraint model, L1–L3 solver, hybrid grader, fallback pool, hint engine, and WASM / UniFFI adapters |
+| [Rust Engine, WASM & UniFFI](docs/rust-engine.md) | Crate layout, Cargo profiles, constraint model summary, and WASM / UniFFI platform adapters |
+| [Core Algorithms](docs/algorithms.md) | Bitmask MRV solver, L1–L3 deduction rules, hybrid difficulty grading, stateless hints, and deterministic generators |
 | [Web Client](docs/web-client.md) | 4-layer architecture, URL-driven Play routing, Zustand v3 persistence, Comlink worker, UI primitives, and bundle splitting |
 | [Android Client](docs/android-client.md) | 6-module Gradle setup, UniFFI concurrency, Room v2 & DataStore, Zen Play architecture, and custom Canvas `SudokuBoard` |
 | [Features & Techniques Academy](docs/features-and-academy.md) | Variant rules, gameplay features, Match Archive, Personal Records, and the 23-lesson Academy curriculum |

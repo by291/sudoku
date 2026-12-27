@@ -1,6 +1,6 @@
 # Rust Core Engine, WebAssembly & Android UniFFI
 
-The Rust workspace (`edition = "2024"`) lives under [`crates/`](../crates/) and powers puzzle generation, exact solving, hybrid difficulty grading, stateless hints, and daily challenge scheduling for both Web and Android.
+The Rust workspace (`edition = "2024"`) lives under [`crates/`](../crates/) and powers puzzle generation, exact solving, hybrid difficulty grading, stateless hints, and daily challenge scheduling for both Web and Android. For in-depth algorithmic details, formulas, and heuristics, see [Core Algorithms](algorithms.md).
 
 ---
 
