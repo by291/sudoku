@@ -1,82 +1,56 @@
-# NineGrid · 九格 — Multi-Variant Sudoku & Techniques Academy
+# NineGrid · 九格
 
-A client-side multi-variant Sudoku platform powered by a reusable, platform-agnostic **Rust** core engine compiled to **WebAssembly** (`wasm-bindgen` + `Comlink` Web Worker) and paired with a 6-screen **React 19 (React Compiler 1.0) + TypeScript 7 + Vite 8 (Rolldown)** frontend built with `@ark-ui/react`, `react-router`, `zod`, `zustand`, CSS Modules, and **OXC (`oxlint` + `oxfmt`)**.
+An offline-first, cross-platform multi-variant Sudoku platform and interactive Techniques Academy powered by a shared **Rust** core engine (`sudoku-core`), shipping as both a **Web** SPA (`WebAssembly`) and a native **Android** app (`Jetpack Compose` + `UniFFI`).
 
 ## Highlights
 
-- **Cross-Platform Rust Core (`crates/sudoku-core`)**: Platform-agnostic solver, L1–L3 logical engine, hybrid difficulty grader, stateless placement-oriented hint engine, and deterministic `u64`-seeded generators powered by `rand` (`default-features = false`) + `rand_xoshiro`. Designed so a future Android client can link the exact same crate via UniFFI or JNI with byte-identical puzzles per `(variant, difficulty, seed)`.
-- **5 Playable 9×9 Variants × 4 Calibrated Difficulty Tiers**:
-  - **Classic** · **Diagonal (X-Sudoku)** · **Killer** (0-given Medium/Hard/Expert) · **Jigsaw (Irregular)** · **Anti-Knight**
-  - **Easy / Medium / Hard / Expert** calibrated via hybrid L1–L3 logic tiers + deterministic MRV search metrics, with strict unique-solution (`count_solutions(2) == 1`) enforcement and a pre-verified deterministic fallback bank.
-- **Zero-`unsafe` WASM + Comlink Worker (`crates/sudoku-wasm` + `web/src/services/engine`)**:
-  - Compiled via `wasm-bindgen` + `serde-wasm-bindgen` (zero `unsafe` blocks across the entire Rust workspace).
-  - Dedicated Comlink Web Worker with rapid-switch worker termination and an 8-slot idle prefetch cache for instant "New Game" starts.
-  - Zero-latency (< 0.1ms) synchronous TypeScript conflict highlights across all 5 variants.
-- **6-Screen Paper & Ink Frontend (`web/src/`)**:
-  - **Home (`#/`)**: Full-bleed main menu paired with a 2D-rotated interactive 9×9 board.
-  - **Mode Selector (`#/modes`)**: 5-variant vertical menu, live 9×9 variant board preview, `@ark-ui/react` RadioGroup difficulties, and custom-seed launch.
-  - **Zen Play (`#/play`)**: Distraction-free board, tactile 3×3 keypad, `react-hotkeys-hook` keyboard shortcuts, and `@ark-ui/react` Dialog modals.
-  - **Techniques Academy (`#/academy`, `#/academy/:lessonId`)**: 14 solver-verified lessons with geometric motif cards, `@ark-ui/react` Tabs & Collapsible drawers, interactive walkthroughs, and practice drills.
-  - **Personal Records (`#/records`)**: Visual dual mastery rings, 28-day daily challenge ink-stamp grid, 5×4 conquest tiles, and recent pace bars validated via `zod` + `zustand`.
+- **Shared Rust Engine (`crates/`)**: Platform-agnostic solver, L1–L3 logical deduction engine, hybrid difficulty grader, stateless two-stage hint engine, deterministic `u64` generators, and Daily Challenge scheduler — byte-identical puzzles per `(variant, difficulty, seed)` across Web and Android.
+- **5 Variants × 4 Calibrated Tiers**: Classic, Diagonal (X-Sudoku), Killer (0-given Medium/Hard/Expert), Jigsaw (Irregular), and Anti-Knight across Easy, Medium, Hard, and Expert with strict unique-solution (`count_solutions(2) == 1`) enforcement.
+- **Web Client (`web/`)**: React 19 (React Compiler), TypeScript 7, Vite 8 (Rolldown), React Router 8, Zustand + Zundo, Zod, Ark UI, CSS Modules + CVA, and a non-blocking Comlink WASM Web Worker.
+- **Android Client (`android/`)**: Native Kotlin + Jetpack Compose (Material 3, Navigation 3 with Predictive Back, Hilt, Room v2, DataStore, custom Canvas board renderer) linked to `sudoku-ffi` via Mozilla UniFFI.
+- **23-Lesson Techniques Academy (`shared/academy/lessons.json`)**: Interactive step-by-step walkthroughs and practice drills spanning Beginner → Master + Variant Specialization, mathematically verified against the compiled Rust solver.
 
-## Architecture
+## Repository Layout
 
 ```text
 sudoku/
 ├── crates/
-│   ├── sudoku-core/src/
-│   │   ├── lib.rs              # Curated cross-platform facade (Web WASM & future Android)
-│   │   ├── model/              # types.rs, rng.rs (rand_xoshiro), constraints.rs
-│   │   ├── solver/             # exact.rs (bitmask MRV solver), logic.rs (L1–L3 rules)
-│   │   ├── analysis/           # grader.rs (hybrid 4-tier classifier), hint.rs (stateless hints)
-│   │   └── generator/          # mod.rs, jigsaw.rs, killer.rs, transform.rs, fallback.rs
-│   └── sudoku-wasm/src/
-│       ├── lib.rs              # Zero-unsafe #[wasm_bindgen] + serde-wasm-bindgen exports
-│       └── dispatch.rs         # Pure-Rust validated request/response dispatch & native unit tests
-└── web/src/
-    ├── styles/                 # Global tokens.css & base.css
-    ├── app/                    # App.tsx (react-router HashRouter + lazy routes), store.ts (Zustand persist)
-    ├── lib/                    # Pure Sudoku DTO types, variant metadata, and sync conflict rules
-    ├── ui/                     # Cross-feature UI primitives (SudokuBoard, ThemeToggleButton, VariantArtwork)
-    ├── services/engine/        # Generated wasm-bindgen pkg/, Comlink worker, cancellable EngineClient
-    └── features/
-        ├── home/               # Full-bleed HomeView + CSS Module
-        ├── modes/              # ModesView (Ark UI RadioGroup) + VariantBoardPreview + CSS Module
-        ├── play/               # PlayView (react-hotkeys-hook + Ark UI Dialog), ModalDialog, hintFormatter, Zod storage
-        ├── academy/            # AcademyHubView & LessonDetailView (Ark UI Tabs & Collapsible), 14 validated lessons
-        └── records/            # Visual RecordsView (rings, 28-day stamp grid, 5×4 conquest tiles, pace bars)
+│   ├── sudoku-core/      # Platform-agnostic Sudoku engine (solver, grader, hints, generator, daily)
+│   ├── sudoku-wasm/      # Zero-unsafe wasm-bindgen + tsify WebAssembly adapter
+│   └── sudoku-ffi/       # Strongly-typed Mozilla UniFFI native bridge for Android
+├── shared/
+│   └── academy/          # Exported 23-lesson JSON curriculum shared by Web and Android
+├── web/                  # React 19 + TypeScript 7 + Vite 8 static SPA
+├── android/              # 6-module Jetpack Compose Android client (:app + :core:*)
+└── docs/                 # Detailed architecture, platform, feature, and development guides
 ```
 
-## Development & Verification
-
-### Prerequisites
-- Rust toolchain with `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`)
-- `wasm-bindgen` CLI matching `crates/sudoku-wasm/Cargo.toml` (e.g. `brew install wasm-bindgen`)
-- Node.js 22+ and `pnpm`
-
-### Build & Test Commands
+## Quick Start
 
 ```bash
-# 1. Run all Rust core & WASM dispatch tests (including all 20 variant×difficulty slots)
+# Rust engine tests & lint
+cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace --release
 
-# 2. Build WebAssembly bindings into web/src/services/engine/pkg/
-cd web && pnpm run build:wasm
-
-# 3. Lint and verify formatting with OXC (oxlint + oxfmt)
-pnpm run lint && pnpm run format:check
-
-# 4. Run all TypeScript, UI, and 28-board WASM mathematical validation tests (Vitest 5)
-pnpm test
-
-# 5. Type-check with TypeScript 7 and build production bundle with Vite 8 (Rolldown)
-pnpm run build
-
-# 6. Start local development server
+# Web client (requires pnpm, wasm-bindgen, wasm-opt)
+cd web
+pnpm install
+pnpm run build:wasm
 pnpm run dev
+
+# Android client (requires JDK 17+, Android SDK/NDK, cargo-ndk)
+./android/scripts/build-rust-ffi.sh
+cd android
+./gradlew spotlessCheck lintDebug :core:model:test testDebugUnitTest :app:assembleDebug --console=plain
 ```
 
 ## Documentation
 
-- [Design Specification](docs/superpowers/specs/2026-12-25-sudoku-platform-design.md)
-- [Implementation Plan](docs/superpowers/plans/2026-12-25-sudoku-platform.md)
+| Document | Description |
+|---|---|
+| [System Architecture](docs/architecture.md) | Monorepo topology, cross-platform determinism contracts, Daily Challenge parity, and Paper & Ink design tokens |
+| [Rust Engine, WASM & UniFFI](docs/rust-engine.md) | Unified constraint model, L1–L3 solver, hybrid grader, fallback pool, hint engine, and WASM / UniFFI adapters |
+| [Web Client](docs/web-client.md) | 4-layer architecture, URL-driven Play routing, Zustand v3 persistence, Comlink worker, UI primitives, and bundle splitting |
+| [Android Client](docs/android-client.md) | 6-module Gradle setup, UniFFI concurrency, Room v2 & DataStore, Zen Play architecture, and custom Canvas `SudokuBoard` |
+| [Features & Techniques Academy](docs/features-and-academy.md) | Variant rules, gameplay features, Match Archive, Personal Records, and the 23-lesson Academy curriculum |
+| [Development & Verification](docs/development.md) | Prerequisites, build scripts, native cross-compilation, and quality gates |
